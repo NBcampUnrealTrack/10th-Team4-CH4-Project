@@ -7,6 +7,18 @@
 #include "JUtility.h"
 #include "Monster/Character/PDMonsterCharacter.h"
 
+UBTD_CompareMonsterState::UBTD_CompareMonsterState()
+{	
+	bNotifyTick = true;
+}
+
+void UBTD_CompareMonsterState::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
+{
+	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds);
+	
+	OwnerComp.RequestExecution(this);
+}
+
 bool UBTD_CompareMonsterState::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const
 {
 	Super::CalculateRawConditionValue(OwnerComp, NodeMemory);

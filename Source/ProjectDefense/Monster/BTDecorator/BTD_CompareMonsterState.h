@@ -15,8 +15,10 @@ class PROJECTDEFENSE_API UBTD_CompareMonsterState : public UBTDecorator
 {
 	GENERATED_BODY()
 public:
-	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
+	UBTD_CompareMonsterState();
 	
+	virtual void TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
+	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
 protected:
 	//True: Equal, False: Not Equal
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Blackboard")
