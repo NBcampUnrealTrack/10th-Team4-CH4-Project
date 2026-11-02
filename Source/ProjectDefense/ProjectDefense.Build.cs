@@ -16,7 +16,7 @@ public class ProjectDefense : ModuleRules
             "EnhancedInput"
         });
 
-        PrivateDependencyModuleNames.AddRange(new string[] { });
+        PrivateDependencyModuleNames.AddRange(new string[] { "AIModule" });
 
         PublicIncludePaths.Add(ModuleDirectory);
 
