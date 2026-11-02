@@ -6,21 +6,41 @@
 #include "GameFramework/Actor.h"
 #include "Bunker.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FOnDamaged)
+DECLARE_MULTICAST_DELEGATE(FOnFixed)
+
+class USceneComponent;
+class UCapsuleComponent;
+
 UCLASS()
 class PROJECTDEFENSE_API ABunker : public AActor
 {
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
 	ABunker();
 
+public:
+	FOnDamaged OnDamaged;
+	FOnFixed OnFixed;
+
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
+protected:
+
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<USceneComponent> Scene;
+
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UCapsuleComponent> Capsule;
+
+protected:
+
+	UFUNCTION()
+	void OnOverlapBegin(
+		UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
+		bool bFromSweep, const FHitResult& SweepResult);
 
 };

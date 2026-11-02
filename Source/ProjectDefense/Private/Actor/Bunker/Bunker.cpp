@@ -3,25 +3,35 @@
 
 #include "Actor/Bunker/Bunker.h"
 
-// Sets default values
+#include "Components/SceneComponent.h"
+#include "Components/CapsuleComponent.h"
+
 ABunker::ABunker()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 
+	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
+	SetRootComponent(Scene);
+
+	Capsule = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
+	Capsule->SetupAttachment(Scene);
 }
 
-// Called when the game starts or when spawned
 void ABunker::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	Capsule->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
+
+	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
 }
 
-// Called every frame
-void ABunker::Tick(float DeltaTime)
+void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	Super::Tick(DeltaTime);
+	if (HasAuthority() == false) return;
 
+	if (OtherActor->ActorHasTag("Monster") == false) return;
+
+	OnDamaged.Broadcast();
 }
 
