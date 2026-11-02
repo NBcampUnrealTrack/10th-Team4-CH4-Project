@@ -4,16 +4,16 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
-#include "MonsterCharacter.generated.h"
+#include "PDMonsterCharacter.generated.h"
 
 UCLASS()
-class PROJECTDEFENSE_API AMonsterCharacter : public ACharacter
+class PROJECTDEFENSE_API APDMonsterCharacter : public ACharacter
 {
 	GENERATED_BODY()
 
 public:
 	// Sets default values for this character's properties
-	AMonsterCharacter();
+	APDMonsterCharacter();
 
 protected:
 	// Called when the game starts or when spawned
