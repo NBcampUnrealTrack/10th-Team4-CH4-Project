@@ -3,14 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UObject/Object.h"
+#include "AIController.h"
 #include "PDAiController.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class PROJECTDEFENSE_API UPDAiController : public UObject
+class PROJECTDEFENSE_API APDAiController : public AAIController
 {
 	GENERATED_BODY()
 };
