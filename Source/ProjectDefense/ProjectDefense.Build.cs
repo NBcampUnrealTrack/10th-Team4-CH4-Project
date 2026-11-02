@@ -16,6 +16,12 @@ public class ProjectDefense : ModuleRules
             "EnhancedInput"
         });
 
+        PublicDependencyModuleNames.AddRange(new string[] {
+            "AdvancedSessions",
+            "OnlineSubsystem",
+            "OnlineSubsystemUtils"
+        });
+
         PrivateDependencyModuleNames.AddRange(new string[] { });
 
         PublicIncludePaths.Add(ModuleDirectory);
