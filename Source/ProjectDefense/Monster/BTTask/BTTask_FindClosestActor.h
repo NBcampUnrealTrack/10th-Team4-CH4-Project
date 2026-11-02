@@ -4,13 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "BehaviorTree/Tasks/BTTask_BlackboardBase.h"
-#include "FindClosestPlayerActor.generated.h"
+#include "BTTask_FindClosestActor.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class PROJECTDEFENSE_API UFindClosestPlayerActor : public UBTTask_BlackboardBase
+class PROJECTDEFENSE_API UBTTask_FindClosestActor : public UBTTask_BlackboardBase
 {
 	GENERATED_BODY()
 	

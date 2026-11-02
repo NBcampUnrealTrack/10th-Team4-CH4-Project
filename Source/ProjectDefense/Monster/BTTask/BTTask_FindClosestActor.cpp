@@ -1,14 +1,14 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "FindClosestPlayerActor.h"
+#include "BTTask_FindClosestActor.h"
 
 #include "AIController.h"
 #include "Kismet/GameplayStatics.h"
 #include "JUtility.h"
 #include "BehaviorTree/BlackboardComponent.h"
 
-EBTNodeResult::Type UFindClosestPlayerActor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
+EBTNodeResult::Type UBTTask_FindClosestActor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	Super::ExecuteTask(OwnerComp, NodeMemory);
 	
