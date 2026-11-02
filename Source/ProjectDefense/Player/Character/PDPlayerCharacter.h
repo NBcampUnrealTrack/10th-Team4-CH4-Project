@@ -1,10 +1,14 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "PDPlayerCharacter.generated.h"
+
+// 전방 선언
+struct FInputActionValue;
+class UCameraComponent;
+class USkeletalMeshComponent;
+class UInputAction;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
@@ -12,18 +16,35 @@ class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this character's properties
 	APDPlayerCharacter();
 
 protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
+	void Move(const FInputActionValue& Value);
 
-	// Called to bind functionality to input
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	void Look(const FInputActionValue& Value);
 
+	void Attack(const FInputActionValue& Value);
+
+protected:
+	// 1인칭 카메라
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Camera")
+	TObjectPtr<UCameraComponent> FPCamera;
+
+	// 1인칭 손 Mesh
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Mesh")
+	TObjectPtr<USkeletalMeshComponent> FPHands;
+	
+	// WASD 이동
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> MoveAction;
+
+	// 마우스 XY축 시점 이동
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> LookAction;
+
+	// 공격
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> AttackAction;
 };
