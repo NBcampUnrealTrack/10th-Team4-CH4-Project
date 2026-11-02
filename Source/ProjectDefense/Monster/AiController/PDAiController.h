@@ -13,4 +13,10 @@ UCLASS()
 class PROJECTDEFENSE_API APDAiController : public AAIController
 {
 	GENERATED_BODY()
+	
+public:
+	virtual void OnPossess(APawn* InPawn) override;
+protected:
+	UPROPERTY(EditAnywhere, Category = "AI")
+	TObjectPtr<UBehaviorTree> BehaviorTreeAsset;
 };

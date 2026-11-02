@@ -2,3 +2,10 @@
 
 
 #include "PDAiController.h"
+
+void APDAiController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+	
+	RunBehaviorTree(BehaviorTreeAsset);
+}

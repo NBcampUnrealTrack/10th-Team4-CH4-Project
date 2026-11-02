@@ -6,7 +6,16 @@
 #include "GameFramework/Character.h"
 #include "PDMonsterCharacter.generated.h"
 
-UCLASS()
+UENUM(Blueprintable)
+enum class EMonsterState : uint8
+{
+	Idle,
+	Run,
+	Attack,
+	Death
+};
+
+UCLASS(Blueprintable)
 class PROJECTDEFENSE_API APDMonsterCharacter : public ACharacter
 {
 	GENERATED_BODY()
@@ -15,14 +24,24 @@ public:
 	// Sets default values for this character's properties
 	APDMonsterCharacter();
 
-protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
-
-public:
-	// Called every frame
+	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaTime) override;
-
-	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+	
+	void SetMonsterState(EMonsterState NewState);
+	EMonsterState GetMonsterState() const;
+
+	void DestroyWithDestory();
+	
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "===Monster===")
+	EMonsterState MonsterState;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
+	float DestroyDelay;
+	
+	
+	FTimerHandle DestroyTimerHandle;
+	bool IsPendingDestroy;
 };

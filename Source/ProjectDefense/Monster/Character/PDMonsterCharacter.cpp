@@ -1,21 +1,22 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "PDMonsterCharacter.h"
 
+#include "JUtility.h"
+#include "Net/UnrealNetwork.h"
 
 // Sets default values
 APDMonsterCharacter::APDMonsterCharacter()
 {
 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
+	
+	DestroyDelay = 5.0f;
 }
 
-// Called when the game starts or when spawned
-void APDMonsterCharacter::BeginPlay()
+void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::BeginPlay();
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
+	DOREPLIFETIME(APDMonsterCharacter, MonsterState);
 }
 
 // Called every frame
@@ -30,3 +31,51 @@ void APDMonsterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 }
 
+void APDMonsterCharacter::SetMonsterState(EMonsterState NewState)
+{
+	MonsterState = NewState;
+}
+
+EMonsterState APDMonsterCharacter::GetMonsterState() const
+{
+	return MonsterState;
+}
+
+void APDMonsterCharacter::DestroyWithDestory()
+{
+	if (IsPendingDestroy)
+	{
+		return;
+	}
+	
+	if (!Destroy())
+	{
+		JError("Failed to destroy monster character: %s", *GetName());
+		return;
+	}
+	
+	IsPendingDestroy = true;
+}
+
+float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
+                                      class AController* EventInstigator, AActor* DamageCauser)
+{
+	if (!HasAuthority())
+	{
+		return -1.0f;
+	}
+	
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	
+	SetMonsterState(EMonsterState::Death);
+	
+	GetWorld()->GetTimerManager().SetTimer(
+		DestroyTimerHandle
+		, this
+		, &APDMonsterCharacter::DestroyWithDestory
+		, DestroyDelay
+		, false
+	);
+	
+	return DamageAmount;
+}
