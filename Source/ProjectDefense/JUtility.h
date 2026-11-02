@@ -104,14 +104,14 @@ if(!Condition) \
 }
 
 #define JASSERT_TASK(Condition, Format, ...) \
-if(!Condition) \
+if(!(Condition)) \
 { \
     JError(Format, ##__VA_ARGS__); \
     return EBTNodeResult::Failed;\
 }
 
 #define JASSERT_RETURN(Condition, Return, Format, ...) \
-if(!Condition) \
+if(!(Condition)) \
 { \
     JError(Format, ##__VA_ARGS__); \
     return  Return;\
