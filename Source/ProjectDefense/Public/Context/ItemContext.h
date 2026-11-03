@@ -1,0 +1,46 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ItemContext.generated.h"
+
+UENUM(BlueprintType)
+enum class EShopItemType : uint8
+{
+	Weapon,
+	Consume
+};
+
+USTRUCT(BlueprintType)
+struct FShopItemData : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	FShopItemData() {};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FName ItemId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText ItemName = FText::FromString("");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 Price = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	EShopItemType ItemType = EShopItemType::Weapon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TSubclassOf<AActor> ItemClass;
+};
+
+/**
+ * 
+ */
+class PROJECTDEFENSE_API ItemContext
+{
+public:
+	ItemContext();
+	~ItemContext();
+};

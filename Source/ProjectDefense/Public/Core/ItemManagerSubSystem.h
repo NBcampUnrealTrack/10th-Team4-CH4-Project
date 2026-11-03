@@ -4,37 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Context/ItemContext.h"
 #include "ItemManagerSubSystem.generated.h"
-
-UENUM(BlueprintType)
-enum class EShopItemType : uint8
-{
-	Weapon,
-	Consume
-};
-
-USTRUCT(BlueprintType)
-struct FShopItemData : public FTableRowBase
-{
-	GENERATED_BODY()
-
-	FShopItemData() {};
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FName ItemId;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FText ItemName = FText::FromString("");
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 Price = 0;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EShopItemType ItemType = EShopItemType::Weapon;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<AActor> ItemClass;
-};
 
 /**
  * 
