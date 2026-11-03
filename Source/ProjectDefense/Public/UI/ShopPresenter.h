@@ -11,7 +11,7 @@ class UShopWidget;
 /**
  * 
  */
-UCLASS()
+UCLASS(Blueprintable, BlueprintType)
 class PROJECTDEFENSE_API UShopPresenter : public UObject
 {
 	GENERATED_BODY()
