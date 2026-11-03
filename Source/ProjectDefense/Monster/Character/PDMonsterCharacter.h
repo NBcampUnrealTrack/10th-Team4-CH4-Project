@@ -6,6 +6,8 @@
 #include "GameFramework/Character.h"
 #include "PDMonsterCharacter.generated.h"
 
+class UStatComponent;
+
 UENUM(Blueprintable)
 enum class EMonsterState : uint8
 {
@@ -35,7 +37,10 @@ public:
 	void DestroyWithDestory();
 	
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "===Monster===")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===")
+	TObjectPtr<UStatComponent> StatComponent;
+	
+	UPROPERTY(EditAnywhere, Replicated, BlueprintReadOnly, Category = "===Monster===")
 	EMonsterState MonsterState;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")

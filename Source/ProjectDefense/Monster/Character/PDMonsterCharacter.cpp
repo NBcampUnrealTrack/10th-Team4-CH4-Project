@@ -1,7 +1,10 @@
 #include "PDMonsterCharacter.h"
 
+#include "IngameUtility.h"
 #include "JUtility.h"
 #include "Net/UnrealNetwork.h"
+#include "CommonComponents/StatComponent.h"
+#include "CommonComponents/StatKey.h"
 
 // Sets default values
 APDMonsterCharacter::APDMonsterCharacter()
@@ -10,6 +13,9 @@ APDMonsterCharacter::APDMonsterCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 	
 	DestroyDelay = 5.0f;
+	
+	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
+	StatComponent->SetIsReplicated(true);
 }
 
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
@@ -17,6 +23,7 @@ void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimePrope
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 	DOREPLIFETIME(APDMonsterCharacter, MonsterState);
+	DOREPLIFETIME(APDMonsterCharacter, StatComponent);
 }
 
 // Called every frame
@@ -43,6 +50,11 @@ EMonsterState APDMonsterCharacter::GetMonsterState() const
 
 void APDMonsterCharacter::DestroyWithDestory()
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+	
 	if (IsPendingDestroy)
 	{
 		return;
@@ -67,15 +79,20 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 	
-	SetMonsterState(EMonsterState::Death);
+	float Defense = StatComponent->GetFloatStatValue(EStatKey::Defense);
+	float RealDamage = FIngameUtility::CalculateCommonRealDamage(DamageAmount, Defense);
 	
-	GetWorld()->GetTimerManager().SetTimer(
-		DestroyTimerHandle
-		, this
-		, &APDMonsterCharacter::DestroyWithDestory
-		, DestroyDelay
-		, false
-	);
+	float NewHp =StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
+	if (NewHp <= 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(
+			DestroyTimerHandle
+			, this
+			, &APDMonsterCharacter::DestroyWithDestory
+			, DestroyDelay
+			, false
+		);
+	}
 	
-	return DamageAmount;
+	return RealDamage;
 }
