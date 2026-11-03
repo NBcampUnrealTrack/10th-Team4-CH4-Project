@@ -8,6 +8,8 @@
 
 void UMainMenuWidget::NativeConstruct()
 {
+	Super::NativeConstruct();
+
 	Button_CreateRoom.Get()->OnClicked.AddDynamic(this, &ThisClass::OnCreateRoomButtonClicked);
 	Button_JoinRoom.Get()->OnClicked.AddDynamic(this, &ThisClass::OnJoinRoomButtonClicked);
 	Button_Credit.Get()->OnClicked.AddDynamic(this, &ThisClass::OnCreditButtonClicked);
@@ -20,6 +22,8 @@ void UMainMenuWidget::NativeDestruct()
 	Button_JoinRoom.Get()->OnClicked.RemoveDynamic(this, &ThisClass::OnJoinRoomButtonClicked);
 	Button_Credit.Get()->OnClicked.RemoveDynamic(this, &ThisClass::OnCreditButtonClicked);
 	Button_QuitGame.Get()->OnClicked.RemoveDynamic(this, &ThisClass::OnQuitGameButtonClicked);
+
+	Super::NativeDestruct();
 }
 
 void UMainMenuWidget::OnCreateRoomButtonClicked()
