@@ -6,7 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "StatComponent.generated.h"
 
-
+enum class EStatKey : uint8;
 struct FStatIntValue;
 struct FStatFloatValue;
 
@@ -23,10 +23,10 @@ public:
 	void SetIntStatValue(EStatKey StatKey, int32 NewValue);
 	void SetFloatStatValue(EStatKey StatKey, float NewValue);
 	
-	void AddIntStatValue(EStatKey StatKey, int32 NewValue);
-	void AddFloatStatValue(EStatKey StatKey, float NewValue);
+	int32 AddIntStatValue(EStatKey StatKey, int32 NewValue);
+	int32 AddFloatStatValue(EStatKey StatKey, float NewValue);
 	
-	int GetIntStatValue(EStatKey StatKey);
+	int32 GetIntStatValue(EStatKey StatKey);
 	float GetFloatStatValue(EStatKey StatKey);
 	
 	bool HasStat(EStatKey StatKey) const;

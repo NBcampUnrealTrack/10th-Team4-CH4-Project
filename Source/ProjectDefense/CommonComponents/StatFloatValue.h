@@ -3,14 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "StatTypes.h"
-
 #include "StatFloatValue.generated.h"
 
+enum class EStatKey : uint8;
 /**
  * 
  */
-USTRUCT()
+USTRUCT(Blueprintable)
 struct FStatFloatValue 
 {
 	GENERATED_BODY()
@@ -25,7 +24,7 @@ public:
 	void AddValue(float NewValue);
 	float GetValue() const;
 
-private:
+protected:
 	UPROPERTY(EditAnywhere, blueprintReadWrite, Category = "===StatValue===");
 	EStatKey StatKey;
 	

@@ -12,12 +12,14 @@ enum class EStatKey : uint8;
  * USTRUCT로 하면 상속이 안되서 Detail에서 보여지게 할 수 없고...
  * 좋은 방법이 생각나면 해보자....
  */
-USTRUCT()
+USTRUCT(Blueprintable)
 struct FStatIntValue 
 {
 	GENERATED_BODY()
 	
 public:
+	void Clamp();
+	
 	int32 GetValue() const;
 	void SetValue(int32 NewValue);
 	void AddValue(int32 AddValue);
@@ -25,7 +27,7 @@ public:
 	EStatKey GetStatKey() const;
 	void SetStatKey(EStatKey NewStatKey);
 	
-private:
+protected:
 	UPROPERTY(EditAnywhere, blueprintReadWrite, Category = "===StatValue===");
 	EStatKey StatKey;
 	

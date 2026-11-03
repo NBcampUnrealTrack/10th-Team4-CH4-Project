@@ -3,6 +3,11 @@
 
 #include "StatIntValue.h"
 
+void FStatIntValue::Clamp()
+{
+	Value = FMath::Clamp(Value, MinValue, MaxValue);
+}
+
 int32 FStatIntValue::GetValue() const
 {
 	return Value;
@@ -11,11 +16,13 @@ int32 FStatIntValue::GetValue() const
 void FStatIntValue::SetValue(int32 NewValue)
 {
 	Value = NewValue;
+	Clamp();
 }
 
 void FStatIntValue::AddValue(int32 AddValue)
 {
 	Value += AddValue;
+	Clamp();
 }
 
 EStatKey FStatIntValue::GetStatKey() const

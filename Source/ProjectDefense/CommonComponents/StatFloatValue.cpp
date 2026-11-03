@@ -3,6 +3,11 @@
 
 #include "StatFloatValue.h"
 
+void FStatFloatValue::Clamp()
+{
+	Value = FMath::Clamp(Value, MinValue, MaxValue);
+}
+
 void FStatFloatValue::SetStatKey(EStatKey NewStatKey)
 {
 	StatKey = NewStatKey;
@@ -11,6 +16,7 @@ void FStatFloatValue::SetStatKey(EStatKey NewStatKey)
 void FStatFloatValue::SetValue(float NewValue)
 {
 	Value = NewValue;
+	Clamp();
 }
 
 float FStatFloatValue::GetValue() const
@@ -21,6 +27,7 @@ float FStatFloatValue::GetValue() const
 void FStatFloatValue::AddValue(float NewValue)
 {
 	Value += NewValue;
+	Clamp();
 }
 
 EStatKey FStatFloatValue::GetStatKey() const

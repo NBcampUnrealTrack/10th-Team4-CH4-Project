@@ -54,31 +54,33 @@ void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 	OutValue->SetValue(NewValue);
 }
 
-void UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
+int32 UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 {
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
 	{
 		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
-		return;
+		return INT32_MIN;
 	}
 	
 	OutValue->AddValue(NewValue);
+	return OutValue->GetValue();
 }
 
-void UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
+int32 UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 {
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
 	{
 		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
-		return;
+		return INT32_MIN;
 	}
 	
 	OutValue->AddValue(NewValue);
+	return OutValue->GetValue();
 }
 
-int UStatComponent::GetIntStatValue(EStatKey StatKey)
+int32 UStatComponent::GetIntStatValue(EStatKey StatKey)
 {
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
