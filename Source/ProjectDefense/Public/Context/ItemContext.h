@@ -32,7 +32,7 @@ struct FShopItemData : public FTableRowBase
 	EShopItemType ItemType = EShopItemType::Weapon;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<AActor> ItemClass;
+	TSubclassOf<UObject> ItemClass;
 };
 
 /**
