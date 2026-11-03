@@ -6,7 +6,7 @@
 #include "UObject/NoExportTypes.h"
 #include "ShopPresenter.generated.h"
 
-class UUserWidget;
+class UShopWidget;
 
 /**
  * 
@@ -28,9 +28,9 @@ protected:
 	TObjectPtr<APlayerController> OwnerController;
 
 	UPROPERTY()
-	TObjectPtr<UUserWidget> ShopWidget;
+	TObjectPtr<UShopWidget> ShopWidget;
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<UUserWidget> ShopWidgetClass;
+	TSubclassOf<UShopWidget> ShopWidgetClass;
 
 };

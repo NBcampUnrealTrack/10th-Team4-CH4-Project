@@ -5,7 +5,7 @@
 
 #include "Core/ItemManagerSubSystem.h"
 
-#include "Blueprint/UserWidget.h"
+#include "UI/Shop/ShopWidget.h"
 
 void UShopPresenter::Initialize(APlayerController* InPlayerController)
 {
@@ -20,15 +20,29 @@ void UShopPresenter::OpenShop()
 
 	if (!OwnerController || !ShopWidgetClass) return;
 
+    UItemManagerSubSystem* ItemManagerSubSystem = nullptr;
 
-    ShopWidget = CreateWidget<UUserWidget>(
+    UWorld* World = GetWorld();
+    UGameInstance* GameInstance = World->GetGameInstance();
+    if (!GameInstance) {
+        UE_LOG(LogTemp, Error, TEXT("UShopPresenter::OpenShop // GameInstance is Null"));
+        return;
+    }
+    ItemManagerSubSystem = GameInstance->GetSubsystem<UItemManagerSubSystem>();
+    if (!ItemManagerSubSystem) {
+        UE_LOG(LogTemp, Error, TEXT("UShopPresenter::OpenShop // ItemManagerSubSystem is Null"));
+        return;
+    }
+
+
+    ShopWidget = CreateWidget<UShopWidget>(
         OwnerController,
         ShopWidgetClass
     );
 
-    if (!ShopWidget)
-        return;
+    if (!ShopWidget) return;
 
+    ShopWidget->DrawItemShopGrid(ItemManagerSubSystem->GetShopItemDataTable());
     ShopWidget->AddToViewport(10);
 
     OwnerController->SetInputMode(
