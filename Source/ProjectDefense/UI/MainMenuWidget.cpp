@@ -28,23 +28,24 @@ void UMainMenuWidget::NativeDestruct()
 
 void UMainMenuWidget::OnCreateRoomButtonClicked()
 {
-	UGameInstance* GI = GetGameInstance();
-	if (!IsValid(GI))
+	UPDGameInstance* PDGameInstance = Cast<UPDGameInstance>(GetGameInstance());
+	if (!IsValid(PDGameInstance))
 	{
 		return;
 	}
 
-	UPDGameInstance* PDGI = Cast<UPDGameInstance>(GI);
-	if (!IsValid(PDGI))
-	{
-		return;
-	}
-
-	PDGI->HostGame();
+	PDGameInstance->HostGame();
 }
 
 void UMainMenuWidget::OnJoinRoomButtonClicked()
 {
+	UPDGameInstance* PDGameInstance = Cast<UPDGameInstance>(GetGameInstance());
+	if (!IsValid(PDGameInstance))
+	{
+		return;
+	}
+
+	PDGameInstance->FindGameByCode(EditableText_IP->GetText().ToString());
 }
 
 void UMainMenuWidget::OnCreditButtonClicked()
