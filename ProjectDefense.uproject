@@ -24,7 +24,7 @@
 			]
 		},
 		{
-			"Name": "SocketSubsystemSteamIP",
+			"Name": "SteamSockets",
 			"Enabled": true
 		}
 	]
