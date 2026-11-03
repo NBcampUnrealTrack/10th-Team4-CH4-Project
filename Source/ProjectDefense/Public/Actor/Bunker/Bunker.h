@@ -10,7 +10,7 @@ DECLARE_MULTICAST_DELEGATE(FOnDamaged)
 DECLARE_MULTICAST_DELEGATE(FOnFixed)
 
 class USceneComponent;
-class UCapsuleComponent;
+class UBoxComponent;
 
 UCLASS()
 class PROJECTDEFENSE_API ABunker : public AActor
@@ -33,7 +33,7 @@ protected:
 	TObjectPtr<USceneComponent> Scene;
 
 	UPROPERTY(EditAnywhere)
-	TObjectPtr<UCapsuleComponent> Capsule;
+	TObjectPtr<UBoxComponent> Box;
 
 protected:
 

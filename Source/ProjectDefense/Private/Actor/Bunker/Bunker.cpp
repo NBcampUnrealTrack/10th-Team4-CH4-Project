@@ -4,7 +4,7 @@
 #include "Actor/Bunker/Bunker.h"
 
 #include "Components/SceneComponent.h"
-#include "Components/CapsuleComponent.h"
+#include "Components/BoxComponent.h"
 
 ABunker::ABunker()
 {
@@ -13,15 +13,15 @@ ABunker::ABunker()
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
 	SetRootComponent(Scene);
 
-	Capsule = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
-	Capsule->SetupAttachment(Scene);
+	Box = CreateDefaultSubobject<UBoxComponent>(TEXT("Box"));
+	Box->SetupAttachment(Scene);
 }
 
 void ABunker::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	Capsule->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
+	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
 }
