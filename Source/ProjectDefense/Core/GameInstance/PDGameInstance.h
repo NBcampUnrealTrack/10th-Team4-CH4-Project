@@ -13,8 +13,6 @@ class PROJECTDEFENSE_API UPDGameInstance : public UAdvancedFriendsGameInstance
 	GENERATED_BODY()
 
 public:
-	virtual void Init() override;
-
 	// Steam에 세션 생성 요청, 성공시 게임 맵을 리슨 서버로 open함
 	UFUNCTION()
 	void HostGame();
