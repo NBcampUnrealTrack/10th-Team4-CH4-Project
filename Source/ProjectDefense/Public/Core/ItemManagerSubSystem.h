@@ -10,7 +10,7 @@
 /**
  * 
  */
-UCLASS()
+UCLASS(Blueprintable, BlueprintType)
 class PROJECTDEFENSE_API UItemManagerSubSystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
