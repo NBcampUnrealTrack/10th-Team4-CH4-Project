@@ -4,20 +4,20 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "StatComopnent.generated.h"
+#include "StatComponent.generated.h"
 
 
 struct FStatIntValue;
 struct FStatFloatValue;
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
-class PROJECTDEFENSE_API UStatComopnent : public UActorComponent
+class PROJECTDEFENSE_API UStatComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
 	// Sets default values for this component's properties
-	UStatComopnent();
+	UStatComponent();
 
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	void SetIntStatValue(EStatKey StatKey, int32 NewValue);

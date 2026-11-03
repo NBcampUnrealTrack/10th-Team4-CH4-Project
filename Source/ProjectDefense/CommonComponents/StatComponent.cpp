@@ -1,4 +1,4 @@
-#include "StatComopnent.h"
+#include "StatComponent.h"
 
 #include "JUtility.h"
 #include "StatFloatValue.h"
@@ -7,7 +7,7 @@
 
 
 // Sets default values for this component's properties
-UStatComopnent::UStatComopnent()
+UStatComponent::UStatComponent()
 {
 	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
 	// off to improve performance if you don't need them.
@@ -16,12 +16,12 @@ UStatComopnent::UStatComopnent()
     SetIsReplicatedByDefault(true);
 }
 
-void UStatComopnent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
+void UStatComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
-	DOREPLIFETIME(UStatComopnent, StatFloatValues);
-	DOREPLIFETIME(UStatComopnent, StatIntValues);
+	DOREPLIFETIME(UStatComponent, StatFloatValues);
+	DOREPLIFETIME(UStatComponent, StatIntValues);
 }
 
 /*
@@ -30,7 +30,7 @@ void UStatComopnent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>&
  * 그러면 TArray와 TMap을 지속적으로 동기화 해야하는데 이건 또 별로임
  * 좋은 생각이 나면 고치자.
  */
-void UStatComopnent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
+void UStatComponent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
 {
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
@@ -42,7 +42,7 @@ void UStatComopnent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
 	OutValue->SetValue(NewValue);
 }
 
-void UStatComopnent::SetFloatStatValue(EStatKey StatKey, float NewValue)
+void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 {
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
@@ -54,7 +54,7 @@ void UStatComopnent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 	OutValue->SetValue(NewValue);
 }
 
-void UStatComopnent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
+void UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 {
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
@@ -66,7 +66,7 @@ void UStatComopnent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 	OutValue->AddValue(NewValue);
 }
 
-void UStatComopnent::AddFloatStatValue(EStatKey StatKey, float NewValue)
+void UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 {
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
@@ -78,7 +78,7 @@ void UStatComopnent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 	OutValue->AddValue(NewValue);
 }
 
-int UStatComopnent::GetIntStatValue(EStatKey StatKey)
+int UStatComponent::GetIntStatValue(EStatKey StatKey)
 {
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
@@ -90,7 +90,7 @@ int UStatComopnent::GetIntStatValue(EStatKey StatKey)
 	return OutValue->GetValue();
 }
 
-float UStatComopnent::GetFloatStatValue(EStatKey StatKey)
+float UStatComponent::GetFloatStatValue(EStatKey StatKey)
 {
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, OutValue))
@@ -102,7 +102,7 @@ float UStatComopnent::GetFloatStatValue(EStatKey StatKey)
 	return OutValue->GetValue();
 }
 
-bool UStatComopnent::HasStat(EStatKey StatKey) const
+bool UStatComponent::HasStat(EStatKey StatKey) const
 {
 	for (const FStatIntValue& StatIntValue : StatIntValues)
 	{
@@ -121,7 +121,7 @@ bool UStatComopnent::HasStat(EStatKey StatKey) const
 	return false;
 }
 
-bool UStatComopnent::TryGetValue(EStatKey StatKey, FStatIntValue* OutValue) 
+bool UStatComponent::TryGetValue(EStatKey StatKey, FStatIntValue* OutValue) 
 {
 	for (FStatIntValue& StatIntValue : StatIntValues)
 	{
@@ -136,7 +136,7 @@ bool UStatComopnent::TryGetValue(EStatKey StatKey, FStatIntValue* OutValue)
 	return false;
 }
 
-bool UStatComopnent::TryGetValue(EStatKey StatKey, FStatFloatValue* OutValue) 
+bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue* OutValue) 
 {
 	for ( FStatFloatValue& StatFloatValue : StatFloatValues)
 	{
