@@ -7,7 +7,7 @@
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
 
-void UItemWidget::Initialize(FShopItemData& InShopItemData)
+void UItemWidget::Initialize(FShopItemData InShopItemData)
 {
 	ShopItemData = InShopItemData;
 
