@@ -146,6 +146,7 @@ void UPDGameInstance::OnFindSuccess(const TArray<FBlueprintSessionResult>& Resul
 
 	bSearching = false;
 
+	// 방의 정보가 들어있는 객체 -> 그 중에서 초대 코드와 일치하는 방을 저장
 	FBlueprintSessionResult FoundSession;
 	int32 MatchCount = 0;
 
@@ -158,6 +159,7 @@ void UPDGameInstance::OnFindSuccess(const TArray<FBlueprintSessionResult>& Resul
 
 		FString Code;
 
+		// 초대 코드와 일치한 방만 카운트
 		if (Result.OnlineResult.Session.SessionSettings.Get(InviteCodeKey, Code) && Code == PendingInviteCode)
 		{
 			FoundSession = Result;
@@ -175,7 +177,7 @@ void UPDGameInstance::OnFindSuccess(const TArray<FBlueprintSessionResult>& Resul
 
 	if (MatchCount > 1)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("코드가 중복되어 참가를 중단합니다."));
+		UE_LOG(LogTemp, Warning, TEXT("초대 코드와 같은 방이 여러개 있습니다."));
 		return;
 	}
 

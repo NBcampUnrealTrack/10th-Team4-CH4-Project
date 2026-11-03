@@ -18,16 +18,19 @@ public:
 	void HostGame();
 	void FindGameByCode(const FString& Code);
 
+	// 초대 코드 가져오기 (방이 없으면 빈 문자열)
 	UFUNCTION(BlueprintPure)
 	FString GetInviteCode() const;
 
+protected:
+	// 방 찾기 성공 시 실행 -> 올바른 방이 유일하게 존재하면 Join 요청
 	UFUNCTION(BlueprintCallable)
 	void OnFindSuccess(const TArray<FBlueprintSessionResult>& Results);
 
+	// 방 찾기 실패 시 실행
 	UFUNCTION(BlueprintCallable)
 	void OnFindFailure();
 
-protected:
 	UFUNCTION(BlueprintImplementableEvent)
 	void OnCodeSessionFound(const FBlueprintSessionResult& Result);
 
