@@ -20,18 +20,21 @@ public:
 	UStatComponent();
 
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
+	void CreateNewIntStat(EStatKey StatKey, int32 NewValue, int32 MinValue, int32 MaxValue);
+	void CreateNewFloatStat(EStatKey StatKey, float NewValue, float MinValue, float MaxValue);
+	
 	void SetIntStatValue(EStatKey StatKey, int32 NewValue);
 	void SetFloatStatValue(EStatKey StatKey, float NewValue);
 	
 	int32 AddIntStatValue(EStatKey StatKey, int32 NewValue);
-	int32 AddFloatStatValue(EStatKey StatKey, float NewValue);
+	float AddFloatStatValue(EStatKey StatKey, float NewValue);
 	
 	int32 GetIntStatValue(EStatKey StatKey);
 	float GetFloatStatValue(EStatKey StatKey);
 	
 	bool HasStat(EStatKey StatKey) const;
-	bool TryGetValue(EStatKey StatKey, FStatIntValue* OutValue);
-	bool TryGetValue(EStatKey StatKey, FStatFloatValue* OutValue);
+	bool TryGetValue(EStatKey StatKey, FStatIntValue** OutValue);
+	bool TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue);
 protected:
 	UPROPERTY(EditAnywhere, Replicated, BlueprintReadWrite, Category = "===StatValue===")
 	TArray<FStatIntValue> StatIntValues;

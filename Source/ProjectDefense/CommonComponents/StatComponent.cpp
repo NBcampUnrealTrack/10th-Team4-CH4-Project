@@ -3,6 +3,7 @@
 #include "JUtility.h"
 #include "StatFloatValue.h"
 #include "StatIntValue.h"
+#include "StatKey.h"
 #include "Net/UnrealNetwork.h"
 
 
@@ -24,6 +25,16 @@ void UStatComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>&
 	DOREPLIFETIME(UStatComponent, StatIntValues);
 }
 
+void UStatComponent::CreateNewIntStat(EStatKey StatKey, int32 NewValue, int32 MinValue, int32 MaxValue)
+{
+	StatIntValues.Add(FStatIntValue(StatKey, NewValue, MinValue, MaxValue));
+}
+
+void UStatComponent::CreateNewFloatStat(EStatKey StatKey, float NewValue, float MinValue, float MaxValue)
+{
+	StatFloatValues.Add(FStatFloatValue(StatKey, NewValue, MinValue, MaxValue));
+}
+
 /*
  * Stats를 계속 검색해야하는데 이건 좀 별로임...
  * Map으로 구성하면 검색속도가 빨라지긴 하는데, Map은 Replication이 안됨
@@ -33,7 +44,7 @@ void UStatComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>&
 void UStatComponent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
 {
 	FStatIntValue* OutValue = nullptr;
-	if (!TryGetValue(StatKey, OutValue))
+	if (!TryGetValue(StatKey, &OutValue))
 	{
 		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
 		return;
@@ -45,7 +56,7 @@ void UStatComponent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
 void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 {
 	FStatFloatValue* OutValue = nullptr;
-	if (!TryGetValue(StatKey, OutValue))
+	if (!TryGetValue(StatKey, &OutValue))
 	{
 		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
 		return;
@@ -56,8 +67,8 @@ void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 
 int32 UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 {
-	FStatIntValue* OutValue = nullptr;
-	if (!TryGetValue(StatKey, OutValue))
+	FStatIntValue* OutValue;
+	if (!TryGetValue(StatKey, &OutValue))
 	{
 		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
 		return INT32_MIN;
@@ -67,13 +78,13 @@ int32 UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 	return OutValue->GetValue();
 }
 
-int32 UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
+float UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 {
 	FStatFloatValue* OutValue = nullptr;
-	if (!TryGetValue(StatKey, OutValue))
+	if (!TryGetValue(StatKey, &OutValue))
 	{
 		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
-		return INT32_MIN;
+		return -UE_MAX_FLT;
 	}
 	
 	OutValue->AddValue(NewValue);
@@ -83,7 +94,7 @@ int32 UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 int32 UStatComponent::GetIntStatValue(EStatKey StatKey)
 {
 	FStatIntValue* OutValue = nullptr;
-	if (!TryGetValue(StatKey, OutValue))
+	if (!TryGetValue(StatKey, &OutValue))
 	{
 		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
 		return 0;
@@ -95,7 +106,7 @@ int32 UStatComponent::GetIntStatValue(EStatKey StatKey)
 float UStatComponent::GetFloatStatValue(EStatKey StatKey)
 {
 	FStatFloatValue* OutValue = nullptr;
-	if (!TryGetValue(StatKey, OutValue))
+	if (!TryGetValue(StatKey, &OutValue))
 	{
 		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
 		return 0.0f;
@@ -123,32 +134,32 @@ bool UStatComponent::HasStat(EStatKey StatKey) const
 	return false;
 }
 
-bool UStatComponent::TryGetValue(EStatKey StatKey, FStatIntValue* OutValue) 
+bool UStatComponent::TryGetValue(EStatKey StatKey, FStatIntValue** OutValue) 
 {
 	for (FStatIntValue& StatIntValue : StatIntValues)
 	{
 		if (StatIntValue.GetStatKey() == StatKey)
 		{
-			OutValue = &StatIntValue;
+			*OutValue = &StatIntValue;
 			return true;
 		}
 	}
 	
-	OutValue = nullptr;
+	*OutValue = nullptr;
 	return false;
 }
 
-bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue* OutValue) 
+bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue) 
 {
 	for ( FStatFloatValue& StatFloatValue : StatFloatValues)
 	{
 		if (StatFloatValue.GetStatKey() == StatKey)
 		{
-			OutValue = &StatFloatValue;
+			*OutValue = &StatFloatValue;
 			return true;
 		}
 	}
 	
-	OutValue = nullptr;
+	*OutValue = nullptr;
 	return false;
 }

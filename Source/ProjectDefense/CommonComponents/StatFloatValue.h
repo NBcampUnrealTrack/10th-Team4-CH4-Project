@@ -15,6 +15,9 @@ struct FStatFloatValue
 	GENERATED_BODY()
 	
 public:
+	FStatFloatValue();
+	FStatFloatValue(EStatKey NewStatKey, float NewValue, float NewMinValue, float NewMaxValue);
+	
 	void Clamp();
 	
 	void SetStatKey(EStatKey NewStatKey) ;
@@ -32,8 +35,8 @@ protected:
 	float Value;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===StatValue===")
-	float MaxValue;
+	float MinValue;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===StatValue===")
-	float MinValue;
+	float MaxValue;
 };

@@ -15,6 +15,9 @@ APDMonsterCharacter::APDMonsterCharacter()
 	DestroyDelay = 5.0f;
 	
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
+	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.0f, 0.0f, 100.0f);
+	StatComponent->CreateNewFloatStat(EStatKey::Defense, 0.0f, 0.0f, 100.0f);
+	
 	StatComponent->SetIsReplicated(true);
 }
 
@@ -74,6 +77,7 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 {
 	if (!HasAuthority())
 	{
+		JLog("TakeDamage called on non-authority actor: %s", *GetName());
 		return -1.0f;
 	}
 	
@@ -82,9 +86,11 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	float Defense = StatComponent->GetFloatStatValue(EStatKey::Defense);
 	float RealDamage = FIngameUtility::CalculateCommonRealDamage(DamageAmount, Defense);
 	
-	float NewHp =StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
-	if (NewHp <= 0.0f)
+	float NewHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
+	if ( NewHp <= 0.0f)
 	{
+		MonsterState = EMonsterState::Death;
+		
 		GetWorld()->GetTimerManager().SetTimer(
 			DestroyTimerHandle
 			, this

@@ -18,6 +18,8 @@ struct FStatIntValue
 	GENERATED_BODY()
 	
 public:
+	FStatIntValue();
+	FStatIntValue(EStatKey NewStatKey, int32 NewValue, int32 NewMinValue, int32 NewMaxValue);
 	void Clamp();
 	
 	int32 GetValue() const;

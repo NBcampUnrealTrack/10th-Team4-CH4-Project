@@ -3,6 +3,24 @@
 
 #include "StatIntValue.h"
 
+#include "StatKey.h"
+
+FStatIntValue::FStatIntValue()
+	: StatKey(EStatKey::None)
+	, Value(0)
+	, MinValue(0)
+	, MaxValue(100)
+{
+}
+
+FStatIntValue::FStatIntValue(EStatKey NewStatKey, int32 NewValue, int32 NewMinValue, int32 NewMaxValue)
+	: StatKey(NewStatKey)
+	, Value(NewValue)
+	, MinValue(NewMinValue)
+	, MaxValue(NewMaxValue)
+{
+}
+
 void FStatIntValue::Clamp()
 {
 	Value = FMath::Clamp(Value, MinValue, MaxValue);
