@@ -4,11 +4,6 @@
 #include "CreateSessionCallbackProxyAdvanced.h"
 #include "Kismet/GameplayStatics.h"
 
-void UPDGameInstance::Init()
-{
-
-}
-
 void UPDGameInstance::HostGame()
 {
 	if (CreateProxy || InGameLevelName.IsNone())
