@@ -31,7 +31,7 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 		if (!ShopItemData) continue;
 
 		UItemWidget* NewItemWidget = CreateWidget<UItemWidget>(this);
-		NewItemWidget->Initialize(*ShopItemData);
+		NewItemWidget->DoInitialize(*ShopItemData);
 		NewItemWidget->OnItemClicked.AddUObject(this, &UShopWidget::Rep_OnItemWidgetClicked);
 
 		if (ShopItemData->ItemType == EShopItemType::Weapon) {
