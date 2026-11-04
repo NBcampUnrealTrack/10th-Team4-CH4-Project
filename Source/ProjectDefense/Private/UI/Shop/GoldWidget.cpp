@@ -11,14 +11,13 @@ void UGoldWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	//ToDo : PlayerState에서 골드 변화 구독
-	// 초기 골드 값 가져와서 표기 하기
-	//OnGoldChanged
-
 	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
 	if (IsValid(PDPS)) {
 		SetGoldText(PDPS->GetGold());
 		PDPS->OnGoldChanged.AddDynamic(this, &UGoldWidget::SetGoldText);
+	}
+	else {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::NativeConstruct // APDPlayerState Null"));
 	}
 }
 
