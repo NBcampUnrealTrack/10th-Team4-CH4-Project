@@ -5,6 +5,7 @@
 
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
+#include "Components/SizeBox.h"
 
 #include "Context/ItemContext.h"
 #include "UI/Shop/ItemWidget.h"
@@ -21,6 +22,11 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 		return;
 	}
 
+	if (!ItemWidgetClass) {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // ItemWidgetClass is Null"));
+		return;
+	}
+
 	TArray<FShopItemData*> AllShopItemData;
 	InItemShopTable->GetAllRows<FShopItemData>(TEXT("UShopWidget::DrawItemShopGrid // Table Search"), AllShopItemData);
 
@@ -30,8 +36,8 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 	for (const FShopItemData* ShopItemData : AllShopItemData) {
 		if (!ShopItemData) continue;
 
-		UItemWidget* NewItemWidget = CreateWidget<UItemWidget>(this);
-		NewItemWidget->DoInitialize(*ShopItemData);
+		UItemWidget* NewItemWidget = CreateWidget<UItemWidget>(this, ItemWidgetClass);
+		NewItemWidget->SetShopItemData(*ShopItemData);
 		NewItemWidget->OnItemClicked.AddUObject(this, &UShopWidget::Rep_OnItemWidgetClicked);
 
 		if (ShopItemData->ItemType == EShopItemType::Weapon) {
@@ -58,7 +64,38 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 			ItemSlot->SetHorizontalAlignment(HAlign_Center);
 			ItemSlot->SetVerticalAlignment(VAlign_Center);
 		}
-		
+	}
+
+	int32 WeaponRemainCount = 3 - (WeaponGridBox->GetChildrenCount() % 3);
+
+	if (WeaponRemainCount != 3)
+	{
+		for (int32 i = 0; i < WeaponRemainCount; ++i)
+		{
+			USizeBox* EmptyWidget = NewObject<USizeBox>(this);
+
+			WeaponGridBox->AddChildToUniformGrid(
+				EmptyWidget,
+				WeaponGridBox->GetChildrenCount() / 3,
+				WeaponGridBox->GetChildrenCount() % 3
+			);
+		}
+	}
+
+	int32 ConsumeRemainCount = 3 - (ConsumeGridBox->GetChildrenCount() % 3);
+
+	if (ConsumeRemainCount != 3)
+	{
+		for (int32 i = 0; i < ConsumeRemainCount; ++i)
+		{
+			USizeBox* EmptyWidget = NewObject<USizeBox>(this);
+
+			ConsumeGridBox->AddChildToUniformGrid(
+				EmptyWidget,
+				ConsumeGridBox->GetChildrenCount() / 3,
+				ConsumeGridBox->GetChildrenCount() % 3
+			);
+		}
 	}
 }
 

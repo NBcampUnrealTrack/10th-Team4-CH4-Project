@@ -10,13 +10,44 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 
-void UItemWidget::DoInitialize(const FShopItemData& InShopItemData)
+void UItemWidget::SetShopItemData(const FShopItemData& InShopItemData)
 {
-	ShopItemData = InShopItemData;
+    ShopItemData = InShopItemData;
+    if (WidgetState == EWidgetState::ConstructSet) {
+        DoInitialize();
+    }
+    else {
+        WidgetState = EWidgetState::ItemDataSet;
+    }
+}
 
-	ItemNameTextBlock->SetText(ShopItemData.ItemName);
-	PriceTextBlock->SetText(FText::FromString(FString::Printf(TEXT("%d Gold"), ShopItemData.Price)));
-	AsyncLoadImage(InShopItemData.ItemImage);
+void UItemWidget::DoInitialize()
+{
+    if (IsValid(ItemNameTextBlock)) {
+        ItemNameTextBlock->SetText(ShopItemData.ItemName);
+    }
+    else {
+        UE_LOG(LogTemp, Error, TEXT("UShopWidget::DoInitialize // ItemNameTextBlock is Null"));
+    }
+    if (IsValid(PriceTextBlock)) {
+        PriceTextBlock->SetText(FText::FromString(FString::Printf(TEXT("%d Gold"), ShopItemData.Price)));
+    }
+    else {
+        UE_LOG(LogTemp, Error, TEXT("UShopWidget::DoInitialize // PriceTextBlock is Null"));
+    }
+	AsyncLoadImage(ShopItemData.ItemImage);
+}
+
+void UItemWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+
+    if (WidgetState == EWidgetState::ItemDataSet) {
+        DoInitialize();
+    }
+    else {
+        WidgetState = EWidgetState::ConstructSet;
+    }
 }
 
 FReply UItemWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)

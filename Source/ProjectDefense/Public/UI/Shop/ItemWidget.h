@@ -14,6 +14,14 @@ class UTextBlock;
 class UImage;
 struct FStreamableHandle;
 
+UENUM()
+enum class EWidgetState : uint8
+{
+	NotSet
+	, ConstructSet
+	, ItemDataSet
+};
+
 /**
  * 
  */
@@ -26,9 +34,14 @@ public:
 	FOnItemClicked OnItemClicked;
 
 public:
-	void DoInitialize(const FShopItemData& InShopItemData);
+
+	void SetShopItemData(const FShopItemData& InShopItemData);
+
+	void DoInitialize();
 
 protected:
+	virtual void NativeConstruct() override;
+
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 protected:
 	UPROPERTY(meta = (BindWidget))
@@ -44,6 +57,8 @@ protected:
 	TObjectPtr<UImage> ItemImage;
 
 	FShopItemData ShopItemData;
+
+	EWidgetState WidgetState = EWidgetState::NotSet;
 
 protected:
 	void AsyncLoadImage(const TSoftObjectPtr<UTexture2D> SoftItemImage);
