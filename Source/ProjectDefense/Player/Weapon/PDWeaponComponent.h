@@ -28,6 +28,8 @@ protected:
     // 실제 무기 액터 생성
     void SpawnWeapon(EWeaponType WeaponType);
 
+    class APDPlayerState* GetPDPlayerState() const;
+
 protected:
     // 현재 장착된 무기 액터
     UPROPERTY()

@@ -1,4 +1,6 @@
 ﻿#include "PDWeaponComponent.h"
+#include "Player/PlayerState/PDPlayerState.h"
+#include "GameFramework/Pawn.h"
 
 UPDWeaponComponent::UPDWeaponComponent()
 {
@@ -86,4 +88,16 @@ void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생
         CurrentWeaponActor = GetWorld()->SpawnActor<AActor>(WeaponClass, FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
         CurrentWeaponType = WeaponType;
 	}
+}
+
+APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
+{
+    APawn* OwnerPawn = Cast<APawn>(GetOwner());
+
+    if (!OwnerPawn)
+    {
+        return nullptr;
+    }
+
+    return Cast<APDPlayerState>(OwnerPawn->GetPlayerState());
 }
