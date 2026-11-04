@@ -15,7 +15,7 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
     switch (Slot)
     {
     case EWeaponSlot::Primary:
-        WeaponTypeToEquip = EWeaponType::AssaultRifle;
+        WeaponTypeToEquip = EWeaponType::AssaultRifle; // PlayerState에서 선택한 주무기 종류를 가져와서 설정하도록 수정
 
         break;
 
@@ -48,14 +48,14 @@ void UPDWeaponComponent::UnequipCurrentWeapon()
 
 void UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType)
 {
-    if (CurrentWeaponType == EWeaponType::AssaultRifle)
+    if (CurrentWeaponType == EWeaponType::AssaultRifle) // 주무기 종류를 판별하는 별도 함수를 만들거나, enum을 검사하는 방식으로 수정
     {
         UnequipCurrentWeapon();
         SpawnWeapon(NewWeaponType);
 	}
 }
 
-void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType)
+void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생성
 {
     // 무기 액터 클래스 결정 (예시)
     TSubclassOf<AActor> WeaponClass = nullptr;
