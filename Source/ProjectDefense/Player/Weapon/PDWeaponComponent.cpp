@@ -9,33 +9,48 @@ UPDWeaponComponent::UPDWeaponComponent()
 
 void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
 {
-    // 현재 장착된 무기 해제
-    UnequipCurrentWeapon();
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
 
-    // 장착할 무기 결정
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    // PlayerState에서 장착할 무기 종류 가져오기
     EWeaponType WeaponTypeToEquip = EWeaponType::None;
     switch (Slot)
     {
     case EWeaponSlot::Primary:
-        WeaponTypeToEquip = EWeaponType::AssaultRifle; // PlayerState에서 선택한 주무기 종류를 가져와서 설정하도록 수정
-
+        WeaponTypeToEquip = PDPlayerState->GetPrimaryWeapon();
         break;
 
     case EWeaponSlot::Secondary:
-        WeaponTypeToEquip = EWeaponType::Pistol;
-
+        WeaponTypeToEquip = PDPlayerState->GetSecondaryWeapon();
         break;
 
     default:
-
-        break;
+        return;
     }
 
-    // 무기 생성
-    if (WeaponTypeToEquip != EWeaponType::None)
+    // 보유하지 않은 무기라면 장착하지 않음
+    if (WeaponTypeToEquip == EWeaponType::None)
     {
-        SpawnWeapon(WeaponTypeToEquip);
-	}
+        return;
+    }
+
+    // 기존 무기 해제
+    UnequipCurrentWeapon();
+
+    // PlayerState의 현재 장착 슬롯 갱신
+    PDPlayerState->SetEquippedWeaponSlot(Slot);
+
+    // 새 무기 생성
+    SpawnWeapon(WeaponTypeToEquip);
 }
 
 void UPDWeaponComponent::UnequipCurrentWeapon()
