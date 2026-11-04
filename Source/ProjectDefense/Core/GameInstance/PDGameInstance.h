@@ -24,7 +24,7 @@ public:
 	void HostGame();
 	void FindGameByCode(const FString& Code);
 
-	// 초대 코드 가져오기 (방이 없으면 빈 문자열)
+	// 초대 코드 반환 (방이 없으면 빈 문자열)
 	UFUNCTION(BlueprintPure)
 	FString GetInviteCode() const;
 
@@ -55,18 +55,17 @@ private:
 protected:
 	// 세션 생성 요청 성공 시에 open할 맵 이름
 	UPROPERTY(EditDefaultsOnly)
-
 	FName InGameLevelName;
 
 private:
 	const FName InviteCodeKey = FName(TEXT("PD_INVITE_CODE"));
 
+	// 온라인 세션 관리 기능
+	IOnlineSessionPtr Sessions;
+
 	// 세션 생성 요청의 성공/실패 결과를 알려주는 객체
 	UPROPERTY()
 	TObjectPtr<UCreateSessionCallbackProxyAdvanced> CreateProxy;
-
-	// 온라인 세션 관리 기능
-	IOnlineSessionPtr Sessions;
 
 	// 검색 조건과 검색 결과를 보관
 	TSharedPtr<FOnlineSessionSearch> SessionSearch;
@@ -79,7 +78,9 @@ private:
 	bool bSearching = false;
 	bool bJoining = false;
 
+	// Join할 때 로컬 플레이어 번호를 넘기기 위해 백업
 	int32 JoiningPlayerNum = 0;
 
+	// Join할 때 초대 코드 확인을 위해 백업
 	FString PendingInviteCode;
 };

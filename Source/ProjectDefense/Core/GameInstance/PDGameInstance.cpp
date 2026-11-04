@@ -41,6 +41,7 @@ void UPDGameInstance::Init()
 
 void UPDGameInstance::Shutdown()
 {
+	// 델리게이트 해제
 	if (Sessions.IsValid())
 	{
 		if (FindCompleteHandle.IsValid())
