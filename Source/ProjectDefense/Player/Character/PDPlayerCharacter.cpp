@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
+#include "Player/Weapon/PDWeaponTypes.h"
 #include "Player/Weapon/PDWeaponComponent.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
@@ -83,6 +84,28 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             &APDPlayerCharacter::Attack
         );
     }
+
+    // 주무기 장착 입력 바인딩
+    if (EquipPrimaryAction)
+    {
+        EnhancedInputComponent->BindAction(
+            EquipPrimaryAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::EquipPrimary
+        );
+    }
+
+    // 보조무기 장착 입력 바인딩
+    if (EquipSecondaryAction)
+    {
+        EnhancedInputComponent->BindAction(
+            EquipSecondaryAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::EquipSecondary
+        );
+    }
 }
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
@@ -109,4 +132,24 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
     // 무기 액터의 공격 함수 호출
+}
+
+void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
+{
+    Server_EquipWeapon(EWeaponSlot::Primary);
+}
+
+void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
+{
+    Server_EquipWeapon(EWeaponSlot::Secondary);
+}
+
+void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
+{
+    if (!WeaponComponent)
+    {
+        return;
+    }
+
+    WeaponComponent->EquipWeapon(Slot);
 }
