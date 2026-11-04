@@ -12,6 +12,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnItemClicked, FName)
 class USizeBox;
 class UTextBlock;
 class UImage;
+struct FStreamableHandle;
 
 /**
  * 
@@ -25,7 +26,7 @@ public:
 	FOnItemClicked OnItemClicked;
 
 public:
-	void DoInitialize(FShopItemData InShopItemData);
+	void DoInitialize(const FShopItemData& InShopItemData);
 
 protected:
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
@@ -43,4 +44,7 @@ protected:
 	TObjectPtr<UImage> ItemImage;
 
 	FShopItemData ShopItemData;
+
+protected:
+	void AsyncLoadImage(const TSoftObjectPtr<UTexture2D> SoftItemImage);
 };
