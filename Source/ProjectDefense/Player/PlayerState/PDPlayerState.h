@@ -1,0 +1,93 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/PlayerState.h"
+#include "Player/Weapon/PDWeaponTypes.h"
+#include "PDPlayerState.generated.h"
+
+// 체력 변경 알림 델리게이트 선언
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
+	FOnPlayerHealthChanged,
+	float, CurrentHealth,
+	float, MaxHealth
+);
+
+// 골드 변경 알림 델리게이트 선언
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+	FOnGoldChanged,
+	int32, NewGold
+);
+
+UCLASS()
+class PROJECTDEFENSE_API APDPlayerState : public APlayerState
+{
+	GENERATED_BODY()
+	
+public:
+	APDPlayerState();
+
+protected:
+	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	void OnRep_CurrentHealth();
+
+	UFUNCTION()
+	void OnRep_Gold();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+public:
+	// 체력
+	UFUNCTION(BlueprintCallable, Category = "Player|Health")
+	void SetCurrentHealth(float NewHealth);
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Health")
+	float GetCurrentHealth() const { return CurrentHealth; }
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Health")
+	float GetMaxHealth() const { return MaxHealth; }
+
+	UPROPERTY(BlueprintAssignable, Category = "Player|Health")
+	FOnPlayerHealthChanged OnHealthChanged;
+
+	// 골드
+	UFUNCTION(BlueprintCallable, Category = "Player|Gold")
+	void SetGold(int32 NewGold);
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Gold")
+	void AddGold(int32 Amount);
+
+	UFUNCTION(BlueprintPure, Category = "Player|Gold")
+	int32 GetGold() const { return Gold; }
+
+	UPROPERTY(BlueprintAssignable, Category = "Player|Gold")
+	FOnGoldChanged OnGoldChanged;
+
+	// 무기
+	void SetPrimaryWeapon(EWeaponType NewWeaponType);
+	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
+
+	EWeaponType GetPrimaryWeapon() const { return PrimaryWeapon; }
+	EWeaponType GetSecondaryWeapon() const { return SecondaryWeapon; }
+	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
+
+private:
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
+	float CurrentHealth = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
+	float MaxHealth = 100.f;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Gold, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Gold", meta = (AllowPrivateAccess = "true"))
+	int32 Gold = 0;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	EWeaponType PrimaryWeapon = EWeaponType::None;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	EWeaponType SecondaryWeapon = EWeaponType::Pistol;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	EWeaponSlot EquippedWeaponSlot = EWeaponSlot::Secondary;
+};
