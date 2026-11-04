@@ -6,6 +6,8 @@
 #include "UObject/NoExportTypes.h"
 #include "ShopPresenter.generated.h"
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnItemWidgetClicked, FName)
+
 class UShopWidget;
 
 /**
@@ -15,9 +17,12 @@ UCLASS(Blueprintable, BlueprintType)
 class PROJECTDEFENSE_API UShopPresenter : public UObject
 {
 	GENERATED_BODY()
+
+public:
+	FOnItemWidgetClicked OnItemWidgetClicked;
 	
 public:
-	void Initialize(APlayerController* InPlayerController);
+	void DoInitialize(APlayerController* InPlayerController);
 
 	void OpenShop();
 	void CloseShop();
@@ -32,5 +37,12 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UShopWidget> ShopWidgetClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UDataTable> ShopItemDataTable;
+
+protected:
+	UFUNCTION()
+	void OnRep_OnItemWidgetClicked(FName ItemId);
 
 };

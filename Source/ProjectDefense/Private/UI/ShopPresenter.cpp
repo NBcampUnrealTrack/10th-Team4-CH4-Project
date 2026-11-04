@@ -3,11 +3,9 @@
 
 #include "UI/ShopPresenter.h"
 
-#include "Core/ItemManagerSubSystem.h"
-
 #include "UI/Shop/ShopWidget.h"
 
-void UShopPresenter::Initialize(APlayerController* InPlayerController)
+void UShopPresenter::DoInitialize(APlayerController* InPlayerController)
 {
     if (OwnerController) return;
 
@@ -16,24 +14,20 @@ void UShopPresenter::Initialize(APlayerController* InPlayerController)
 
 void UShopPresenter::OpenShop()
 {
-	if (ShopWidget) return;
-
-	if (!OwnerController || !ShopWidgetClass) return;
-
-    UItemManagerSubSystem* ItemManagerSubSystem = nullptr;
-
-    UWorld* World = GetWorld();
-    UGameInstance* GameInstance = World->GetGameInstance();
-    if (!GameInstance) {
-        UE_LOG(LogTemp, Error, TEXT("UShopPresenter::OpenShop // GameInstance is Null"));
-        return;
-    }
-    ItemManagerSubSystem = GameInstance->GetSubsystem<UItemManagerSubSystem>();
-    if (!ItemManagerSubSystem) {
-        UE_LOG(LogTemp, Error, TEXT("UShopPresenter::OpenShop // ItemManagerSubSystem is Null"));
+    if (ShopWidget) {
+        UE_LOG(LogTemp, Warning, TEXT("UShopPresenter::OpenShop // Shop is On Open"));
         return;
     }
 
+    if (!OwnerController || !ShopWidgetClass) {
+        UE_LOG(LogTemp, Error, TEXT("UShopPresenter::OpenShop // OwnerController, ShopWidgetClass is Null"));
+        return;
+    }
+
+    if (!ShopItemDataTable) {
+        UE_LOG(LogTemp, Error, TEXT("UShopPresenter::OpenShop // ShopItemDataTable is Null"));
+        return;
+    }
 
     ShopWidget = CreateWidget<UShopWidget>(
         OwnerController,
@@ -42,8 +36,9 @@ void UShopPresenter::OpenShop()
 
     if (!ShopWidget) return;
 
-    ShopWidget->DrawItemShopGrid(ItemManagerSubSystem->GetShopItemDataTable());
+    ShopWidget->DrawItemShopGrid(ShopItemDataTable);
     ShopWidget->AddToViewport(10);
+    ShopWidget->OnItemWidgetClicked.AddUObject(this, &UShopPresenter::OnRep_OnItemWidgetClicked);
 
     OwnerController->SetInputMode(
         FInputModeGameAndUI()
@@ -54,7 +49,10 @@ void UShopPresenter::OpenShop()
 
 void UShopPresenter::CloseShop()
 {
-    if (!ShopWidget) return;
+    if (!ShopWidget) {
+        UE_LOG(LogTemp, Warning, TEXT("UShopPresenter::CloseShop // Shop is On Close"));
+        return;
+    }
 
     ShopWidget->RemoveFromParent();
     ShopWidget = nullptr;
@@ -64,4 +62,9 @@ void UShopPresenter::CloseShop()
     );
 
     OwnerController->SetShowMouseCursor(false);
+}
+
+void UShopPresenter::OnRep_OnItemWidgetClicked(FName ItemId)
+{
+    OnItemWidgetClicked.Broadcast(ItemId);
 }
