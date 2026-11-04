@@ -23,6 +23,9 @@ void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 
 	DOREPLIFETIME(APDPlayerState, CurrentHealth);
 	DOREPLIFETIME_CONDITION(APDPlayerState, Gold, COND_OwnerOnly);
+	DOREPLIFETIME(APDPlayerState, PrimaryWeapon);
+	DOREPLIFETIME(APDPlayerState, SecondaryWeapon);
+	DOREPLIFETIME(APDPlayerState, EquippedWeaponSlot);
 }
 
 void APDPlayerState::SetCurrentHealth(float NewHealth)
@@ -92,4 +95,39 @@ void APDPlayerState::OnRep_Gold()
 {
 	// 골드 변경 알림 (클라이언트 - ReplicatedUsing)
 	OnGoldChanged.Broadcast(Gold);
+}
+
+void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	// 주무기 슬롯에 허용된 종류인지 확인
+	if (NewWeaponType != EWeaponType::None &&
+		NewWeaponType != EWeaponType::AssaultRifle &&
+		NewWeaponType != EWeaponType::Shotgun &&
+		NewWeaponType != EWeaponType::SniperRifle)
+	{
+		return;
+	}
+
+	PrimaryWeapon = NewWeaponType;
+}
+
+void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	// 주무기가 없을 경우 장착할 수 없음
+	if (NewSlot == EWeaponSlot::Primary && PrimaryWeapon == EWeaponType::None)
+	{
+		return;
+	}
+
+	EquippedWeaponSlot = NewSlot;
 }
