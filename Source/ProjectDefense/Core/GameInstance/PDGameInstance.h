@@ -20,9 +20,13 @@ public:
 
 public:
 	// Steam에 세션 생성 요청, 성공시 게임 맵을 리슨 서버로 open함
-	UFUNCTION()
 	void HostGame();
+
+	// 초대 코드를 이용해 게임 접속
 	void FindGameByCode(const FString& Code);
+
+	// 게스트가 종료 버튼 클릭 시 호출 & 방장이 나가면 모든 클라이언트가 호출 : 인게임에서 메인 메뉴로 나가기
+	void LeaveGame();
 
 	// 초대 코드 반환 (방이 없으면 빈 문자열)
 	UFUNCTION(BlueprintPure)
@@ -52,8 +56,18 @@ private:
 	// Steam 초대 수락 시 실행되는 함수
 	void OnInviteAccepted(bool bWasSuccessful, int32 LocalPlayerNum, TSharedPtr<const FUniqueNetId> UserId, const FOnlineSessionSearchResult& Result);
 
+	// 세션 정리 완료 시 실행
+	void OnDestroySessionComplete(FName SessionName, bool bWasSuccessful);
+
+	// 임시 정보를 초기화하고 메인 메뉴로 이동
+	void ReturnToMainMenu();
+
 protected:
-	// 세션 생성 요청 성공 시에 open할 맵 이름
+	// 메인 메뉴 레벨 이름
+	UPROPERTY(EditDefaultsOnly)
+	FName MainMenuLevelName;
+
+	// 세션 생성 요청 성공 시에 open할 레벨 이름
 	UPROPERTY(EditDefaultsOnly)
 	FName InGameLevelName;
 
@@ -77,6 +91,7 @@ private:
 
 	bool bSearching = false;
 	bool bJoining = false;
+	bool bLeaving = false;
 
 	// Join할 때 로컬 플레이어 번호를 넘기기 위해 백업
 	int32 JoiningPlayerNum = 0;

@@ -1,6 +1,7 @@
 ﻿
 #include "Core/GameModeBase/PDGameModeBase.h"
 
+#include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 #include "EngineUtils.h"
@@ -10,11 +11,6 @@
 APDGameModeBase::APDGameModeBase()
 {
 	GameStateClass = APDGameStateBase::StaticClass();
-}
-
-void APDGameModeBase::BeginPlay()
-{
-	Super::BeginPlay();
 }
 
 void APDGameModeBase::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
@@ -72,6 +68,36 @@ void APDGameModeBase::Logout(AController* Exiting)
 	UpdateWaitingState();
 }
 
+void APDGameModeBase::BeginPlay()
+{
+	Super::BeginPlay();
+
+	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+	if (!IsValid(GS))
+	{
+		GS->SetCurrentGameState(EGameState::Waiting);
+	}
+
+	UpdateWaitingState();
+}
+
+AActor* APDGameModeBase::ChoosePlayerStart_Implementation(AController* Player)
+{
+	TArray<APlayerStart*> AvailablePlayerStarts;
+
+	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+	{
+		APlayerStart* PlayerStart = *It;
+
+		AvailablePlayerStarts.Add(PlayerStart);
+	}
+
+	checkf(AvailablePlayerStarts.IsEmpty() == false, TEXT("There is no available PlayerStart."));
+
+	const int32 RandomIndex = FMath::RandHelper(AvailablePlayerStarts.Num());
+	return Cast<AActor>(AvailablePlayerStarts[RandomIndex]);
+}
+
 void APDGameModeBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	GetWorldTimerManager().ClearTimer(GameTimerHandle);
@@ -81,9 +107,13 @@ void APDGameModeBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void APDGameModeBase::RegisterMonster(AActor* Monster)
 {
-	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+	if (!IsValid(Monster))
+	{
+		return;
+	}
 
-	if (!IsValid(Monster) || !IsValid(GS))
+	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+	if (!IsValid(GS))
 	{
 		return;
 	}
@@ -101,9 +131,13 @@ void APDGameModeBase::RegisterMonster(AActor* Monster)
 
 void APDGameModeBase::NotifyMonsterDied(AActor* Monster)
 {
-	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+	if (!IsValid(Monster))
+	{
+		return;
+	}
 
-	if (!Monster || !IsValid(GS) || GS->GetCurrentGameState() == EGameState::Finished)
+	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+	if (!IsValid(GS) || GS->GetCurrentGameState() == EGameState::Finished)
 	{
 		return;
 	}

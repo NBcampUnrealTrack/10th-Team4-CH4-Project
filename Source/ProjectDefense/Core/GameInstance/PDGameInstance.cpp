@@ -136,6 +136,37 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 	}
 }
 
+void UPDGameInstance::LeaveGame()
+{
+	if (bLeaving)
+	{
+		return;
+	}
+
+	if (MainMenuLevelName.IsNone())
+	{
+		return;
+	}
+
+	bLeaving = true;
+
+	// 관리 중인 세션이 없으면 바로 메뉴로 이동
+	if (!Sessions.IsValid() || Sessions->GetNamedSession(NAME_GameSession) == nullptr)
+	{
+		ReturnToMainMenu();
+		return;
+	}
+
+	// 세션 정리 요청
+	const bool bRequestStarted = Sessions->DestroySession(NAME_GameSession, FOnDestroySessionCompleteDelegate::CreateUObject(this, &UPDGameInstance::OnDestroySessionComplete));
+
+	// 요청 실패
+	if (!bRequestStarted)
+	{
+		bLeaving = false;
+	}
+}
+
 FString UPDGameInstance::GetInviteCode() const
 {
 	FString Code;
@@ -158,7 +189,7 @@ FString UPDGameInstance::GetInviteCode() const
 bool UPDGameInstance::CanStartSessionOperation() const
 {
 	// 방을 이미 생성 중이거나 탐색 중이면 flase
-	if (CreateProxy || bSearching || bJoining)
+	if (CreateProxy || bSearching || bJoining || bLeaving)
 	{
 		return false;
 	}
@@ -316,4 +347,35 @@ void UPDGameInstance::OnInviteAccepted(bool bWasSuccessful, int32 LocalPlayerNum
 	}
 
 	JoinGame(LocalPlayerNum, Result);
+}
+
+void UPDGameInstance::OnDestroySessionComplete(FName SessionName, bool bWasSuccessful)
+{
+	if (!bLeaving || SessionName != NAME_GameSession)
+	{
+		return;
+	}
+
+	// 실패 결과를 받았고 실제 세션도 남아 있으면 재시도 가능하게 변경
+	if (!bWasSuccessful && Sessions.IsValid() && Sessions->GetNamedSession(NAME_GameSession) != nullptr)
+	{
+		bLeaving = false;
+
+		return;
+	}
+
+	ReturnToMainMenu();
+}
+
+void UPDGameInstance::ReturnToMainMenu()
+{
+	SessionSearch.Reset();
+	PendingInviteCode.Empty();
+	JoiningPlayerNum = 0;
+
+	bSearching = false;
+	bJoining = false;
+	bLeaving = false;
+
+	UGameplayStatics::OpenLevel(this, MainMenuLevelName, true);
 }
