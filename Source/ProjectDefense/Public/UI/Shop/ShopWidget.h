@@ -9,6 +9,7 @@
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnItemWidgetClicked, FName)
 
 class UUniformGridPanel;
+class UItemWidget;
 
 /**
  * 
@@ -30,6 +31,9 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UUniformGridPanel> ConsumeGridBox;
+
+	UPROPERTY(EditDefaultsOnly)
+	TSubclassOf<UItemWidget> ItemWidgetClass;
 
 	FDelegateHandle ItemWidgetClickHandle;
 
