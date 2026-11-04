@@ -104,7 +104,7 @@ void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생
         return;
     }
 
-    // 무기 액터 클래스 결정 (예시)
+	// 무기 액터 클래스 결정 (예시) * 현재는 경로를 지정해서 스폰
     TSubclassOf<AActor> WeaponClass = nullptr;
     switch (WeaponType)
     {
