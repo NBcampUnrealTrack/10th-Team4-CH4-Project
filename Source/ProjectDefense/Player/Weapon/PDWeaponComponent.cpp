@@ -9,6 +9,7 @@ UPDWeaponComponent::UPDWeaponComponent()
 
 void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
 {
+    // 서버에서만 작동
     if (!GetOwner() || !GetOwner()->HasAuthority())
     {
         return;
@@ -37,7 +38,7 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
         return;
     }
 
-    // 보유하지 않은 무기라면 장착하지 않음
+    // 주무기를 보유하지 않았다면 장착하지 않음
     if (WeaponTypeToEquip == EWeaponType::None)
     {
         return;
@@ -65,11 +66,28 @@ void UPDWeaponComponent::UnequipCurrentWeapon()
 
 void UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType)
 {
-    if (CurrentWeaponType == EWeaponType::AssaultRifle) // 주무기 종류를 판별하는 별도 함수를 만들거나, enum을 검사하는 방식으로 수정
+    // 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    // PlayerState의 주무기 정보 변경
+    PDPlayerState->SetPrimaryWeapon(NewWeaponType);
+
+    // 현재 주무기를 장착 중이라면 새 무기로 교체
+    if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
     {
         UnequipCurrentWeapon();
         SpawnWeapon(NewWeaponType);
-	}
+    }
 }
 
 void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생성
