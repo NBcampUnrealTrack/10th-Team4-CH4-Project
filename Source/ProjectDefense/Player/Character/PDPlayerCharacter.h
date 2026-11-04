@@ -9,6 +9,7 @@ struct FInputActionValue;
 class UCameraComponent;
 class USkeletalMeshComponent;
 class UInputAction;
+class UPDWeaponComponent;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
@@ -47,4 +48,8 @@ protected:
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> AttackAction;
+
+	// 무기 컴포넌트
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
+	TObjectPtr<UPDWeaponComponent> WeaponComponent;
 };

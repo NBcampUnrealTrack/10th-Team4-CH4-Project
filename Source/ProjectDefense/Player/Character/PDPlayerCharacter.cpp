@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
+#include "Player/Weapon/PDWeaponComponent.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
 {
@@ -34,6 +35,9 @@ APDPlayerCharacter::APDPlayerCharacter()
 
 	// 전신 Mesh 숨김
 	GetMesh()->SetOwnerNoSee(true);
+
+    // 무기 컴포넌트 초기화
+    WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
 }
 
 void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
