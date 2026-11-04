@@ -1,6 +1,8 @@
 ﻿#include "PDWeaponComponent.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/Character.h"
+#include "Components/SkeletalMeshComponent.h"
 
 UPDWeaponComponent::UPDWeaponComponent()
 {
@@ -124,15 +126,50 @@ void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생
         break;
     }
 
-    // 무기 액터 생성 (캐릭터의 오른손에 부착할 예정)
-    if (WeaponClass)
+    if (!WeaponClass)
     {
-        FActorSpawnParameters SpawnParams;
-        SpawnParams.Owner = GetOwner();
-        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        CurrentWeaponActor = GetWorld()->SpawnActor<AActor>(WeaponClass, FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
-        CurrentWeaponType = WeaponType;
-	}
+        UE_LOG(LogTemp, Warning, TEXT("WeaponClass is nullptr"));
+        return;
+    }
+
+    // 캐릭터의 Skeletal Mesh 가져오기
+    ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
+    if (!OwnerCharacter)
+    {
+        return;
+    }
+
+    USkeletalMeshComponent* CharacterMesh = OwnerCharacter->GetMesh();
+    if (!CharacterMesh)
+    {
+        return;
+    }
+
+    // 무기 액터 생성
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.Owner = GetOwner();
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    AActor* SpawnedWeapon = GetWorld()->SpawnActor<AActor>(
+        WeaponClass,
+        CharacterMesh->GetSocketTransform(TEXT("WeaponSocket")),
+        SpawnParams
+    );
+
+    if (!SpawnedWeapon)
+    {
+        return;
+    }
+
+    // Weapon Socket에 부착
+    SpawnedWeapon->AttachToComponent(
+        CharacterMesh,
+        FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+        TEXT("WeaponSocket")
+    );
+
+    CurrentWeaponActor = SpawnedWeapon;
+    CurrentWeaponType = WeaponType;
 }
 
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
