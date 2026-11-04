@@ -1,6 +1,8 @@
 ﻿#include "PDWeaponComponent.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/Character.h"
+#include "Components/SkeletalMeshComponent.h"
 
 UPDWeaponComponent::UPDWeaponComponent()
 {
@@ -9,6 +11,7 @@ UPDWeaponComponent::UPDWeaponComponent()
 
 void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
 {
+    // 서버에서만 작동
     if (!GetOwner() || !GetOwner()->HasAuthority())
     {
         return;
@@ -37,7 +40,7 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
         return;
     }
 
-    // 보유하지 않은 무기라면 장착하지 않음
+    // 주무기를 보유하지 않았다면 장착하지 않음
     if (WeaponTypeToEquip == EWeaponType::None)
     {
         return;
@@ -55,6 +58,12 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
 
 void UPDWeaponComponent::UnequipCurrentWeapon()
 {
+	// 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
     if (CurrentWeaponActor)
     {
         CurrentWeaponActor->Destroy();
@@ -65,16 +74,39 @@ void UPDWeaponComponent::UnequipCurrentWeapon()
 
 void UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType)
 {
-    if (CurrentWeaponType == EWeaponType::AssaultRifle) // 주무기 종류를 판별하는 별도 함수를 만들거나, enum을 검사하는 방식으로 수정
+    // 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    // PlayerState의 주무기 정보 변경
+    PDPlayerState->SetPrimaryWeapon(NewWeaponType);
+
+    // 현재 주무기를 장착 중이라면 새 무기로 교체
+    if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
     {
         UnequipCurrentWeapon();
         SpawnWeapon(NewWeaponType);
-	}
+    }
 }
 
 void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생성
 {
-    // 무기 액터 클래스 결정 (예시)
+	// 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
+	// 무기 액터 클래스 결정 (예시) * 현재는 경로를 지정해서 스폰
     TSubclassOf<AActor> WeaponClass = nullptr;
     switch (WeaponType)
     {
@@ -94,15 +126,50 @@ void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생
         break;
     }
 
-    // 무기 액터 생성 (캐릭터의 오른손에 부착할 예정)
-    if (WeaponClass)
+    if (!WeaponClass)
     {
-        FActorSpawnParameters SpawnParams;
-        SpawnParams.Owner = GetOwner();
-        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-        CurrentWeaponActor = GetWorld()->SpawnActor<AActor>(WeaponClass, FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
-        CurrentWeaponType = WeaponType;
-	}
+        UE_LOG(LogTemp, Warning, TEXT("WeaponClass is nullptr"));
+        return;
+    }
+
+    // 캐릭터의 Skeletal Mesh 가져오기
+    ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
+    if (!OwnerCharacter)
+    {
+        return;
+    }
+
+    USkeletalMeshComponent* CharacterMesh = OwnerCharacter->GetMesh();
+    if (!CharacterMesh)
+    {
+        return;
+    }
+
+    // 무기 액터 생성
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.Owner = GetOwner();
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    AActor* SpawnedWeapon = GetWorld()->SpawnActor<AActor>(
+        WeaponClass,
+        CharacterMesh->GetSocketTransform(TEXT("WeaponSocket")),
+        SpawnParams
+    );
+
+    if (!SpawnedWeapon)
+    {
+        return;
+    }
+
+    // Weapon Socket에 부착
+    SpawnedWeapon->AttachToComponent(
+        CharacterMesh,
+        FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+        TEXT("WeaponSocket")
+    );
+
+    CurrentWeaponActor = SpawnedWeapon;
+    CurrentWeaponType = WeaponType;
 }
 
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const

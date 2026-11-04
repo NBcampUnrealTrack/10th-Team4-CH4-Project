@@ -15,13 +15,13 @@ class PROJECTDEFENSE_API UPDWeaponComponent : public UActorComponent
 public:
     UPDWeaponComponent();
 
-    // 무기 슬롯 장착
+    // 주무기 혹은 보조무기 장착
     void EquipWeapon(EWeaponSlot Slot);
 
-    // 현재 무기 해제
+    // 현재 장착 중인 무기 해제
     void UnequipCurrentWeapon();
 
-    // 주무기 교체
+    // 주무기 교체 (상점에서 사용)
     void ReplacePrimaryWeapon(EWeaponType NewWeaponType);
 
 protected:

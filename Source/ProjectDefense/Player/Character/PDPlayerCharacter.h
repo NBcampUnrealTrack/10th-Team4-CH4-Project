@@ -28,6 +28,16 @@ protected:
 
 	void Attack(const FInputActionValue& Value);
 
+	void EquipPrimary(const FInputActionValue& Value);
+
+	void EquipSecondary(const FInputActionValue& Value);
+
+	UFUNCTION(Server, Reliable)
+	void Server_Attack();
+
+	UFUNCTION(Server, Reliable)
+	void Server_EquipWeapon(EWeaponSlot Slot);
+
 protected:
 	// 1인칭 카메라
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Camera")
@@ -48,6 +58,14 @@ protected:
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> AttackAction;
+
+	// 주무기 장착
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> EquipPrimaryAction;
+
+	// 보조무기 장착
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> EquipSecondaryAction;
 
 	// 무기 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
