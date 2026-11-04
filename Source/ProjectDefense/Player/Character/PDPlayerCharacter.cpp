@@ -8,6 +8,10 @@
 #include "Math/RotationMatrix.h"
 #include "Player/Weapon/PDWeaponTypes.h"
 #include "Player/Weapon/PDWeaponComponent.h"
+#include "DrawDebugHelpers.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
 {
@@ -131,7 +135,7 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
-    // 무기 액터의 공격 함수 호출
+    Server_Attack();
 }
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
@@ -142,6 +146,60 @@ void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 {
     Server_EquipWeapon(EWeaponSlot::Secondary);
+}
+
+void APDPlayerCharacter::Server_Attack_Implementation()
+{
+    // 서버에서만 작동
+    if (!HasAuthority())
+    {
+        return;
+    }
+
+    // Line Trace 설정
+    FVector Start = FPCamera->GetComponentLocation();
+    FVector Forward = FPCamera->GetForwardVector();
+    float AttackRange = 2000.f; // 공격 사거리 (임시) * 무기 액터에서 값을 가져와야 함
+    FVector End = Start + (Forward * AttackRange);
+
+    FHitResult HitResult;
+
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+
+    // Line Trace (무기에 따라 달라질 수 있음)
+    bool bHit = GetWorld()->LineTraceSingleByChannel(
+        HitResult,
+        Start,
+        End,
+        ECC_Visibility,
+        Params
+    );
+    DrawDebugLine(GetWorld(), Start, End, bHit ? FColor::Green : FColor::Red, false, 2.f, 0, 1.f);
+
+    if (!bHit)
+    {
+        return;
+    }
+
+    // 피격 대상
+    AActor* HitActor = HitResult.GetActor();
+    if (!HitActor)
+    {
+        return;
+    }
+
+	float Damage = 20.f; // 공격력 (임시) * 무기 액터에서 값을 가져와야 함
+    AController* InstigatorController = GetController();
+    UGameplayStatics::ApplyPointDamage(
+        HitActor,
+        Damage,
+        Forward,
+        HitResult,
+        InstigatorController,
+        this,
+        nullptr
+    );
 }
 
 void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)

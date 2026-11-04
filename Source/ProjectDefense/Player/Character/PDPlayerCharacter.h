@@ -33,6 +33,9 @@ protected:
 	void EquipSecondary(const FInputActionValue& Value);
 
 	UFUNCTION(Server, Reliable)
+	void Server_Attack();
+
+	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
 
 protected:
