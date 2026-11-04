@@ -29,7 +29,11 @@ struct FShopItemData : public FTableRowBase
 	int32 Price = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TSoftObjectPtr<UTexture2D> ItemImage = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EShopItemType ItemType = EShopItemType::Weapon;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<UObject> ItemClass;
