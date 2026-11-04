@@ -33,10 +33,37 @@ struct FShopItemData : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EShopItemType ItemType = EShopItemType::Weapon;
+};
 
+USTRUCT(BlueprintType)
+struct FWeaponeSpec : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	FWeaponeSpec() {};
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<UObject> ItemClass;
+	FName ItemId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 Damage = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 MagazineSize = 0;
+};
+
+USTRUCT(BlueprintType)
+struct FConsumeSpec : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	FConsumeSpec() {};
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FName ItemId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 Amount = 0;
 };
 
 /**
