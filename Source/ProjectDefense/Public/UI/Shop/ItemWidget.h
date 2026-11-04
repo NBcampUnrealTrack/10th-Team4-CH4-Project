@@ -25,7 +25,7 @@ public:
 	FOnItemClicked OnItemClicked;
 
 public:
-	void DoInitialize(FShopItemData InShopItemData);
+	void DoInitialize(const FShopItemData& InShopItemData);
 
 protected:
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
