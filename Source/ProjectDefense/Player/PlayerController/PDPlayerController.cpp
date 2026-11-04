@@ -3,6 +3,8 @@
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
 
+#include "UI/ShopPresenter.h"
+
 APDPlayerController::APDPlayerController()
 {
 }
@@ -30,4 +32,12 @@ void APDPlayerController::BeginPlay()
 
     // Mapping Context 등록
     Subsystem->AddMappingContext(InputMappingContext, 0);
+
+    ShopPresenter = NewObject<UShopPresenter>(this, ShopPresenterClass);
+    if (IsValid(ShopPresenter)) {
+        ShopPresenter->DoInitialize(this);
+    }
+    else {
+        UE_LOG(LogTemp, Error, TEXT("APDPlayerController::BeginPlay // ShopPresenter is Null"));
+    }
 }

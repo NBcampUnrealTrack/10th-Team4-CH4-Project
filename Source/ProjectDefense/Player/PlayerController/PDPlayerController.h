@@ -5,6 +5,7 @@
 #include "PDPlayerController.generated.h"
 
 class UInputMappingContext;
+class UShopPresenter;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
@@ -20,4 +21,11 @@ protected:
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Shop")
+	TSubclassOf<UShopPresenter> ShopPresenterClass;
+
+	UPROPERTY()
+	TObjectPtr<UShopPresenter> ShopPresenter;
+
 };
