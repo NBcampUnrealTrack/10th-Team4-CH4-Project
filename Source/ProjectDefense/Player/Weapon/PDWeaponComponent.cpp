@@ -56,6 +56,12 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
 
 void UPDWeaponComponent::UnequipCurrentWeapon()
 {
+	// 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
     if (CurrentWeaponActor)
     {
         CurrentWeaponActor->Destroy();
@@ -92,6 +98,12 @@ void UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType)
 
 void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생성
 {
+	// 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
     // 무기 액터 클래스 결정 (예시)
     TSubclassOf<AActor> WeaponClass = nullptr;
     switch (WeaponType)
