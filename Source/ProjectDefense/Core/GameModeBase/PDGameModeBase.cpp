@@ -266,6 +266,8 @@ void APDGameModeBase::StartPreparation()
 		{
 			RegisterMonster(*It);
 		}
+
+		GS->SetTotalMonsterCount(LivingMonsters.Num());
 		// ------------------------------------
 	}
 	else

@@ -9,6 +9,7 @@ DECLARE_MULTICAST_DELEGATE(FOnCurrentGameStateChanged);
 DECLARE_MULTICAST_DELEGATE(FOnGameResultChanged);
 DECLARE_MULTICAST_DELEGATE(FOnRemainingTimeChanged);
 DECLARE_MULTICAST_DELEGATE(FOnCurrentWaveChanged);
+DECLARE_MULTICAST_DELEGATE(FOnTotalMonsterCountChanged);
 DECLARE_MULTICAST_DELEGATE(FOnRemainingMonsterCountChanged);
 
 // 게임 진행 상태
@@ -49,11 +50,14 @@ public:
 	UFUNCTION(BlueprintCallable)
 	int32 GetCurrentWave() const { return CurrentWave; }
 	UFUNCTION(BlueprintCallable)
+	int32 GetTotalMonsterCount() const { return RemainingMonsterCount; }
+	UFUNCTION(BlueprintCallable)
 	int32 GetRemainingMonsterCount() const { return RemainingMonsterCount; }
 
 	void SetCurrentGameState(EGameState NewGameState);
 	void SetGameResult(EGameResult NewGameResult);
 	void SetRemainingTime(int32 NewRemainingTime);
+	void SetTotalMonsterCount(int32 NewTotalMonsterCount);
 	void SetRemainingMonsterCount(int32 NewRemainingMonsterCount);
 
 	void AddCurrentWave();
@@ -68,6 +72,8 @@ protected:
 	UFUNCTION()
 	void OnRep_CurrentWave();
 	UFUNCTION()
+	void OnRep_TotalMonsterCount();
+	UFUNCTION()
 	void OnRep_RemainingMonsterCount();
 
 public:
@@ -75,6 +81,7 @@ public:
 	FOnGameResultChanged OnGameResultChanged;
 	FOnRemainingTimeChanged OnRemainingTimeChanged;
 	FOnCurrentWaveChanged OnCurrentWaveChanged;
+	FOnTotalMonsterCountChanged OnTotalMonsterCountChanged;
 	FOnRemainingMonsterCountChanged OnRemainingMonsterCountChanged;
 
 protected:
@@ -93,6 +100,10 @@ protected:
 	// 현재 웨이브
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentWave)
 	int32 CurrentWave = 1;
+
+	// 현재 웨이브의 총 몬스터 수
+	UPROPERTY(ReplicatedUsing = OnRep_TotalMonsterCount)
+	int32 TotalMonsterCount = 0;
 
 	// 현재 웨이브의 남은 몬스터 수
 	UPROPERTY(ReplicatedUsing = OnRep_RemainingMonsterCount)
