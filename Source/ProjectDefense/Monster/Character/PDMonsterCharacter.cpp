@@ -90,6 +90,8 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	float RealDamage = FIngameUtility::CalculateCommonRealDamage(DamageAmount, Defense);
 	if (RealDamage > 0)
 	{
+		float NewHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
+		
 		APDAiController* AIController = GetController<APDAiController>();
 		
 		UAIPerceptionComponent* PerceptionComponent = AIController->GetAIPerceptionComponent();
@@ -107,19 +109,19 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 			, EventInstigator->GetPawn()->GetActorLocation()
 			, GetActorLocation()
 			, TEXT("ATTACK"));
-	}
-	float NewHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
-	if ( NewHp <= 0.0f)
-	{
-		MonsterState = EMonsterState::Death;
 		
-		GetWorld()->GetTimerManager().SetTimer(
-			DestroyTimerHandle
-			, this
-			, &APDMonsterCharacter::DestroyWithDestory
-			, DestroyDelay
-			, false
-		);
+		if ( NewHp <= 0.0f)
+		{
+			MonsterState = EMonsterState::Death;
+		
+			GetWorld()->GetTimerManager().SetTimer(
+				DestroyTimerHandle
+				, this
+				, &APDMonsterCharacter::DestroyWithDestory
+				, DestroyDelay
+				, false
+			);
+		}
 	}
 	
 	return RealDamage;
