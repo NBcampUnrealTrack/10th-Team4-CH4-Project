@@ -8,10 +8,13 @@
 #include "NiagaraSystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Net/UnrealNetwork.h"
 
 AWeaponBase::AWeaponBase()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
+    bReplicates = true;
 
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
     SetRootComponent(SceneRoot);
@@ -21,7 +24,7 @@ AWeaponBase::AWeaponBase()
 
 }
 
-void AWeaponBase::DoFire()
+void AWeaponBase::DoFire_Implementation()
 {
     PlayMuzzleFlash();
     PlayFireSound();

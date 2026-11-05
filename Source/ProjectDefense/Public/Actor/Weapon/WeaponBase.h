@@ -19,6 +19,7 @@ public:
 	AWeaponBase();
 
 public:
+	UFUNCTION(NetMulticast, Unreliable)
 	virtual void DoFire();
 
 protected:
