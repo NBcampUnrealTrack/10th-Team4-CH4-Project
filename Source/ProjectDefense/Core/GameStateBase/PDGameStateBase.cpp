@@ -68,6 +68,25 @@ void APDGameStateBase::SetRemainingTime(int32 NewRemainingTime)
 	OnRemainingTimeChanged.Broadcast();
 }
 
+void APDGameStateBase::SetTotalMonsterCount(int32 NewTotalMonsterCount)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	NewTotalMonsterCount = FMath::Max(0, NewTotalMonsterCount);
+
+	if (TotalMonsterCount == NewTotalMonsterCount)
+	{
+		return;
+	}
+
+	TotalMonsterCount = NewTotalMonsterCount;
+
+	OnTotalMonsterCountChanged.Broadcast();
+}
+
 void APDGameStateBase::AddCurrentWave()
 {
 	if (!HasAuthority())
@@ -117,6 +136,11 @@ void APDGameStateBase::OnRep_RemainingTime()
 void APDGameStateBase::OnRep_CurrentWave()
 {
 	OnCurrentWaveChanged.Broadcast();
+}
+
+void APDGameStateBase::OnRep_TotalMonsterCount()
+{
+	OnTotalMonsterCountChanged.Broadcast();
 }
 
 void APDGameStateBase::OnRep_RemainingMonsterCount()
