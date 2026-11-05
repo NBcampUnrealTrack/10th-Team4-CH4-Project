@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "ItemContext.generated.h"
 
+class AWeaponBase;
+
 UENUM(BlueprintType)
 enum class EShopItemType : uint8
 {
@@ -36,16 +38,10 @@ struct FShopItemData : public FTableRowBase
 	EShopItemType ItemType = EShopItemType::Weapon;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 Damage = 0;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 MagazineSize = 0;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Amount = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<AActor> WeaponeActor = nullptr;
+	TSubclassOf<AWeaponBase> WeaponeActor = nullptr;
 
 };
 
