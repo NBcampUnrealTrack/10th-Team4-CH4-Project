@@ -9,7 +9,8 @@ UENUM(BlueprintType)
 enum class EShopItemType : uint8
 {
 	Weapon,
-	Consume
+	Consume,
+	Bullet
 };
 
 USTRUCT(BlueprintType)
@@ -33,37 +34,19 @@ struct FShopItemData : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EShopItemType ItemType = EShopItemType::Weapon;
-};
-
-USTRUCT(BlueprintType)
-struct FWeaponeSpec : public FTableRowBase
-{
-	GENERATED_BODY()
-
-	FWeaponeSpec() {};
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FName ItemId;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Damage = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 MagazineSize = 0;
-};
-
-USTRUCT(BlueprintType)
-struct FConsumeSpec : public FTableRowBase
-{
-	GENERATED_BODY()
-
-	FConsumeSpec() {};
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FName ItemId;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Amount = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TSubclassOf<AActor> WeaponeActor = nullptr;
+
 };
 
 /**
