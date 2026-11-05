@@ -19,6 +19,9 @@ APDMonsterCharacter::APDMonsterCharacter()
 	StatComponent->CreateNewFloatStat(EStatKey::Defense, 0.0f, 0.0f, 100.0f);
 	
 	StatComponent->SetIsReplicated(true);
+	
+	//TODO: 공톹 부분이니 Const Header같은거 만들어서 거기에 넣는다.
+	Tags.Add("Monster");
 }
 
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
