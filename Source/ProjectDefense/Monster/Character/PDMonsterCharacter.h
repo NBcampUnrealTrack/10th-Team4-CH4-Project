@@ -1,0 +1,52 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "PDMonsterCharacter.generated.h"
+
+class UStatComponent;
+
+UENUM(Blueprintable)
+enum class EMonsterState : uint8
+{
+	Idle,
+	Run,
+	Attack,
+	Death
+};
+
+UCLASS(Blueprintable)
+class PROJECTDEFENSE_API APDMonsterCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	// Sets default values for this character's properties
+	APDMonsterCharacter();
+
+	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Tick(float DeltaTime) override;
+	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+	
+	void SetMonsterState(EMonsterState NewState);
+	EMonsterState GetMonsterState() const;
+
+	void DestroyWithDestory();
+	
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===")
+	TObjectPtr<UStatComponent> StatComponent;
+	
+	UPROPERTY(EditAnywhere, Replicated, BlueprintReadOnly, Category = "===Monster===")
+	EMonsterState MonsterState;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
+	float DestroyDelay;
+	
+	
+	FTimerHandle DestroyTimerHandle;
+	bool IsPendingDestroy;
+};

@@ -22,7 +22,7 @@ public class ProjectDefense : ModuleRules
             "OnlineSubsystemUtils"
         });
 
-        PrivateDependencyModuleNames.AddRange(new string[] { });
+        PrivateDependencyModuleNames.AddRange(new string[] { "AIModule" });
 
         PublicIncludePaths.Add(ModuleDirectory);
 
