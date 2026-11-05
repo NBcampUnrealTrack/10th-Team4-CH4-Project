@@ -3,25 +3,61 @@
 
 #include "Actor/Weapon/WeaponBase.h"
 
-// Sets default values
+#include "Components/SceneComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "Net/UnrealNetwork.h"
+
 AWeaponBase::AWeaponBase()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
+
+    bReplicates = true;
+
+    SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+    SetRootComponent(SceneRoot);
+
+	MuzzleFlashPoint = CreateDefaultSubobject<USceneComponent>(TEXT("MuzzleFlashPoint"));
+    MuzzleFlashPoint->SetupAttachment(SceneRoot);
 
 }
 
-// Called when the game starts or when spawned
-void AWeaponBase::BeginPlay()
+void AWeaponBase::DoFire_Implementation()
 {
-	Super::BeginPlay();
-	
+    PlayMuzzleFlash();
+    PlayFireSound();
 }
 
-// Called every frame
-void AWeaponBase::Tick(float DeltaTime)
+void AWeaponBase::PlayMuzzleFlash()
 {
-	Super::Tick(DeltaTime);
+    if (!MuzzleFlashEffect || !MuzzleFlashPoint) return;
 
+    UNiagaraFunctionLibrary::SpawnSystemAttached(
+        MuzzleFlashEffect,
+        MuzzleFlashPoint,
+        NAME_None,
+        FVector::ZeroVector,
+        FRotator::ZeroRotator,
+        EAttachLocation::SnapToTarget,
+        true
+    );
+}
+
+void AWeaponBase::PlayFireSound()
+{
+    if (!FireSound || !MuzzleFlashPoint) return;
+
+    UGameplayStatics::SpawnSoundAttached(
+        FireSound,
+        MuzzleFlashPoint,
+        NAME_None,
+        FVector::ZeroVector,
+        EAttachLocation::KeepRelativeOffset,
+        false,
+        FireSoundMultiplier
+    );
+    
 }
 
