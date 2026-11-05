@@ -13,7 +13,7 @@ public class ProjectDefense : ModuleRules
             "CoreUObject",
             "Engine",
             "InputCore",
-            "EnhancedInput", "UMG",
+            "EnhancedInput", "UMG", "Niagara",
         });
 
         PublicDependencyModuleNames.AddRange(new string[] {
