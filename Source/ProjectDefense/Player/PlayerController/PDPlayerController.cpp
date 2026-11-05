@@ -2,7 +2,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
-
+#include "Blueprint/UserWidget.h"
 #include "UI/ShopPresenter.h"
 
 APDPlayerController::APDPlayerController()
@@ -18,20 +18,33 @@ void APDPlayerController::BeginPlay()
         return;
     }
 
-    ULocalPlayer* LocalPlayer = GetLocalPlayer();
-    if (!LocalPlayer)
+    // HUD
+    if (PlayerHUDClass)
     {
-        return;
-    }
+        PlayerHUD = CreateWidget<UUserWidget>(this, PlayerHUDClass);
 
-    UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
-    if (!Subsystem || !InputMappingContext)
+        if (IsValid(PlayerHUD))
+        {
+            PlayerHUD->AddToViewport();
+        }
+    }
+    else
     {
-        return;
+        UE_LOG(LogTemp, Warning, TEXT("PlayerHUDClass is not assigned."));
     }
 
     // Mapping Context 등록
-    Subsystem->AddMappingContext(InputMappingContext, 0);
+    ULocalPlayer* LocalPlayer = GetLocalPlayer();
+    if (LocalPlayer)
+    {
+        UEnhancedInputLocalPlayerSubsystem* Subsystem =
+            LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+
+        if (Subsystem && InputMappingContext)
+        {
+            Subsystem->AddMappingContext(InputMappingContext, 0);
+        }
+    }
 
     ShopPresenter = NewObject<UShopPresenter>(this, ShopPresenterClass);
     if (IsValid(ShopPresenter)) {

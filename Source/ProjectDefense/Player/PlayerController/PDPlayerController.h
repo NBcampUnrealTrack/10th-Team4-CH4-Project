@@ -6,6 +6,7 @@
 
 class UInputMappingContext;
 class UShopPresenter;
+class UUserWidget;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
@@ -21,6 +22,13 @@ protected:
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
+
+	// HUD
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
+	TSubclassOf<UUserWidget> PlayerHUDClass;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> PlayerHUD;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Shop")
 	TSubclassOf<UShopPresenter> ShopPresenterClass;
