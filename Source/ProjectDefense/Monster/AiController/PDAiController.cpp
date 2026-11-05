@@ -3,31 +3,41 @@
 
 #include "PDAiController.h"
 
+#include "JUtility.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISense_Damage.h"
 
 APDAiController::APDAiController()
 {
 	Perception = CreateDefaultSubobject<UAIPerceptionComponent>(TEXT("Perception"));
-	Perception->OnTargetPerceptionInfoUpdated.AddDynamic(this, &APDAiController::OnTargetPerceptionInfoUpdated);
 	Perception->OnTargetPerceptionUpdated.AddDynamic(this, &APDAiController::OnTargetPerceptionUpdated);
+	Perception->OnTargetPerceptionForgotten.AddDynamic(this, &APDAiController::OnTargetPerceptionForgotten);
+}
+
+void APDAiController::OnTargetPerceptionForgotten(AActor* Actor)
+{
+	UObject* Target = Blackboard->GetValueAsObject(TargetValueName);
+	if (IsValid(Target))
+	{
+		Blackboard->ClearValue(TargetValueName);
+	}
 }
 
 void APDAiController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-	if (Stimulus.WasSuccessfullySensed())
+	if (!Stimulus.WasSuccessfullySensed())
 	{
 		return;
 	}
-	UObject* Target = Blackboard->GetValueAsObject(TargetValueName);
-	if (!IsValid(Target))
+	
+	if (Stimulus.Type == UAISense::GetSenseID<UAISense_Damage>())
 	{
-		Blackboard->SetValueAsObject(TargetValueName, Target);
+		JLog("Attacked by %s", *Actor->GetName());
+		
+		AAIController* Controller = Cast<AAIController>(Actor);
+		Blackboard->SetValueAsObject(TargetValueName, Controller->GetPawn());
 	}
-}
-
-void APDAiController::OnTargetPerceptionInfoUpdated(const FActorPerceptionUpdateInfo& UpdateInfo)
-{
 }
 
 void APDAiController::OnPossess(APawn* InPawn)

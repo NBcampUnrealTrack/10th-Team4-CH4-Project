@@ -13,15 +13,16 @@ class PROJECTDEFENSE_API APDAiController : public AAIController
 	GENERATED_BODY()
 	
 public:
-	inline static const FName TargetValueName = TEXT("Target");
+	inline static const FName TargetValueName = TEXT("TargetActor");
 	
 public:
 	APDAiController();
-	UFUNCTION()
-	void OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
 	
 	UFUNCTION()
-	void OnTargetPerceptionInfoUpdated(const FActorPerceptionUpdateInfo& UpdateInfo);
+	void OnTargetPerceptionForgotten(AActor* Actor);
+	
+	UFUNCTION()
+	void OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
 	
 	virtual void OnPossess(APawn* InPawn) override;
 protected:
