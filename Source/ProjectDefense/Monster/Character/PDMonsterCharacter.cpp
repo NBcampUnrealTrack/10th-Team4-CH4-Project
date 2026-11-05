@@ -5,6 +5,9 @@
 #include "Net/UnrealNetwork.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Monster/AiController/PDAiController.h"
+#include "Perception/AISenseConfig_Damage.h"
+#include "Perception/AISense_Damage.h"
 
 // Sets default values
 APDMonsterCharacter::APDMonsterCharacter()
@@ -85,7 +88,26 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	
 	float Defense = StatComponent->GetFloatStatValue(EStatKey::Defense);
 	float RealDamage = FIngameUtility::CalculateCommonRealDamage(DamageAmount, Defense);
-	
+	if (RealDamage > 0)
+	{
+		APDAiController* AIController = GetController<APDAiController>();
+		
+		UAIPerceptionComponent* PerceptionComponent = AIController->GetAIPerceptionComponent();
+		
+		UAISenseConfig* Config = PerceptionComponent->GetSenseConfig(
+			 UAISense::GetSenseID<UAISense_Damage>());
+		
+		UAISenseConfig_Damage* DamageConfig = Cast<UAISenseConfig_Damage>(Config);
+		
+		UAISense_Damage::ReportDamageEvent(
+			GetWorld()
+			, this
+			, EventInstigator
+			, RealDamage
+			, EventInstigator->GetPawn()->GetActorLocation()
+			, GetActorLocation()
+			, TEXT("ATTACK"));
+	}
 	float NewHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
 	if ( NewHp <= 0.0f)
 	{
