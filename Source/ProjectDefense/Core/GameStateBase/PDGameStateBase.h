@@ -40,10 +40,15 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
+	UFUNCTION(BlueprintCallable)
 	EGameState GetCurrentGameState() const { return CurrentGameState; }
+	UFUNCTION(BlueprintCallable)
 	EGameResult GetGameResult() const { return GameResult; }
+	UFUNCTION(BlueprintCallable)
 	int32 GetRemainingTime() const { return RemainingTime; }
+	UFUNCTION(BlueprintCallable)
 	int32 GetCurrentWave() const { return CurrentWave; }
+	UFUNCTION(BlueprintCallable)
 	int32 GetRemainingMonsterCount() const { return RemainingMonsterCount; }
 
 	void SetCurrentGameState(EGameState NewGameState);
