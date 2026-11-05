@@ -1,41 +1,63 @@
 ﻿#include "PDPlayerPortraitWidget.h"
 #include "Components/SizeBox.h"
 #include "Player/PlayerState/PDPlayerState.h"
+#include "Player/PlayerController/PDPlayerController.h"
 
 void UPDPlayerPortraitWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    PDPlayerState = GetOwningPlayerState<APDPlayerState>();
-    if (!PDPlayerState)
+    PDPlayerController = Cast<APDPlayerController>(GetOwningPlayer());
+
+    if (!PDPlayerController)
     {
         return;
     }
 
-	// Delegate 구독
-    PDPlayerState->OnHealthChanged.AddDynamic(
-        this,
-        &ThisClass::HandleHealthChanged
-    );
+    PDPlayerController->OnPlayerStateReady.AddUObject(this, &ThisClass::InitializePlayerState);
 
-    // 초기화
-    UpdateHealth(PDPlayerState->GetCurrentHealth(), PDPlayerState->GetMaxHealth());
+    InitializePlayerState();
 }
 
 void UPDPlayerPortraitWidget::NativeDestruct()
 {
+    if (PDPlayerController)
+    {
+        PDPlayerController->OnPlayerStateReady.RemoveAll(this);
+        PDPlayerController = nullptr;
+    }
+
     if (PDPlayerState)
     {
-        // Delegate 해제
         PDPlayerState->OnHealthChanged.RemoveDynamic(
-            this,
-            &ThisClass::HandleHealthChanged
-        );
+            this, &ThisClass::HandleHealthChanged);
 
         PDPlayerState = nullptr;
     }
 
     Super::NativeDestruct();
+}
+
+void UPDPlayerPortraitWidget::InitializePlayerState()
+{
+    if (PDPlayerState || !PDPlayerController)
+    {
+        return;
+    }
+
+    PDPlayerState = PDPlayerController->GetPlayerState<APDPlayerState>();
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    PDPlayerState->OnHealthChanged.AddDynamic(this, &ThisClass::HandleHealthChanged);
+
+    UpdateHealth(
+        PDPlayerState->GetCurrentHealth(),
+        PDPlayerState->GetMaxHealth()
+    );
 }
 
 void UPDPlayerPortraitWidget::HandleHealthChanged(float CurrentHealth, float MaxHealth)

@@ -4,6 +4,8 @@
 #include "GameFramework/PlayerController.h"
 #include "PDPlayerController.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FOnPlayerStateReady);
+
 class UInputMappingContext;
 class UShopPresenter;
 class UUserWidget;
@@ -16,8 +18,13 @@ class PROJECTDEFENSE_API APDPlayerController : public APlayerController
 public:
 	APDPlayerController();
 
+	FOnPlayerStateReady OnPlayerStateReady;
+
 protected:
 	virtual void BeginPlay() override;
+	virtual void OnRep_PlayerState() override;
+
+	void NotifyPlayerStateReady();
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")

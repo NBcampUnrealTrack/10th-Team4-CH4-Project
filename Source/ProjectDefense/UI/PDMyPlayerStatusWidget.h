@@ -6,6 +6,7 @@
 
 class UTextBlock;
 class APDPlayerState;
+class APDPlayerController;
 
 UCLASS()
 class PROJECTDEFENSE_API UPDMyPlayerStatusWidget : public UUserWidget
@@ -26,7 +27,12 @@ protected:
     UPROPERTY()
     TObjectPtr<APDPlayerState> PDPlayerState;
 
+    UPROPERTY()
+    TObjectPtr<APDPlayerController> PDPlayerController;
+
 protected:
+    void InitializePlayerState();
+
     UFUNCTION()
     void HandleHealthChanged(float CurrentHealth, float MaxHealth);
 

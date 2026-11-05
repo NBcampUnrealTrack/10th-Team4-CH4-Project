@@ -2,6 +2,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
+#include "Player/PlayerState/PDPlayerState.h"
 #include "Blueprint/UserWidget.h"
 #include "UI/ShopPresenter.h"
 
@@ -53,4 +54,26 @@ void APDPlayerController::BeginPlay()
     else {
         UE_LOG(LogTemp, Error, TEXT("APDPlayerController::BeginPlay // ShopPresenter is Null"));
     }
+
+    // PlayerState 초기화 확인
+    NotifyPlayerStateReady();
+}
+
+void APDPlayerController::OnRep_PlayerState()
+{
+    Super::OnRep_PlayerState();
+
+    NotifyPlayerStateReady();
+}
+
+void APDPlayerController::NotifyPlayerStateReady()
+{
+    APDPlayerState* CurrentPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!CurrentPlayerState)
+    {
+        return;
+    }
+
+    OnPlayerStateReady.Broadcast();
 }

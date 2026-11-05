@@ -1,38 +1,31 @@
 ﻿#include "PDMyPlayerStatusWidget.h"
 #include "Components/TextBlock.h"
 #include "GameFramework/PlayerController.h"
+#include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
 
 void UPDMyPlayerStatusWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    APlayerController* PlayerController = GetOwningPlayer();
-    if (!PlayerController)
+    PDPlayerController = Cast<APDPlayerController>(GetOwningPlayer());
+    if (!PDPlayerController)
     {
         return;
     }
 
-    PDPlayerState = PlayerController->GetPlayerState<APDPlayerState>();
-    if (!PDPlayerState)
-    {
-        return;
-    }
-
-    UpdatePlayerName();
-
-	// Delegate 구독
-    PDPlayerState->OnHealthChanged.AddDynamic(
-        this,
-        &ThisClass::HandleHealthChanged
-    );
-
-    // 초기화
-    UpdateHealthText(PDPlayerState->GetCurrentHealth(), PDPlayerState->GetMaxHealth());
+    PDPlayerController->OnPlayerStateReady.AddUObject(this, &ThisClass::InitializePlayerState);
+    InitializePlayerState();
 }
 
 void UPDMyPlayerStatusWidget::NativeDestruct()
 {
+    if (PDPlayerController)
+    {
+        PDPlayerController->OnPlayerStateReady.RemoveAll(this);
+        PDPlayerController = nullptr;
+    }
+
     if (PDPlayerState)
     {
         // Delegate 해제
@@ -55,6 +48,27 @@ void UPDMyPlayerStatusWidget::UpdatePlayerName()
     }
 
     Text_PlayerName->SetText(FText::FromString(PDPlayerState->GetPlayerName()));
+}
+
+void UPDMyPlayerStatusWidget::InitializePlayerState()
+{
+    if (PDPlayerState || !PDPlayerController)
+    {
+        return;
+    }
+
+    PDPlayerState = PDPlayerController->GetPlayerState<APDPlayerState>();
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    UpdatePlayerName();
+
+    PDPlayerState->OnHealthChanged.AddDynamic(this, &ThisClass::HandleHealthChanged);
+
+    UpdateHealthText(PDPlayerState->GetCurrentHealth(), PDPlayerState->GetMaxHealth());
 }
 
 void UPDMyPlayerStatusWidget::HandleHealthChanged(float CurrentHealth, float MaxHealth)
