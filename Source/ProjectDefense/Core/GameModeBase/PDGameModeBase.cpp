@@ -25,19 +25,19 @@ void APDGameModeBase::PreLogin(const FString& Options, const FString& Address, c
 	const APDGameStateBase* GS = GetGameState<APDGameStateBase>();
 	if (!IsValid(GS))
 	{
-		ErrorMessage = TEXT("GameState is not valid");
+		ErrorMessage = TEXT("게임 스테이트가 유효하지 않습니다.");
 		return;
 	}
 
 	if (GS->GetCurrentGameState() != EGameState::Waiting)
 	{
-		ErrorMessage = TEXT("Game already started");
+		ErrorMessage = TEXT("이미 게임이 시작되어 참가할 수 없습니다.");
 		return;
 	}
 
 	if (ConnectedPlayers.Num() >= MaximumPlayerCount)
 	{
-		ErrorMessage = TEXT("Room Full");
+		ErrorMessage = TEXT("방이 가득 찼습니다.");
 		return;
 	}
 }
