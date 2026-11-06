@@ -97,6 +97,29 @@ void APDPlayerState::AddGold(int32 Amount)
 	SetGold(Gold + Amount);
 }
 
+bool APDPlayerState::TrySpendGold(int32 Amount)
+{
+	// 서버에서만 작동
+	if (!HasAuthority())
+	{
+		return false;
+	}
+
+	if (Amount <= 0)
+	{
+		return false;
+	}
+
+	if (Gold < Amount)
+	{
+		return false;
+	}
+
+	SetGold(Gold - Amount);
+
+	return true;
+}
+
 void APDPlayerState::OnRep_CurrentHealth()
 {
 	// 체력 변경 알림 (클라이언트 - ReplicatedUsing)

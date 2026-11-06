@@ -22,7 +22,7 @@ public:
     void UnequipCurrentWeapon();
 
     // 주무기 교체 (상점에서 사용)
-    void ReplacePrimaryWeapon(EWeaponType NewWeaponType);
+    bool ReplacePrimaryWeapon(EWeaponType NewWeaponType);
 
 protected:
     // 실제 무기 액터 생성

@@ -67,6 +67,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player|Gold")
 	void AddGold(int32 Amount);
 
+	bool TrySpendGold(int32 Amount);
+
 	UFUNCTION(BlueprintPure, Category = "Player|Gold")
 	int32 GetGold() const { return Gold; }
 
