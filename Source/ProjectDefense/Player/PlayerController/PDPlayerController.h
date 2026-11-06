@@ -10,6 +10,7 @@ class UInputMappingContext;
 class UShopPresenter;
 class UUserWidget;
 class UInputAction;
+class UDataTable;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
@@ -31,6 +32,9 @@ protected:
 
 	void HandleItemClicked(FName ItemId);
 
+	UFUNCTION(Server, Reliable)
+	void Server_TryPurchaseItem(FName ItemId);
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
@@ -51,4 +55,6 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UShopPresenter> ShopPresenter;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Player|Shop")
+	TObjectPtr<UDataTable> ShopItemDataTable;
 };

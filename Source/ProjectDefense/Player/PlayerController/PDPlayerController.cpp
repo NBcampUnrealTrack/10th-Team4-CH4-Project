@@ -129,10 +129,9 @@ void APDPlayerController::ToggleShop()
 
 void APDPlayerController::HandleItemClicked(FName ItemId)
 {
-    UE_LOG(
-        LogTemp,
-        Warning,
-        TEXT("Clicked Shop Item: %s"),
-        *ItemId.ToString()
-    );
+    Server_TryPurchaseItem(ItemId);
+}
+
+void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
+{
 }
