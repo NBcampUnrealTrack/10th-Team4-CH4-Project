@@ -85,48 +85,6 @@ void APDMonsterCharacter::DestroyWithDestory()
 	IsPendingDestroy = true;
 }
 
-void APDMonsterCharacter::OnAttackNotify()
-{
-	if (!HasAuthority())
-	{
-		return;
-	}
-	
-	//get target from blackboard
-	APDAiController* AIController = GetController<APDAiController>();
-	JASSERT(IsValid(AIController), "AIController should not be null");
-	
-	UBlackboardComponent* BlackboardComponent = AIController->GetBlackboardComponent();
-	//TargetActor(bbkey) should be const or constexpr
-	UObject* Target = BlackboardComponent->GetValueAsObject("TargetActor");
-	AActor* TargetActor = Cast<AActor>(Target);
-	
-	DrawDebugSphere(
-		GetWorld()
-		, GetActorLocation()
-		, AttackSphereRadius
-		, 32
-		, FColor::Red
-		, false
-		, 1.0f);
-	
-	TargetActor->radius
-	
-	float SqrDistance = FVector::DistSquared(TargetActor->GetActorLocation(), GetActorLocation());
-	if (SqrDistance > FMath::Square(AttackSphereRadius))
-	{
-		JLog("Target is out of range: %s", *TargetActor->GetName());
-		return;
-	}
-	
-	UGameplayStatics::ApplyDamage(
-		TargetActor
-		, StatComponent->GetFloatStatValue(EStatKey::Attack)
-		, AIController
-		, this
-		, nullptr);
-	
-}
 
 float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
                                       class AController* EventInstigator, AActor* DamageCauser)

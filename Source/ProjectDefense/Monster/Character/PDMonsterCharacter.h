@@ -36,7 +36,6 @@ public:
 
 	void DestroyWithDestory();
 	
-	void OnAttackNotify();
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===|Components")
 	TObjectPtr<UStatComponent> StatComponent;
