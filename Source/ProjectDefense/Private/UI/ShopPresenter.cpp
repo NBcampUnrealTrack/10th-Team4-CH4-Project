@@ -64,6 +64,11 @@ void UShopPresenter::CloseShop()
     OwnerController->SetShowMouseCursor(false);
 }
 
+bool UShopPresenter::IsShopOpen()
+{
+    return IsValid(ShopWidget);
+}
+
 void UShopPresenter::OnRep_OnItemWidgetClicked(FName ItemId)
 {
     OnItemWidgetClicked.Broadcast(ItemId);
