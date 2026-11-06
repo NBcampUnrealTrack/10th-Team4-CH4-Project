@@ -6,7 +6,7 @@
 #include "TimerManager.h"
 #include "EngineUtils.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
-// #include "Monster/Character/PDMonsterCharacter.h"
+#include "Monster/Character/PDMonsterCharacter.h"
 #include "Player/PlayerState/PDPlayerState.h"
 
 APDGameModeBase::APDGameModeBase()
@@ -273,10 +273,12 @@ void APDGameModeBase::StartPreparation()
 	if (GS->GetCurrentGameState() == EGameState::Waiting) // 첫 웨이브 일 때
 	{
 		// 임시 코드: 맵에 미리 배치된 몬스터 등록
-		/*for (TActorIterator<APDMonsterCharacter> It(GetWorld()); It; ++It)
+		for (TActorIterator<APDMonsterCharacter> It(GetWorld()); It; ++It)
 		{
 			RegisterMonster(*It);
-		}*/
+		}
+
+		GS->SetTotalMonsterCount(LivingMonsters.Num());
 		// ------------------------------------
 	}
 	else
