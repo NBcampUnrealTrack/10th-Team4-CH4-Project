@@ -5,6 +5,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputAction.h"
 #include "Player/PlayerState/PDPlayerState.h"
+#include "Player/Inventory/PDInventoryComponent.h"
 #include "Blueprint/UserWidget.h"
 #include "UI/ShopPresenter.h"
 #include "Engine/DataTable.h"
@@ -191,5 +192,49 @@ void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
         return;
     }
 
-    UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Purchase Available: %s / Price: %d"), *ItemId.ToString(), FoundItem->Price);
+    // 인벤토리 가져오기
+    UPDInventoryComponent* Inventory = PDPS->GetInventoryComponent();
+
+    if (!IsValid(Inventory))
+    {
+        UE_LOG(LogTemp, Error, TEXT("Server_TryPurchaseItem // Inventory Not Found"));
+        return;
+    }
+
+    // 무기 상품인지 확인
+    if (FoundItem->ItemType == EShopItemType::Weapon)
+    {
+        // 무기 종류 및 무기 클래스 검증
+        if (FoundItem->WeaponType == EWeaponType::None || !FoundItem->WeaponeActor)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Invalid Weapon Data"));
+            return;
+        }
+
+        // 이미 보유한 무기인지 확인
+        if (Inventory->HasWeapon(ItemId))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Already Owned: %s"), *ItemId.ToString());
+            return;
+        }
+
+        // 인벤토리에 무기 등록
+        if (!Inventory->AddWeapon(ItemId))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Add Weapon Failed"));
+            return;
+        }
+
+        // 골드 차감
+        if (FoundItem->Price > 0 && !PDPS->TrySpendGold(FoundItem->Price))
+        {
+            // 골드 차감 실패 시 인벤토리 등록 취소
+            Inventory->RemoveWeapon(ItemId);
+
+            UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Spend Gold Failed"));
+            return;
+        }
+
+        UE_LOG(LogTemp, Warning,TEXT("Server_TryPurchaseItem // Purchase Success: %s / Price: %d"), *ItemId.ToString(), FoundItem->Price);
+    }
 }
