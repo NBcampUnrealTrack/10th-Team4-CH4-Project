@@ -235,6 +235,9 @@ void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
             return;
         }
 
-        UE_LOG(LogTemp, Warning,TEXT("Server_TryPurchaseItem // Purchase Success: %s / Price: %d"), *ItemId.ToString(), FoundItem->Price);
+        if (FoundItem->WeaponType != EWeaponType::Pistol)
+        {
+            PDPS->SetPrimaryWeapon(FoundItem->WeaponType, FoundItem->ItemId);
+        }
     }
 }
