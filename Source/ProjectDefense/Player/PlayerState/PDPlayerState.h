@@ -20,6 +20,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 
 DECLARE_MULTICAST_DELEGATE(FOnPlayerNameChanged);
 
+class UPDInventoryComponent;
+
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerState : public APlayerState
 {
@@ -67,19 +69,33 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player|Gold")
 	void AddGold(int32 Amount);
 
+	bool TrySpendGold(int32 Amount);
+
 	UFUNCTION(BlueprintPure, Category = "Player|Gold")
 	int32 GetGold() const { return Gold; }
 
 	UPROPERTY(BlueprintAssignable, Category = "Player|Gold")
 	FOnGoldChanged OnGoldChanged;
 
+	UPDInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
 	// 무기
-	void SetPrimaryWeapon(EWeaponType NewWeaponType);
+	void SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
 
 	EWeaponType GetPrimaryWeapon() const { return PrimaryWeapon; }
 	EWeaponType GetSecondaryWeapon() const { return SecondaryWeapon; }
+
+	FName GetPrimaryWeaponId() const { return PrimaryWeaponId; }
+	FName GetSecondaryWeaponId() const { return SecondaryWeaponId; }
+
 	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
+
+	void InitializeDefaultInventory();
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Inventory")
+	TObjectPtr<UPDInventoryComponent> InventoryComponent;
 
 private:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
@@ -96,6 +112,12 @@ private:
 
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponType SecondaryWeapon = EWeaponType::Pistol;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	FName PrimaryWeaponId = NAME_None;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	FName SecondaryWeaponId = FName("Pistol");
 
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponSlot EquippedWeaponSlot = EWeaponSlot::Secondary;

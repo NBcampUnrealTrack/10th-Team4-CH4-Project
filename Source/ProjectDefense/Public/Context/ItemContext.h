@@ -3,9 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Player/Weapon/PDWeaponTypes.h"
+#include "Actor/Weapon/WeaponBase.h"
 #include "ItemContext.generated.h"
-
-class AWeaponBase;
 
 UENUM(BlueprintType)
 enum class EShopItemType : uint8
@@ -39,6 +39,9 @@ struct FShopItemData : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Amount = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	EWeaponType WeaponType = EWeaponType::None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<AWeaponBase> WeaponeActor = nullptr;
