@@ -7,6 +7,7 @@
 class UTextBlock;
 class APDPlayerState;
 class APDPlayerController;
+class UPDPlayerPortraitWidget;
 
 UCLASS()
 class PROJECTDEFENSE_API UPDMyPlayerStatusWidget : public UUserWidget
@@ -20,6 +21,9 @@ protected:
 protected:
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UTextBlock> Text_PlayerName;
+
+    UPROPERTY(meta = (BindWidget))
+    TObjectPtr<UPDPlayerPortraitWidget> PlayerPortrait;
 
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UTextBlock> Text_HealthValue;

@@ -1,52 +1,20 @@
 ﻿#include "PDPlayerPortraitWidget.h"
 #include "Components/SizeBox.h"
 #include "Player/PlayerState/PDPlayerState.h"
-#include "Player/PlayerController/PDPlayerController.h"
 
-void UPDPlayerPortraitWidget::NativeConstruct()
+void UPDPlayerPortraitWidget::SetPlayerState(APDPlayerState* InPlayerState)
 {
-    Super::NativeConstruct();
-
-    PDPlayerController = Cast<APDPlayerController>(GetOwningPlayer());
-
-    if (!PDPlayerController)
+    if (PDPlayerState == InPlayerState)
     {
         return;
-    }
-
-    PDPlayerController->OnPlayerStateReady.AddUObject(this, &ThisClass::InitializePlayerState);
-
-    InitializePlayerState();
-}
-
-void UPDPlayerPortraitWidget::NativeDestruct()
-{
-    if (PDPlayerController)
-    {
-        PDPlayerController->OnPlayerStateReady.RemoveAll(this);
-        PDPlayerController = nullptr;
     }
 
     if (PDPlayerState)
     {
-        PDPlayerState->OnHealthChanged.RemoveDynamic(
-            this, &ThisClass::HandleHealthChanged);
-
-        PDPlayerState = nullptr;
+        PDPlayerState->OnHealthChanged.RemoveDynamic(this, &ThisClass::HandleHealthChanged);
     }
 
-    Super::NativeDestruct();
-}
-
-void UPDPlayerPortraitWidget::InitializePlayerState()
-{
-    if (PDPlayerState || !PDPlayerController)
-    {
-        return;
-    }
-
-    PDPlayerState = PDPlayerController->GetPlayerState<APDPlayerState>();
-
+    PDPlayerState = InPlayerState;
     if (!PDPlayerState)
     {
         return;
@@ -54,10 +22,20 @@ void UPDPlayerPortraitWidget::InitializePlayerState()
 
     PDPlayerState->OnHealthChanged.AddDynamic(this, &ThisClass::HandleHealthChanged);
 
-    UpdateHealth(
-        PDPlayerState->GetCurrentHealth(),
-        PDPlayerState->GetMaxHealth()
-    );
+    // 초기화
+    UpdateHealth(PDPlayerState->GetCurrentHealth(), PDPlayerState->GetMaxHealth());
+}
+
+void UPDPlayerPortraitWidget::NativeDestruct()
+{
+    if (PDPlayerState)
+    {
+        PDPlayerState->OnHealthChanged.RemoveDynamic(this, &ThisClass::HandleHealthChanged);
+
+        PDPlayerState = nullptr;
+    }
+
+    Super::NativeDestruct();
 }
 
 void UPDPlayerPortraitWidget::HandleHealthChanged(float CurrentHealth, float MaxHealth)

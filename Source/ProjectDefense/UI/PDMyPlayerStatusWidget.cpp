@@ -3,6 +3,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
+#include "PDPlayerPortraitWidget.h"
 
 void UPDMyPlayerStatusWidget::NativeConstruct()
 {
@@ -62,6 +63,11 @@ void UPDMyPlayerStatusWidget::InitializePlayerState()
     if (!PDPlayerState)
     {
         return;
+    }
+
+    if (PlayerPortrait)
+    {
+        PlayerPortrait->SetPlayerState(PDPlayerState);
     }
 
     UpdatePlayerName();
