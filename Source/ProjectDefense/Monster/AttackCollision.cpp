@@ -32,6 +32,18 @@ void AAttackCollision::BeginPlay()
 	
 }
 
+void AAttackCollision::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	
+	if (!HasAuthority())
+	{
+		return;
+	}
+	
+	GetWorld()->GetTimerManager().ClearTimer(DestroyTimerHandle);
+}
+
 void AAttackCollision::OnTimedDestroy()
 {
 	if (!HasAuthority())

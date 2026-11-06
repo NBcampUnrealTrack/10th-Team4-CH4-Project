@@ -16,6 +16,7 @@ public:
 	AAttackCollision();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	void OnTimedDestroy();
 	
 	void SetDamage(float NewDamage);
