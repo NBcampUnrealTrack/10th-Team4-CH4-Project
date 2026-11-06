@@ -10,17 +10,42 @@ void UPDOtherPlayerStatusWidget::SetPlayerState(APDPlayerState* InPlayerState)
         return;
     }
 
-    PDPlayerState = InPlayerState;
-
-    // 플레이어 이름
-    if (Text_PlayerName)
+    if (PDPlayerState)
     {
-        Text_PlayerName->SetText(FText::FromString(PDPlayerState->GetPlayerName()));
+        PDPlayerState->OnPlayerNameChanged.RemoveAll(this);
     }
 
-    // 초상화 위에 체력 overlay 연결
+    PDPlayerState = InPlayerState;
+    PDPlayerState->OnPlayerNameChanged.AddUObject(this, &ThisClass::UpdatePlayerName);
+
+    // 초기화
+    UpdatePlayerName();
+
     if (PlayerPortrait)
     {
         PlayerPortrait->SetPlayerState(PDPlayerState);
     }
+}
+
+void UPDOtherPlayerStatusWidget::NativeDestruct()
+{
+    if (PDPlayerState)
+    {
+        PDPlayerState->OnPlayerNameChanged.RemoveAll(this);
+        PDPlayerState = nullptr;
+    }
+
+    Super::NativeDestruct();
+}
+
+void UPDOtherPlayerStatusWidget::UpdatePlayerName()
+{
+    if (!PDPlayerState || !Text_PlayerName)
+    {
+        return;
+    }
+
+    const FString PlayerName = PDPlayerState->GetPlayerName();
+    UE_LOG(LogTemp, Warning, TEXT("[OtherPlayerStatus] UpdatePlayerName: %s"), *PlayerName);
+    Text_PlayerName->SetText(FText::FromString(PlayerName));
 }

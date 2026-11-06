@@ -17,6 +17,11 @@ public:
     void SetPlayerState(APDPlayerState* InPlayerState);
 
 protected:
+    virtual void NativeDestruct() override;
+
+    void UpdatePlayerName();
+
+protected:
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UPDPlayerPortraitWidget> PlayerPortrait;
 

@@ -7,6 +7,7 @@
 #include "EngineUtils.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
 // #include "Monster/Character/PDMonsterCharacter.h"
+#include "Player/PlayerState/PDPlayerState.h"
 
 APDGameModeBase::APDGameModeBase()
 {
@@ -52,6 +53,16 @@ void APDGameModeBase::PostLogin(APlayerController* NewPlayer)
 	}
 
 	ConnectedPlayers.Add(NewPlayer);
+
+	APDPlayerState* PDPlayerState = NewPlayer->GetPlayerState<APDPlayerState>();
+
+	if (!PDPlayerState)
+	{
+		return;
+	}
+
+	const FString PlayerName = FString::Printf(TEXT("Player %d"), NextPlayerNumber++);
+	PDPlayerState->SetPlayerName(PlayerName);
 
 	UpdateWaitingState();
 }
