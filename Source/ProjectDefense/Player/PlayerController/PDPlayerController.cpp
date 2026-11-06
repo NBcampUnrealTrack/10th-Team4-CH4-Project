@@ -19,6 +19,13 @@ void APDPlayerController::BeginPlay()
         return;
     }
 
+    // 게임 입력 모드 설정
+    FInputModeGameOnly Mode;
+    SetInputMode(Mode);
+
+    // 마우스 커서 숨기기
+    bShowMouseCursor = false;
+
     // HUD
     if (PlayerHUDClass)
     {
