@@ -17,9 +17,6 @@ public:
 	virtual void NativeInitializeAnimation() override;
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
 		
-	UFUNCTION()
-	void AnimNotify_OnAttack();
-	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
 	EMonsterState MonsterState;
