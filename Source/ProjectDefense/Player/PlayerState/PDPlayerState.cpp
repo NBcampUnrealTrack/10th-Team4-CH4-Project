@@ -1,9 +1,12 @@
 ﻿#include "PDPlayerState.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/Inventory/PDInventoryComponent.h"
 
 APDPlayerState::APDPlayerState()
 {
 	bReplicates = true;
+
+	InventoryComponent = CreateDefaultSubobject<UPDInventoryComponent>(TEXT("InventoryComponent"));
 }
 
 void APDPlayerState::BeginPlay()

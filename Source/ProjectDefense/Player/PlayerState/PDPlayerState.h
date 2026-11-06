@@ -20,6 +20,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 
 DECLARE_MULTICAST_DELEGATE(FOnPlayerNameChanged);
 
+class UPDInventoryComponent;
+
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerState : public APlayerState
 {
@@ -75,6 +77,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Player|Gold")
 	FOnGoldChanged OnGoldChanged;
 
+	UPDInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
 	// 무기
 	void SetPrimaryWeapon(EWeaponType NewWeaponType);
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
@@ -82,6 +86,10 @@ public:
 	EWeaponType GetPrimaryWeapon() const { return PrimaryWeapon; }
 	EWeaponType GetSecondaryWeapon() const { return SecondaryWeapon; }
 	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Inventory")
+	TObjectPtr<UPDInventoryComponent> InventoryComponent;
 
 private:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
