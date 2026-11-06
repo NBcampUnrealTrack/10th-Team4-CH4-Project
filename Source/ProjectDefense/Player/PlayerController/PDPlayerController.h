@@ -29,6 +29,8 @@ protected:
 
 	void ToggleShop();
 
+	void HandleItemClicked(FName ItemId);
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;

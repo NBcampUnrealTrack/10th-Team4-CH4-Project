@@ -57,10 +57,18 @@ void APDPlayerController::BeginPlay()
     }
 
     ShopPresenter = NewObject<UShopPresenter>(this, ShopPresenterClass);
-    if (IsValid(ShopPresenter)) {
+
+    if (IsValid(ShopPresenter))
+    {
         ShopPresenter->DoInitialize(this);
+
+        ShopPresenter->OnItemWidgetClicked.AddUObject(
+            this,
+            &ThisClass::HandleItemClicked
+        );
     }
-    else {
+    else
+    {
         UE_LOG(LogTemp, Error, TEXT("APDPlayerController::BeginPlay // ShopPresenter is Null"));
     }
 
@@ -117,4 +125,14 @@ void APDPlayerController::ToggleShop()
     {
         ShopPresenter->OpenShop();
     }
+}
+
+void APDPlayerController::HandleItemClicked(FName ItemId)
+{
+    UE_LOG(
+        LogTemp,
+        Warning,
+        TEXT("Clicked Shop Item: %s"),
+        *ItemId.ToString()
+    );
 }
