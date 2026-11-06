@@ -51,7 +51,7 @@ void UPDPlayerPortraitWidget::UpdateHealth(float CurrentHealth, float MaxHealth)
     }
 
     const float HealthRatio = FMath::Clamp(CurrentHealth / MaxHealth, 0.f, 1.f);
-    const float OverlayHeight = 100.f * (1.f - HealthRatio);
+    const float OverlayHeight = 180.f * (1.f - HealthRatio);
 
     SizeBox_HealthOverlay->SetHeightOverride(OverlayHeight);
 }
