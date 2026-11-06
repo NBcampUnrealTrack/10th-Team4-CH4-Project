@@ -185,7 +185,8 @@ void APDPlayerCharacter::Server_Attack_Implementation()
 
     // Line Trace 설정
     FVector Start = FPCamera->GetComponentLocation();
-    FVector Forward = FPCamera->GetForwardVector();
+    FRotator AimRotation = GetBaseAimRotation();
+    FVector Forward = AimRotation.Vector();
     float AttackRange = 2000.f; // 공격 사거리 (임시) * 무기 액터에서 값을 가져와야 함
     FVector End = Start + (Forward * AttackRange);
 
