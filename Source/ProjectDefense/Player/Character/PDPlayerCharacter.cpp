@@ -7,7 +7,6 @@
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
 #include "Player/PlayerState/PDPlayerState.h"
-#include "Player/Weapon/PDWeaponTypes.h"
 #include "Player/Weapon/PDWeaponComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
