@@ -18,6 +18,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 	int32, NewGold
 );
 
+DECLARE_MULTICAST_DELEGATE(FOnPlayerNameChanged);
+
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerState : public APlayerState
 {
@@ -35,9 +37,16 @@ protected:
 	UFUNCTION()
 	void OnRep_Gold();
 
+	virtual void OnRep_PlayerName() override;
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
+	// 이름
+	void SetPlayerName(const FString& NewPlayerName);
+
+	FOnPlayerNameChanged OnPlayerNameChanged;
+
 	// 체력
 	UFUNCTION(BlueprintCallable, Category = "Player|Health")
 	void SetCurrentHealth(float NewHealth);

@@ -28,6 +28,18 @@ void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(APDPlayerState, EquippedWeaponSlot);
 }
 
+void APDPlayerState::SetPlayerName(const FString& NewPlayerName)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	Super::SetPlayerName(NewPlayerName);
+
+	OnPlayerNameChanged.Broadcast();
+}
+
 void APDPlayerState::SetCurrentHealth(float NewHealth)
 {
 	// 서버에서만 체력 변경 가능
@@ -95,6 +107,13 @@ void APDPlayerState::OnRep_Gold()
 {
 	// 골드 변경 알림 (클라이언트 - ReplicatedUsing)
 	OnGoldChanged.Broadcast(Gold);
+}
+
+void APDPlayerState::OnRep_PlayerName()
+{
+	Super::OnRep_PlayerName();
+
+	OnPlayerNameChanged.Broadcast();
 }
 
 void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType)
