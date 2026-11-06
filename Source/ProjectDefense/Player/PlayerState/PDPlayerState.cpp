@@ -34,6 +34,8 @@ void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_CONDITION(APDPlayerState, Gold, COND_OwnerOnly);
 	DOREPLIFETIME(APDPlayerState, PrimaryWeapon);
 	DOREPLIFETIME(APDPlayerState, SecondaryWeapon);
+	DOREPLIFETIME(APDPlayerState, PrimaryWeaponId);
+	DOREPLIFETIME(APDPlayerState, SecondaryWeaponId);
 	DOREPLIFETIME(APDPlayerState, EquippedWeaponSlot);
 }
 
@@ -148,7 +150,7 @@ void APDPlayerState::OnRep_PlayerName()
 	OnPlayerNameChanged.Broadcast();
 }
 
-void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType)
+void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
 {
 	if (!HasAuthority())
 	{
@@ -164,7 +166,13 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType)
 		return;
 	}
 
+	if (NewWeaponType != EWeaponType::None && NewWeaponId.IsNone())
+	{
+		return;
+	}
+
 	PrimaryWeapon = NewWeaponType;
+	PrimaryWeaponId = NewWeaponId;
 }
 
 void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)

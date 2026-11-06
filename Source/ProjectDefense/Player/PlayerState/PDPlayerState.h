@@ -80,11 +80,15 @@ public:
 	UPDInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
 
 	// 무기
-	void SetPrimaryWeapon(EWeaponType NewWeaponType);
+	void SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
 
 	EWeaponType GetPrimaryWeapon() const { return PrimaryWeapon; }
 	EWeaponType GetSecondaryWeapon() const { return SecondaryWeapon; }
+
+	FName GetPrimaryWeaponId() const { return PrimaryWeaponId; }
+	FName GetSecondaryWeaponId() const { return SecondaryWeaponId; }
+
 	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
 
 	void InitializeDefaultInventory();
@@ -108,6 +112,12 @@ private:
 
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponType SecondaryWeapon = EWeaponType::Pistol;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	FName PrimaryWeaponId = NAME_None;
+
+	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	FName SecondaryWeaponId = FName("Pistol");
 
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponSlot EquippedWeaponSlot = EWeaponSlot::Secondary;
