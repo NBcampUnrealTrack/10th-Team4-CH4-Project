@@ -6,6 +6,11 @@
 #include "JUtility.h"
 #include "PDMonsterCharacter.h"
 
+void UPDMonsterAnimInstance::NativeInitializeAnimation()
+{
+	Super::NativeInitializeAnimation();
+}
+
 void UPDMonsterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
@@ -20,4 +25,14 @@ void UPDMonsterAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	JASSERT(IsValid(Monster), "Character should not be null");
 	
 	MonsterState = Monster->GetMonsterState();
+}
+
+void UPDMonsterAnimInstance::AnimNotify_OnAttack()
+{
+	AActor* OwnerActor = GetOwningActor();
+	
+	APDMonsterCharacter* MonsterCharacter = Cast<APDMonsterCharacter>(OwnerActor);
+	JASSERT(IsValid(MonsterCharacter), "Character should not be null");
+	
+	MonsterCharacter->OnAttackNotify();
 }

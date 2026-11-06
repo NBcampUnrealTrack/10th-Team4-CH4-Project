@@ -36,8 +36,9 @@ public:
 
 	void DestroyWithDestory();
 	
+	void OnAttackNotify();
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===|Components")
 	TObjectPtr<UStatComponent> StatComponent;
 	
 	UPROPERTY(EditAnywhere, Replicated, BlueprintReadOnly, Category = "===Monster===")
@@ -46,6 +47,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
 	float DestroyDelay;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|Attacks")
+	float AttackSphereRadius;
 	
 	FTimerHandle DestroyTimerHandle;
 	bool IsPendingDestroy;

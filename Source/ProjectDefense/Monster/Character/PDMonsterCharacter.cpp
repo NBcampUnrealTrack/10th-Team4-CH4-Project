@@ -1,10 +1,16 @@
 #include "PDMonsterCharacter.h"
 
+#include "IngameTags.h"
 #include "IngameUtility.h"
 #include "JUtility.h"
+#include "BehaviorTree/BlackboardComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "DynamicMesh/DynamicMesh3.h"
+#include "Engine/DamageEvents.h"
+#include "Engine/OverlapResult.h"
+#include "Kismet/GameplayStatics.h"
 #include "Monster/AiController/PDAiController.h"
 #include "Perception/AISenseConfig_Damage.h"
 #include "Perception/AISense_Damage.h"
@@ -20,6 +26,7 @@ APDMonsterCharacter::APDMonsterCharacter()
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
 	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.0f, 0.0f, 100.0f);
 	StatComponent->CreateNewFloatStat(EStatKey::Defense, 0.0f, 0.0f, 100.0f);
+	StatComponent->CreateNewFloatStat(EStatKey::Attack, 10.0f, 0.0f, 100.0f);
 	
 	StatComponent->SetIsReplicated(true);
 	
@@ -76,6 +83,49 @@ void APDMonsterCharacter::DestroyWithDestory()
 	}
 	
 	IsPendingDestroy = true;
+}
+
+void APDMonsterCharacter::OnAttackNotify()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	
+	//get target from blackboard
+	APDAiController* AIController = GetController<APDAiController>();
+	JASSERT(IsValid(AIController), "AIController should not be null");
+	
+	UBlackboardComponent* BlackboardComponent = AIController->GetBlackboardComponent();
+	//TargetActor(bbkey) should be const or constexpr
+	UObject* Target = BlackboardComponent->GetValueAsObject("TargetActor");
+	AActor* TargetActor = Cast<AActor>(Target);
+	
+	DrawDebugSphere(
+		GetWorld()
+		, GetActorLocation()
+		, AttackSphereRadius
+		, 32
+		, FColor::Red
+		, false
+		, 1.0f);
+	
+	TargetActor->radius
+	
+	float SqrDistance = FVector::DistSquared(TargetActor->GetActorLocation(), GetActorLocation());
+	if (SqrDistance > FMath::Square(AttackSphereRadius))
+	{
+		JLog("Target is out of range: %s", *TargetActor->GetName());
+		return;
+	}
+	
+	UGameplayStatics::ApplyDamage(
+		TargetActor
+		, StatComponent->GetFloatStatValue(EStatKey::Attack)
+		, AIController
+		, this
+		, nullptr);
+	
 }
 
 float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
