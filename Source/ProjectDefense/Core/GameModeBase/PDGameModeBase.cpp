@@ -7,6 +7,9 @@
 #include "EngineUtils.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
 #include "Monster/Character/PDMonsterCharacter.h"
+#include "Player/PlayerState/PDPlayerState.h"
+#include "OnlineSubsystem.h"
+#include "Interfaces/OnlineIdentityInterface.h"
 
 APDGameModeBase::APDGameModeBase()
 {
@@ -52,6 +55,37 @@ void APDGameModeBase::PostLogin(APlayerController* NewPlayer)
 	}
 
 	ConnectedPlayers.Add(NewPlayer);
+
+	APDPlayerState* PDPlayerState = NewPlayer->GetPlayerState<APDPlayerState>();
+
+	if (!PDPlayerState)
+	{
+		return;
+	}
+
+	// 기본 플레이어 이름 설정
+	FString PlayerName = FString::Printf(TEXT("Player %d"), NextPlayerNumber++);
+
+	// Steam 닉네임 조회
+	IOnlineSubsystem* OnlineSubsystem = IOnlineSubsystem::Get();
+
+	if (OnlineSubsystem)
+	{
+		IOnlineIdentityPtr Identity = OnlineSubsystem->GetIdentityInterface();
+		const FUniqueNetIdRepl& UniqueId = PDPlayerState->GetUniqueId();
+
+		if (Identity.IsValid() && UniqueId.IsValid())
+		{
+			const FString SteamNickname = Identity->GetPlayerNickname(*UniqueId);
+
+			if (!SteamNickname.IsEmpty())
+			{
+				PlayerName = SteamNickname;
+			}
+		}
+	}
+
+	PDPlayerState->SetPlayerName(PlayerName);
 
 	UpdateWaitingState();
 }

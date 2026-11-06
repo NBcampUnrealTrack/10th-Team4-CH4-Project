@@ -184,7 +184,8 @@ void APDPlayerCharacter::Server_Attack_Implementation()
 
     // 피격 대상
     AActor* HitActor = HitResult.GetActor();
-    if (!HitActor)
+
+    if (!HitActor || !HitActor->ActorHasTag(FName("Monster")))
     {
         return;
     }

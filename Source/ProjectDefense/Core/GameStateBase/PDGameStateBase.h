@@ -11,6 +11,7 @@ DECLARE_MULTICAST_DELEGATE(FOnRemainingTimeChanged);
 DECLARE_MULTICAST_DELEGATE(FOnCurrentWaveChanged);
 DECLARE_MULTICAST_DELEGATE(FOnTotalMonsterCountChanged);
 DECLARE_MULTICAST_DELEGATE(FOnRemainingMonsterCountChanged);
+DECLARE_MULTICAST_DELEGATE(FOnPlayerArrayChanged);
 
 // 게임 진행 상태
 UENUM(BlueprintType)
@@ -62,6 +63,9 @@ public:
 
 	void AddCurrentWave();
 
+	virtual void AddPlayerState(APlayerState* PlayerState) override;
+	virtual void RemovePlayerState(APlayerState* PlayerState) override;
+
 protected:
 	UFUNCTION()
 	void OnRep_CurrentGameState();
@@ -83,6 +87,7 @@ public:
 	FOnCurrentWaveChanged OnCurrentWaveChanged;
 	FOnTotalMonsterCountChanged OnTotalMonsterCountChanged;
 	FOnRemainingMonsterCountChanged OnRemainingMonsterCountChanged;
+	FOnPlayerArrayChanged OnPlayerArrayChanged;
 
 protected:
 	// 대기, 정비, 웨이브, 종료 등의 게임 상태

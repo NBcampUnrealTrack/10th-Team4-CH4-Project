@@ -2,7 +2,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
-
+#include "Player/PlayerState/PDPlayerState.h"
+#include "Blueprint/UserWidget.h"
 #include "UI/ShopPresenter.h"
 
 APDPlayerController::APDPlayerController()
@@ -18,20 +19,40 @@ void APDPlayerController::BeginPlay()
         return;
     }
 
-    ULocalPlayer* LocalPlayer = GetLocalPlayer();
-    if (!LocalPlayer)
-    {
-        return;
-    }
+    // 게임 입력 모드 설정
+    FInputModeGameOnly Mode;
+    SetInputMode(Mode);
 
-    UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
-    if (!Subsystem || !InputMappingContext)
+    // 마우스 커서 숨기기
+    bShowMouseCursor = false;
+
+    // HUD
+    if (PlayerHUDClass)
     {
-        return;
+        PlayerHUD = CreateWidget<UUserWidget>(this, PlayerHUDClass);
+
+        if (IsValid(PlayerHUD))
+        {
+            PlayerHUD->AddToViewport();
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("PlayerHUDClass is not assigned."));
     }
 
     // Mapping Context 등록
-    Subsystem->AddMappingContext(InputMappingContext, 0);
+    ULocalPlayer* LocalPlayer = GetLocalPlayer();
+    if (LocalPlayer)
+    {
+        UEnhancedInputLocalPlayerSubsystem* Subsystem =
+            LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+
+        if (Subsystem && InputMappingContext)
+        {
+            Subsystem->AddMappingContext(InputMappingContext, 0);
+        }
+    }
 
     ShopPresenter = NewObject<UShopPresenter>(this, ShopPresenterClass);
     if (IsValid(ShopPresenter)) {
@@ -40,4 +61,26 @@ void APDPlayerController::BeginPlay()
     else {
         UE_LOG(LogTemp, Error, TEXT("APDPlayerController::BeginPlay // ShopPresenter is Null"));
     }
+
+    // PlayerState 초기화 확인
+    NotifyPlayerStateReady();
+}
+
+void APDPlayerController::OnRep_PlayerState()
+{
+    Super::OnRep_PlayerState();
+
+    NotifyPlayerStateReady();
+}
+
+void APDPlayerController::NotifyPlayerStateReady()
+{
+    APDPlayerState* CurrentPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!CurrentPlayerState)
+    {
+        return;
+    }
+
+    OnPlayerStateReady.Broadcast();
 }

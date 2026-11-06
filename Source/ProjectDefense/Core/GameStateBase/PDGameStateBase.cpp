@@ -1,4 +1,4 @@
-
+﻿
 #include "Core/GameStateBase/PDGameStateBase.h"
 
 #include "Net/UnrealNetwork.h"
@@ -97,6 +97,20 @@ void APDGameStateBase::AddCurrentWave()
 	CurrentWave++;
 
 	OnCurrentWaveChanged.Broadcast();
+}
+
+void APDGameStateBase::AddPlayerState(APlayerState* PlayerState)
+{
+	Super::AddPlayerState(PlayerState);
+
+	OnPlayerArrayChanged.Broadcast();
+}
+
+void APDGameStateBase::RemovePlayerState(APlayerState* PlayerState)
+{
+	Super::RemovePlayerState(PlayerState);
+
+	OnPlayerArrayChanged.Broadcast();
 }
 
 void APDGameStateBase::SetRemainingMonsterCount(int32 NewRemainingMonsterCount)
