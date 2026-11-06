@@ -2,6 +2,8 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
+#include "EnhancedInputComponent.h"
+#include "InputAction.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Blueprint/UserWidget.h"
 #include "UI/ShopPresenter.h"
@@ -62,6 +64,21 @@ void APDPlayerController::BeginPlay()
         UE_LOG(LogTemp, Error, TEXT("APDPlayerController::BeginPlay // ShopPresenter is Null"));
     }
 
+    // Input Binding
+    if (UEnhancedInputComponent* EnhancedInputComponent =
+        Cast<UEnhancedInputComponent>(InputComponent))
+    {
+        if (ToggleShopAction)
+        {
+            EnhancedInputComponent->BindAction(
+                ToggleShopAction,
+                ETriggerEvent::Started,
+                this,
+                &ThisClass::ToggleShop
+            );
+        }
+    }
+
     // PlayerState 초기화 확인
     NotifyPlayerStateReady();
 }
@@ -83,4 +100,21 @@ void APDPlayerController::NotifyPlayerStateReady()
     }
 
     OnPlayerStateReady.Broadcast();
+}
+
+void APDPlayerController::ToggleShop()
+{
+    if (!IsLocalController() || !IsValid(ShopPresenter))
+    {
+        return;
+    }
+
+    if (ShopPresenter->IsShopOpen())
+    {
+        ShopPresenter->CloseShop();
+    }
+    else
+    {
+        ShopPresenter->OpenShop();
+    }
 }

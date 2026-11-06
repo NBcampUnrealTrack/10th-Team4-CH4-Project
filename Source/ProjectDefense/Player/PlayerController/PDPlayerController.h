@@ -9,6 +9,7 @@ DECLARE_MULTICAST_DELEGATE(FOnPlayerStateReady);
 class UInputMappingContext;
 class UShopPresenter;
 class UUserWidget;
+class UInputAction;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
@@ -26,9 +27,14 @@ protected:
 
 	void NotifyPlayerStateReady();
 
+	void ToggleShop();
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ToggleShopAction;
 
 	// HUD
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
