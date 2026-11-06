@@ -13,10 +13,19 @@ void APDPlayerState::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 초기 체력 설정
-	if (HasAuthority())
+	// 서버에서만 작동
+	if (!HasAuthority())
 	{
-		SetCurrentHealth(MaxHealth);
+		return;
+	}
+
+	// 초기 체력 설정
+	SetCurrentHealth(MaxHealth);
+
+	// 기본 지급 무기: 권총
+	if (InventoryComponent)
+	{
+		InventoryComponent->AddWeapon(FName("Pistol"));
 	}
 }
 
