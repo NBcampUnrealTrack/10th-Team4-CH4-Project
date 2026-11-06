@@ -12,7 +12,7 @@ void APDGameStateBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, RemainingTime);
 	DOREPLIFETIME(ThisClass, CurrentWave);
 	DOREPLIFETIME(ThisClass, RemainingMonsterCount);
-
+	DOREPLIFETIME(ThisClass, TotalMonsterCount);
 }
 
 void APDGameStateBase::SetCurrentGameState(EGameState NewGameState)

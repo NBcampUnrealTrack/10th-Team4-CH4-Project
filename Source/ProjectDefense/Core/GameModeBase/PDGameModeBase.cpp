@@ -73,7 +73,7 @@ void APDGameModeBase::BeginPlay()
 	Super::BeginPlay();
 
 	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
-	if (!IsValid(GS))
+	if (IsValid(GS))
 	{
 		GS->SetCurrentGameState(EGameState::Waiting);
 	}
@@ -118,8 +118,7 @@ void APDGameModeBase::RegisterMonster(AActor* Monster)
 		return;
 	}
 
-	if (GS->GetCurrentGameState() != EGameState::Waiting &&
-		GS->GetCurrentGameState() != EGameState::Preparation)
+	if (GS->GetCurrentGameState() == EGameState::Finished)
 	{
 		return;
 	}
