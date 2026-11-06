@@ -5,6 +5,7 @@
 #include "Net/UnrealNetwork.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Core/GameModeBase/PDGameModeBase.h"
 
 // Sets default values
 APDMonsterCharacter::APDMonsterCharacter()
@@ -101,6 +102,12 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 			, DestroyDelay
 			, false
 		);
+
+		APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+		if (IsValid(PDGMB))
+		{
+			PDGMB->NotifyMonsterDied(this);
+		}
 	}
 	
 	return RealDamage;

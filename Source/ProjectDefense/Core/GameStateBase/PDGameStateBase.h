@@ -51,7 +51,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	int32 GetCurrentWave() const { return CurrentWave; }
 	UFUNCTION(BlueprintCallable)
-	int32 GetTotalMonsterCount() const { return RemainingMonsterCount; }
+	int32 GetTotalMonsterCount() const { return TotalMonsterCount; }
 	UFUNCTION(BlueprintCallable)
 	int32 GetRemainingMonsterCount() const { return RemainingMonsterCount; }
 
