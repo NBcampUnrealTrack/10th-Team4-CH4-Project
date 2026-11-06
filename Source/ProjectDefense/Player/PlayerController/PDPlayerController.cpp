@@ -4,7 +4,9 @@
 #include "InputMappingContext.h"
 #include "EnhancedInputComponent.h"
 #include "InputAction.h"
+#include "Player/Character/PDPlayerCharacter.h"
 #include "Player/PlayerState/PDPlayerState.h"
+#include "Player/Weapon/PDWeaponComponent.h"
 #include "Player/Inventory/PDInventoryComponent.h"
 #include "Blueprint/UserWidget.h"
 #include "UI/ShopPresenter.h"
@@ -135,6 +137,38 @@ void APDPlayerController::HandleItemClicked(FName ItemId)
     Server_TryPurchaseItem(ItemId);
 }
 
+void APDPlayerController::OnPossess(APawn* InPawn)
+{
+    Super::OnPossess(InPawn);
+
+    if (!HasAuthority())
+    {
+        return;
+    }
+
+    APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(InPawn);
+
+    if (!PlayerCharacter)
+    {
+        return;
+    }
+
+    APDPlayerState* PDPlayerState = Cast<APDPlayerState>(PlayerCharacter->GetPlayerState());
+    UPDWeaponComponent* WeaponComponent = PlayerCharacter->GetWeaponComponent();
+
+    if (!PDPlayerState || !WeaponComponent)
+    {
+        return;
+    }
+
+    PDPlayerState->InitializeDefaultInventory();
+
+    const bool bSuccess = WeaponComponent->EquipDefaultPistol();
+    UE_LOG(LogTemp, Warning, TEXT("[OnPossess] Pistol Equip Result: %d"), bSuccess);
+
+    WeaponComponent->SetShopItemDataTable(ShopItemDataTable);
+}
+
 void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
 {
     // 서버에서만 작동
@@ -237,7 +271,27 @@ void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
 
         if (FoundItem->WeaponType != EWeaponType::Pistol)
         {
-            PDPS->SetPrimaryWeapon(FoundItem->WeaponType, FoundItem->ItemId);
+            APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(GetPawn());
+
+            if (!PlayerCharacter)
+            {
+                UE_LOG(LogTemp, Error, TEXT("Server_TryPurchaseItem // PlayerCharacter Not Found"));
+                return;
+            }
+
+            UPDWeaponComponent* WeaponComponent = PlayerCharacter->GetWeaponComponent();
+
+            if (!WeaponComponent)
+            {
+                UE_LOG(LogTemp, Error, TEXT("Server_TryPurchaseItem // WeaponComponent Not Found"));
+                return;
+            }
+
+            if (!WeaponComponent->ReplacePrimaryWeapon(FoundItem->WeaponType, FoundItem->ItemId))
+            {
+                UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Replace Primary Weapon Failed"));
+                return;
+            }
         }
     }
 }

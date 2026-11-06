@@ -63,9 +63,6 @@ void APDPlayerCharacter::PossessedBy(AController* NewController)
 
     // 인벤토리 초기화
     PDPlayerState->InitializeDefaultInventory();
-
-    // 기본 권총 장착
-    WeaponComponent->EquipDefaultPistol();
 }
 
 void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

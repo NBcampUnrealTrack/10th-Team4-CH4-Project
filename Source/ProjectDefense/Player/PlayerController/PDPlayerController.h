@@ -35,6 +35,8 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void Server_TryPurchaseItem(FName ItemId);
 
+	virtual void OnPossess(APawn* InPawn) override;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
