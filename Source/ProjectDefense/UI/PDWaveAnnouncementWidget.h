@@ -17,6 +17,17 @@ protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct() override;
 
+    void HandleGameStateChanged();
+    void HandleRemainingMonsterCountChanged();
+
+    UFUNCTION()
+    void HandleAnnouncementAnimationFinished();
+
+public:
+    void ShowWaveAnnouncement(int32 WaveNumber);
+    void ShowAnnouncement(const FText& Message);
+
+protected:
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UTextBlock> Text_WaveAnnouncement;
 
@@ -26,8 +37,7 @@ protected:
     UPROPERTY()
     TObjectPtr<APDGameStateBase> PDGameState;
 
-    void HandleGameStateChanged();
+    bool bIsShowingAnnouncement = false;
 
-public:
-    void ShowWaveAnnouncement(int32 WaveNumber);
+    int32 PendingMonsterCount = INDEX_NONE;
 };
