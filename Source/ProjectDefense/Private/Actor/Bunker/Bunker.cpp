@@ -6,6 +6,8 @@
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
 
+#include "Core/GameModeBase/PDGameModeBase.h"
+
 ABunker::ABunker()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -33,5 +35,12 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 	if (OtherActor->ActorHasTag("Monster") == false) return;
 
 	OnDamaged.Broadcast();
+
+	if (HasAuthority() == false) return;
+	
+	APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+	if (IsValid(PDGMB) == false) return;
+
+	PDGMB->NotifyBunkerReached();
 }
 
