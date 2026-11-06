@@ -30,7 +30,7 @@ protected:
 protected:
     void HandleCurrentWaveChanged();
     void HandleRemainingMonsterCountChanged();
-    // void HandleTotalMonsterCountChanged();
+    void HandleTotalMonsterCountChanged();
 
     void UpdateWaveNumber();
     void UpdateMonsterProgress();
