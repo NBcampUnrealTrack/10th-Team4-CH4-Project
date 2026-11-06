@@ -87,6 +87,8 @@ public:
 	EWeaponType GetSecondaryWeapon() const { return SecondaryWeapon; }
 	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
 
+	void InitializeDefaultInventory();
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Inventory")
 	TObjectPtr<UPDInventoryComponent> InventoryComponent;

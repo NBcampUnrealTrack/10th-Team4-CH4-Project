@@ -22,11 +22,8 @@ void APDPlayerState::BeginPlay()
 	// 초기 체력 설정
 	SetCurrentHealth(MaxHealth);
 
-	// 기본 지급 무기: 권총
-	if (InventoryComponent)
-	{
-		InventoryComponent->AddWeapon(FName("Pistol"));
-	}
+	// 기본 무기 지급
+	InitializeDefaultInventory();
 }
 
 void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -184,4 +181,17 @@ void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)
 	}
 
 	EquippedWeaponSlot = NewSlot;
+}
+
+void APDPlayerState::InitializeDefaultInventory()
+{
+	if (!HasAuthority() || !InventoryComponent)
+	{
+		return;
+	}
+
+	// 기본 지급 무기: 권총
+	InventoryComponent->AddWeapon(FName("Pistol"));
+
+	UE_LOG(LogTemp, Warning, TEXT("[Inventory] Initialize: %s / HasPistol: %d"), *GetName(), InventoryComponent->HasWeapon(FName("Pistol")));
 }
