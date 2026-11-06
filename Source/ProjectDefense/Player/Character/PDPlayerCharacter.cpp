@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
+#include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponTypes.h"
 #include "Player/Weapon/PDWeaponComponent.h"
 #include "DrawDebugHelpers.h"
@@ -43,6 +44,29 @@ APDPlayerCharacter::APDPlayerCharacter()
 
     // 무기 컴포넌트 초기화
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
+}
+
+void APDPlayerCharacter::PossessedBy(AController* NewController)
+{
+    Super::PossessedBy(NewController);
+
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return;
+    }
+
+    APDPlayerState* PDPlayerState = Cast<APDPlayerState>(GetPlayerState());
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    // 인벤토리 초기화
+    PDPlayerState->InitializeDefaultInventory();
+
+    // 기본 권총 장착
+    WeaponComponent->EquipDefaultPistol();
 }
 
 void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -118,8 +142,15 @@ void APDPlayerCharacter::Move(const FInputActionValue& Value)
 
     const FRotator ControlRotation(0.f, GetControlRotation().Yaw, 0.f);
 
-    const FVector ForwardDirection = FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X);
-    const FVector RightDirection = FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y);
+    const FVector ForwardDirection =
+        FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X);
+
+    const FVector RightDirection =
+        FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y);
+
+    const FVector MoveDirection =
+        (ForwardDirection * MovementInput.Y +
+            RightDirection * MovementInput.X).GetSafeNormal();
 
     AddMovementInput(ForwardDirection, MovementInput.Y);
     AddMovementInput(RightDirection, MovementInput.X);

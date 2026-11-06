@@ -20,6 +20,8 @@ public:
 	APDPlayerCharacter();
 
 protected:
+	virtual void PossessedBy(AController* NewController) override;
+
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 	void Move(const FInputActionValue& Value);
