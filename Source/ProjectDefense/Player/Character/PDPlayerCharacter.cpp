@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
+#include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponComponent.h"
 #include "DrawDebugHelpers.h"
@@ -162,16 +163,40 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    // PauseMenu가 열려 있으면 입력 무시
+    if (PC && PC->IsPauseMenuOpen())
+    {
+        return;
+    }
+
     Server_Attack();
 }
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 {
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    // Pause Menu가 열려 있으면 입력 무시
+    if (PC && PC->IsPauseMenuOpen())
+    {
+        return;
+    }
+
     Server_EquipWeapon(EWeaponSlot::Primary);
 }
 
 void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 {
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    // Pause Menu가 열려 있으면 입력 무시
+    if (PC && PC->IsPauseMenuOpen())
+    {
+        return;
+    }
+
     Server_EquipWeapon(EWeaponSlot::Secondary);
 }
 
