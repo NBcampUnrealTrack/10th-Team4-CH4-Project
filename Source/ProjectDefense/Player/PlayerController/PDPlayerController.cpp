@@ -12,6 +12,10 @@
 #include "UI/ShopPresenter.h"
 #include "Engine/DataTable.h"
 #include "Context/ItemContext.h"
+#include "Kismet/GameplayStatics.h"
+#include "HAL/PlatformApplicationMisc.h"
+#include "HAL/PlatformApplicationMisc.h"
+#include "Core/GameInstance/PDGameInstance.h"
 
 APDPlayerController::APDPlayerController()
 {
@@ -217,6 +221,29 @@ void APDPlayerController::ClosePauseMenu()
 
     FInputModeGameOnly InputMode;
     SetInputMode(InputMode);
+}
+
+void APDPlayerController::CopyInviteCodeToClipboard()
+{
+    UPDGameInstance* GameInstance = GetGameInstance<UPDGameInstance>();
+
+    if (!GameInstance)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("CopyInviteCodeToClipboard // GameInstance is Null"));
+        return;
+    }
+
+    const FString InviteCode = GameInstance->GetInviteCode();
+
+    if (InviteCode.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("CopyInviteCodeToClipboard // InviteCode is Empty"));
+        return;
+    }
+
+    FPlatformApplicationMisc::ClipboardCopy(*InviteCode);
+
+    UE_LOG(LogTemp, Log, TEXT("InviteCode Copied: %s"), *InviteCode);
 }
 
 void APDPlayerController::HandleItemClicked(FName ItemId)

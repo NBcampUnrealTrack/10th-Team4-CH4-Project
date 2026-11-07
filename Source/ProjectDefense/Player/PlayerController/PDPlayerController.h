@@ -33,7 +33,12 @@ protected:
 	void ToggleShop();
 
 	void TogglePauseMenu();
+
+	UFUNCTION(BlueprintCallable, Category = "Player|UI")
 	void ClosePauseMenu();
+
+	UFUNCTION(BlueprintCallable, Category = "Player|UI")
+	void CopyInviteCodeToClipboard();
 
 	void HandleItemClicked(FName ItemId);
 
