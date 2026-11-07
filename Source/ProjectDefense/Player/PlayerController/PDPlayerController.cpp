@@ -144,7 +144,60 @@ void APDPlayerController::ToggleShop()
 
 void APDPlayerController::TogglePauseMenu()
 {
-    UE_LOG(LogTemp, Warning, TEXT("[PauseMenu] ESC Pressed"));
+    if (!IsLocalController())
+    {
+        return;
+    }
+
+    // close menu
+    if (PauseMenuWidget && PauseMenuWidget->IsInViewport())
+    {
+        ClosePauseMenu();
+        return;
+    }
+
+    // open menu
+    if (!PauseMenuWidgetClass)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("PauseMenuWidgetClass is nullptr"));
+        return;
+    }
+
+    if (!PauseMenuWidget)
+    {
+        PauseMenuWidget = CreateWidget<UUserWidget>(this, PauseMenuWidgetClass);
+    }
+
+    if (PauseMenuWidget)
+    {
+        PauseMenuWidget->AddToViewport();
+
+        bShowMouseCursor = true;
+
+        FInputModeGameAndUI InputMode;
+        InputMode.SetWidgetToFocus(PauseMenuWidget->TakeWidget());
+        InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+
+        SetInputMode(InputMode);
+    }
+}
+
+void APDPlayerController::ClosePauseMenu()
+{
+    if (!IsLocalController())
+    {
+        return;
+    }
+
+    if (PauseMenuWidget && PauseMenuWidget->IsInViewport())
+    {
+        PauseMenuWidget->RemoveFromParent();
+    }
+
+    bShowMouseCursor = false;
+
+    FInputModeGameOnly InputMode;
+    SetInputMode(InputMode);
 }
 
 void APDPlayerController::HandleItemClicked(FName ItemId)
@@ -182,38 +235,6 @@ void APDPlayerController::OnPossess(APawn* InPawn)
     UE_LOG(LogTemp, Warning, TEXT("[OnPossess] Pistol Equip Result: %d"), bSuccess);
 
     WeaponComponent->SetShopItemDataTable(ShopItemDataTable);
-}
-
-void APDPlayerController::OpenPauseMenu()
-{
-    if (!IsLocalController())
-    {
-        return;
-    }
-
-    if (!PauseMenuWidgetClass)
-    {
-        UE_LOG(LogTemp, Warning, TEXT("PauseMenuWidgetClass is nullptr"));
-        return;
-    }
-
-    if (!PauseMenuWidget)
-    {
-        PauseMenuWidget = CreateWidget<UUserWidget>(this, PauseMenuWidgetClass);
-    }
-
-    if (PauseMenuWidget && !PauseMenuWidget->IsInViewport())
-    {
-        PauseMenuWidget->AddToViewport();
-    }
-
-    bShowMouseCursor = true;
-
-    FInputModeGameAndUI InputMode;
-    InputMode.SetWidgetToFocus(PauseMenuWidget->TakeWidget());
-    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-
-    SetInputMode(InputMode);
 }
 
 void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)

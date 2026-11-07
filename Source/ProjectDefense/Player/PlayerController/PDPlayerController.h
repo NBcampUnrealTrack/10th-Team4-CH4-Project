@@ -31,6 +31,7 @@ protected:
 	void ToggleShop();
 
 	void TogglePauseMenu();
+	void ClosePauseMenu();
 
 	void HandleItemClicked(FName ItemId);
 
@@ -38,8 +39,6 @@ protected:
 	void Server_TryPurchaseItem(FName ItemId);
 
 	virtual void OnPossess(APawn* InPawn) override;
-
-	void OpenPauseMenu();
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
