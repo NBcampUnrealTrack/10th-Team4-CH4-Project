@@ -90,6 +90,16 @@ void APDPlayerController::BeginPlay()
                 &ThisClass::ToggleShop
             );
         }
+
+        if (TogglePauseMenuAction)
+        {
+            EnhancedInputComponent->BindAction(
+                TogglePauseMenuAction,
+                ETriggerEvent::Started,
+                this,
+                &APDPlayerController::TogglePauseMenu
+            );
+        }
     }
 
     // PlayerState 초기화 확인
@@ -130,6 +140,11 @@ void APDPlayerController::ToggleShop()
     {
         ShopPresenter->OpenShop();
     }
+}
+
+void APDPlayerController::TogglePauseMenu()
+{
+    UE_LOG(LogTemp, Warning, TEXT("[PauseMenu] ESC Pressed"));
 }
 
 void APDPlayerController::HandleItemClicked(FName ItemId)

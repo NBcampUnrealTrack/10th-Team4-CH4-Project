@@ -30,6 +30,8 @@ protected:
 
 	void ToggleShop();
 
+	void TogglePauseMenu();
+
 	void HandleItemClicked(FName ItemId);
 
 	UFUNCTION(Server, Reliable)
@@ -41,8 +43,11 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UPROPERTY(EditDefaultsOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> ToggleShopAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> TogglePauseMenuAction;
 
 	// HUD
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
