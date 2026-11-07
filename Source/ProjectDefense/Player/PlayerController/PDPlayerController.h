@@ -56,6 +56,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UUserWidget> PlayerHUD;
 
+	// Shop
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Shop")
 	TSubclassOf<UShopPresenter> ShopPresenterClass;
 
@@ -64,4 +65,11 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Player|Shop")
 	TObjectPtr<UDataTable> ShopItemDataTable;
+
+	// Pause Menu
+	UPROPERTY(EditDefaultsOnly, Category = "Player|UI")
+	TSubclassOf<UUserWidget> PauseMenuWidgetClass;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> PauseMenuWidget;
 };
