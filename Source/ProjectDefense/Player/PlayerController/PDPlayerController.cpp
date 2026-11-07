@@ -137,6 +137,11 @@ void APDPlayerController::ToggleShop()
         return;
     }
 
+    if (IsPauseMenuOpen())
+    {
+        return;
+    }
+
     if (ShopPresenter->IsShopOpen())
     {
         ShopPresenter->CloseShop();
@@ -150,6 +155,11 @@ void APDPlayerController::ToggleShop()
 void APDPlayerController::TogglePauseMenu()
 {
     if (!IsLocalController())
+    {
+        return;
+    }
+
+    if (IsValid(ShopPresenter) && ShopPresenter->IsShopOpen())
     {
         return;
     }
