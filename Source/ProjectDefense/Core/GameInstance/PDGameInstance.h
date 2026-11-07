@@ -29,10 +29,11 @@ public:
 	void FindGameByCode(const FString& Code);
 
 	// 게스트가 종료 버튼 클릭 시 호출 & 방장이 나가면 모든 클라이언트가 호출 : 인게임에서 메인 메뉴로 나가기
+	UFUNCTION(BlueprintCallable, Category = "Session")
 	void LeaveGame();
 
 	// 초대 코드 반환 (방이 없으면 빈 문자열)
-	UFUNCTION(BlueprintPure)
+	UFUNCTION(BlueprintPure, Category = "Session")
 	FString GetInviteCode() const;
 
 	// 연결 실패 사유 텍스트 반환
