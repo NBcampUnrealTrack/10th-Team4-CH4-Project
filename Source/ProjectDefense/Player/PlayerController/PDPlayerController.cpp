@@ -173,6 +173,8 @@ void APDPlayerController::TogglePauseMenu()
         PauseMenuWidget->AddToViewport();
 
         bShowMouseCursor = true;
+        SetIgnoreMoveInput(true);
+        SetIgnoreLookInput(true);
 
         FInputModeGameAndUI InputMode;
         InputMode.SetWidgetToFocus(PauseMenuWidget->TakeWidget());
@@ -195,6 +197,8 @@ void APDPlayerController::ClosePauseMenu()
     }
 
     bShowMouseCursor = false;
+    SetIgnoreMoveInput(false);
+    SetIgnoreLookInput(false);
 
     FInputModeGameOnly InputMode;
     SetInputMode(InputMode);
