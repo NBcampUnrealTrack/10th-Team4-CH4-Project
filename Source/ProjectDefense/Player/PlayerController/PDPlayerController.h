@@ -39,6 +39,8 @@ protected:
 
 	virtual void OnPossess(APawn* InPawn) override;
 
+	void OpenPauseMenu();
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;

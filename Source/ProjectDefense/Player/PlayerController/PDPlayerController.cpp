@@ -184,6 +184,38 @@ void APDPlayerController::OnPossess(APawn* InPawn)
     WeaponComponent->SetShopItemDataTable(ShopItemDataTable);
 }
 
+void APDPlayerController::OpenPauseMenu()
+{
+    if (!IsLocalController())
+    {
+        return;
+    }
+
+    if (!PauseMenuWidgetClass)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("PauseMenuWidgetClass is nullptr"));
+        return;
+    }
+
+    if (!PauseMenuWidget)
+    {
+        PauseMenuWidget = CreateWidget<UUserWidget>(this, PauseMenuWidgetClass);
+    }
+
+    if (PauseMenuWidget && !PauseMenuWidget->IsInViewport())
+    {
+        PauseMenuWidget->AddToViewport();
+    }
+
+    bShowMouseCursor = true;
+
+    FInputModeGameAndUI InputMode;
+    InputMode.SetWidgetToFocus(PauseMenuWidget->TakeWidget());
+    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+
+    SetInputMode(InputMode);
+}
+
 void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
 {
     // 서버에서만 작동
