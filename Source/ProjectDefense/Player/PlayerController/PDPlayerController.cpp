@@ -17,6 +17,11 @@ APDPlayerController::APDPlayerController()
 {
 }
 
+bool APDPlayerController::IsPauseMenuOpen() const
+{
+    return PauseMenuWidget && PauseMenuWidget->IsInViewport();
+}
+
 void APDPlayerController::BeginPlay()
 {
     Super::BeginPlay();
