@@ -7,6 +7,9 @@
 
 class UButton;
 class UEditableText;
+class UBorder;
+class UTextBlock;
+class UPDGameInstance;
 
 UCLASS()
 class PROJECTDEFENSE_API UMainMenuWidget : public UUserWidget
@@ -30,6 +33,10 @@ protected:
 	UFUNCTION()
 	void OnQuitGameButtonClicked();
 
+	UFUNCTION()
+	void OnClosePopupClicked();
+
+	void HandleConnectionMessage(const FText& Message, bool bCanClose);
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (BindWidget))
@@ -46,4 +53,17 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UButton> Button_QuitGame;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UBorder> Border_Popup;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Text_Message;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> Button_Close;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UPDGameInstance> PDGameInstance;
 };

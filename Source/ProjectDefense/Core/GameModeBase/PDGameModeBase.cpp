@@ -7,6 +7,9 @@
 #include "EngineUtils.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
 #include "Monster/Character/PDMonsterCharacter.h"
+#include "Player/PlayerState/PDPlayerState.h"
+#include "OnlineSubsystem.h"
+#include "Interfaces/OnlineIdentityInterface.h"
 
 APDGameModeBase::APDGameModeBase()
 {
@@ -25,19 +28,19 @@ void APDGameModeBase::PreLogin(const FString& Options, const FString& Address, c
 	const APDGameStateBase* GS = GetGameState<APDGameStateBase>();
 	if (!IsValid(GS))
 	{
-		ErrorMessage = TEXT("GameState is not valid");
+		ErrorMessage = TEXT("게임 스테이트가 유효하지 않습니다.");
 		return;
 	}
 
 	if (GS->GetCurrentGameState() != EGameState::Waiting)
 	{
-		ErrorMessage = TEXT("Game already started");
+		ErrorMessage = TEXT("이미 게임이 시작되어 참가할 수 없습니다.");
 		return;
 	}
 
 	if (ConnectedPlayers.Num() >= MaximumPlayerCount)
 	{
-		ErrorMessage = TEXT("Room Full");
+		ErrorMessage = TEXT("방이 가득 찼습니다.");
 		return;
 	}
 }
@@ -52,6 +55,37 @@ void APDGameModeBase::PostLogin(APlayerController* NewPlayer)
 	}
 
 	ConnectedPlayers.Add(NewPlayer);
+
+	APDPlayerState* PDPlayerState = NewPlayer->GetPlayerState<APDPlayerState>();
+
+	if (!PDPlayerState)
+	{
+		return;
+	}
+
+	// 기본 플레이어 이름 설정
+	FString PlayerName = FString::Printf(TEXT("Player %d"), NextPlayerNumber++);
+
+	// Steam 닉네임 조회
+	IOnlineSubsystem* OnlineSubsystem = IOnlineSubsystem::Get();
+
+	if (OnlineSubsystem)
+	{
+		IOnlineIdentityPtr Identity = OnlineSubsystem->GetIdentityInterface();
+		const FUniqueNetIdRepl& UniqueId = PDPlayerState->GetUniqueId();
+
+		if (Identity.IsValid() && UniqueId.IsValid())
+		{
+			const FString SteamNickname = Identity->GetPlayerNickname(*UniqueId);
+
+			if (!SteamNickname.IsEmpty())
+			{
+				PlayerName = SteamNickname;
+			}
+		}
+	}
+
+	PDPlayerState->SetPlayerName(PlayerName);
 
 	UpdateWaitingState();
 }
@@ -73,7 +107,7 @@ void APDGameModeBase::BeginPlay()
 	Super::BeginPlay();
 
 	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
-	if (!IsValid(GS))
+	if (IsValid(GS))
 	{
 		GS->SetCurrentGameState(EGameState::Waiting);
 	}
@@ -118,8 +152,7 @@ void APDGameModeBase::RegisterMonster(AActor* Monster)
 		return;
 	}
 
-	if (GS->GetCurrentGameState() != EGameState::Waiting &&
-		GS->GetCurrentGameState() != EGameState::Preparation)
+	if (GS->GetCurrentGameState() == EGameState::Finished)
 	{
 		return;
 	}

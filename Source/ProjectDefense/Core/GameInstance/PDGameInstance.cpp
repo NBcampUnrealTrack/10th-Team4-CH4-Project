@@ -3,6 +3,9 @@
 
 #include "CreateSessionCallbackProxyAdvanced.h"
 
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+
 #include "OnlineSubsystem.h"
 #include "OnlineSubsystemUtils.h"
 #include "OnlineSessionSettings.h"
@@ -27,6 +30,12 @@ void UPDGameInstance::Init()
 	if (!Sessions.IsValid())
 	{
 		return;
+	}
+
+	// 네트워크 연결 실패 시 실행할 함수 연결
+	if (GEngine)
+	{
+		GEngine->OnNetworkFailure().AddUObject(this, &UPDGameInstance::OnConnectionNetworkFailure);
 	}
 
 	// 검색이 끝나면 OnFindComplete 실행
@@ -60,19 +69,32 @@ void UPDGameInstance::Shutdown()
 		}
 	}
 
+	if (GEngine)
+	{
+		GEngine->OnNetworkFailure().RemoveAll(this);
+	}
+
 	Super::Shutdown();
 }
 
 void UPDGameInstance::HostGame()
 {
-	if (!CanStartSessionOperation() || InGameLevelName.IsNone())
+	if (!CanStartSessionOperation())
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("온라인 기능을 사용할 수 없거나\n이미 세션 작업이 진행 중입니다.")));
+		return;
+	}
+
+	if (InGameLevelName.IsNone())
+	{
+		ShowConnectionFailure(FText::FromString(TEXT("게임 레벨이 지정되지 않았습니다.")));
 		return;
 	}
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (!IsValid(PC))
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("플레이어 정보를 가져오지 못했습니다.")));
 		return;
 	}
 
@@ -91,12 +113,15 @@ void UPDGameInstance::HostGame()
 	CreateProxy = UCreateSessionCallbackProxyAdvanced::CreateAdvancedSession(this, ExtraSettings, PC, 4);
 	if (!CreateProxy)
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("방 생성 요청을 준비하지 못했습니다.")));
 		return;
 	}
 
 	// 세션 생성 성공/실패 결과가 도착할 때 실행될 함수 바인딩
 	CreateProxy->OnSuccess.AddDynamic(this, &UPDGameInstance::OnCreateSuccess);
 	CreateProxy->OnFailure.AddDynamic(this, &UPDGameInstance::OnCreateFailure);
+
+	ShowConnectionProgress(FText::FromString(TEXT("방 만드는 중...")));
 
 	// 실제로 Steam에 세션 생성 요청 시작
 	CreateProxy->Activate();
@@ -106,6 +131,7 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 {
 	if (!CanStartSessionOperation())
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("온라인 기능을 사용할 수 없거나\n이미 세션 작업이 진행 중입니다.")));
 		return;
 	}
 
@@ -113,6 +139,7 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 
 	if (InputCode.Len() != 12)
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("초대 코드는 12자리로 입력해 주세요.")));
 		return;
 	}
 
@@ -125,6 +152,8 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 	SessionSearch->QuerySettings.Set(SEARCH_LOBBIES, true, EOnlineComparisonOp::Equals);
 
 	bSearching = true;
+
+	ShowConnectionProgress(FText::FromString(TEXT("방을 찾는 중...")));
 
 	// 실제 검색 요청
 	const bool bRequsetStarted = Sessions->FindSessions(0, SessionSearch.ToSharedRef());
@@ -186,6 +215,16 @@ FString UPDGameInstance::GetInviteCode() const
 	return Code;
 }
 
+const FText& UPDGameInstance::GetConnectionError() const
+{
+	return ConnectionError;
+}
+
+void UPDGameInstance::ClearConnectionError()
+{
+	ConnectionError = FText::GetEmpty();
+}
+
 bool UPDGameInstance::CanStartSessionOperation() const
 {
 	// 방을 이미 생성 중이거나 탐색 중이면 flase
@@ -207,8 +246,6 @@ void UPDGameInstance::OnCreateSuccess()
 {
 	CreateProxy = nullptr;
 
-	UE_LOG(LogTemp, Log, TEXT("방 생성 성공. 초대 코드: %s"), *GetInviteCode());
-
 	UGameplayStatics::OpenLevel(this, InGameLevelName, true, TEXT("listen"));
 }
 
@@ -216,7 +253,7 @@ void UPDGameInstance::OnCreateFailure()
 {
 	CreateProxy = nullptr;
 
-	UE_LOG(LogTemp, Warning, TEXT("세션 생성 실패"));
+	ShowConnectionFailure(FText::FromString(TEXT("방 생성에 실패했습니다.\nSteam 로그인과 연결 상태를 확인해 주세요.")));
 }
 
 void UPDGameInstance::OnFindComplete(bool bWasSuccessful)
@@ -233,6 +270,8 @@ void UPDGameInstance::OnFindComplete(bool bWasSuccessful)
 	{
 		PendingInviteCode.Empty();
 		SessionSearch.Reset();
+
+		ShowConnectionFailure(FText::FromString(TEXT("방 검색에 실패했습니다.")));
 
 		return;
 	}
@@ -263,13 +302,13 @@ void UPDGameInstance::OnFindComplete(bool bWasSuccessful)
 
 	if (MatchCount == 0)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("해당 코드의 방을 찾지 못했습니다."));
+		ShowConnectionFailure(FText::FromString(TEXT("검색 결과에서 해당 코드의 방을 찾지 못했습니다.")));
 		return;
 	}
 
 	if (MatchCount > 1)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("초대 코드와 같은 방이 여러개 있습니다."));
+		ShowConnectionFailure(FText::FromString(TEXT("같은 코드의 방이 여러 개여서 참가할 수 없습니다.")));
 		return;
 	}
 
@@ -280,17 +319,21 @@ void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchR
 {
 	if (!CanStartSessionOperation() || !Result.IsValid())
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("현재 세션에 참가할 수 없거나\n방 정보가 유효하지 않습니다.")));
 		return;
 	}
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, LocalPlayerNum);
 	if (!IsValid(PC))
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("플레이어 정보를 가져오지 못했습니다.")));
 		return;
 	}
 
 	JoiningPlayerNum = LocalPlayerNum;
 	bJoining = true;
+
+	ShowConnectionProgress(FText::FromString(TEXT("접속 중...")));
 
 	// 세션 참가 요청
 	const bool bRequsetStarted = Sessions->JoinSession(LocalPlayerNum, NAME_GameSession, Result);
@@ -298,8 +341,9 @@ void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchR
 	// 요청 실패
 	if (!bRequsetStarted)
 	{
-
 		bJoining = false;
+
+		ShowConnectionFailure(FText::FromString(TEXT("세션 참가 요청을 시작하지 못했습니다.")));
 	}
 }
 
@@ -315,6 +359,29 @@ void UPDGameInstance::OnJoinComplete(FName SessionName, EOnJoinSessionCompleteRe
 	// 세션 참가 실패라면 return
 	if (Result != EOnJoinSessionCompleteResult::Success)
 	{
+		FText Reason;
+
+		switch (Result)
+		{
+		case EOnJoinSessionCompleteResult::SessionIsFull:
+			Reason = FText::FromString(TEXT("방이 가득 찼습니다."));
+			break;
+		case EOnJoinSessionCompleteResult::SessionDoesNotExist:
+			Reason = FText::FromString(TEXT("방이 더 이상 존재하지 않습니다."));
+			break;
+		case EOnJoinSessionCompleteResult::CouldNotRetrieveAddress:
+			Reason = FText::FromString(TEXT("호스트 접속 주소를 가져오지 못했습니다."));
+			break;
+		case EOnJoinSessionCompleteResult::AlreadyInSession:
+			Reason = FText::FromString(TEXT("이미 해당 세션에 참가 중입니다."));
+			break;
+		default:
+			Reason = FText::FromString(TEXT("세션 참가에 실패했습니다."));
+			break;
+		}
+
+		ShowConnectionFailure(Reason);
+
 		return;
 	}
 
@@ -326,12 +393,14 @@ void UPDGameInstance::OnJoinComplete(FName SessionName, EOnJoinSessionCompleteRe
 	// 주소가 올바르지 않으면 return
 	if (!bHasAddress || ConnectAddress.IsEmpty())
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("호스트 접속 주소를 가져오지 못했습니다.")));
 		return;
 	}
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, JoiningPlayerNum);
 	if (!IsValid(PC))
 	{
+		ShowConnectionFailure(FText::FromString(TEXT("플레이어 정보를 가져오지 못했습니다.")));
 		return;
 	}
 
@@ -347,6 +416,36 @@ void UPDGameInstance::OnInviteAccepted(bool bWasSuccessful, int32 LocalPlayerNum
 	}
 
 	JoinGame(LocalPlayerNum, Result);
+}
+
+void UPDGameInstance::OnConnectionNetworkFailure(UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type FailureType, const FString& ErrorString)
+{
+	// 다른 게임 인스턴스에서 발생한 오류는 무시
+	if (!World || World->GetGameInstance() != this)
+	{
+		return;
+	}
+
+	// 정상적으로 방을 나가는 중이면 오류 팝업 생략
+	if (bLeaving)
+	{
+		return;
+	}
+
+	bJoining = false;
+
+	FText Reason;
+
+	if (!ErrorString.IsEmpty())
+	{
+		Reason = FText::FromString(ErrorString);
+	}
+	else
+	{
+		Reason = FText::FromString(TEXT("호스트에 접속하지 못했거나 연결이 끊어졌습니다."));
+	}
+
+	ShowConnectionFailure(Reason);
 }
 
 void UPDGameInstance::OnDestroySessionComplete(FName SessionName, bool bWasSuccessful)
@@ -378,4 +477,20 @@ void UPDGameInstance::ReturnToMainMenu()
 	bLeaving = false;
 
 	UGameplayStatics::OpenLevel(this, MainMenuLevelName, true);
+}
+
+void UPDGameInstance::ShowConnectionProgress(const FText& Message)
+{
+	ConnectionError = FText::GetEmpty();
+
+	// 접속 중이므로 닫기 버튼 숨김
+	OnConnectionMessageChanged.Broadcast(Message, false);
+}
+
+void UPDGameInstance::ShowConnectionFailure(const FText& Message)
+{
+	ConnectionError = Message;
+
+	// 실패했으므로 닫기 버튼 표시
+	OnConnectionMessageChanged.Broadcast(ConnectionError, true);
 }

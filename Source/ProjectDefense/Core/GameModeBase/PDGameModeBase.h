@@ -82,4 +82,6 @@ private:
 	FTimerHandle GameTimerHandle;
 
 	bool bWaitingCountdownStarted = false;
+
+	int32 NextPlayerNumber = 1;
 };

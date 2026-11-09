@@ -7,7 +7,7 @@
 class APDMonsterCharacter;
 
 USTRUCT(BlueprintType)
-struct FPDMonsterSpawnData
+struct FMonsterSpawnData
 {
 	GENERATED_BODY()
 
@@ -25,7 +25,7 @@ struct FPDMonsterSpawnData
 };
 
 USTRUCT(BlueprintType)
-struct FPDSubWaveData
+struct FSubWaveData
 {
 	GENERATED_BODY()
 
@@ -34,14 +34,14 @@ struct FPDSubWaveData
 	float SpawnTime = 0.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TArray<FPDMonsterSpawnData> SpawnGroups;
+	TArray<FMonsterSpawnData> SpawnGroups;
 };
 
 USTRUCT(BlueprintType)
-struct FPDWaveData : public FTableRowBase
+struct FWaveData : public FTableRowBase
 {
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TArray<FPDSubWaveData> SubWaves;
+	TArray<FSubWaveData> SubWaves;
 };

@@ -4,7 +4,10 @@
 #include "CoreMinimal.h"
 #include "AdvancedFriendsGameInstance.h"
 #include "Interfaces/OnlineSessionInterface.h"
+#include "Engine/EngineBaseTypes.h"
 #include "PDGameInstance.generated.h"
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnConnectionMessageChanged, const FText&, bool);
 
 class UCreateSessionCallbackProxyAdvanced;
 class FOnlineSessionSearch;
@@ -26,11 +29,18 @@ public:
 	void FindGameByCode(const FString& Code);
 
 	// 게스트가 종료 버튼 클릭 시 호출 & 방장이 나가면 모든 클라이언트가 호출 : 인게임에서 메인 메뉴로 나가기
+	UFUNCTION(BlueprintCallable, Category = "Session")
 	void LeaveGame();
 
 	// 초대 코드 반환 (방이 없으면 빈 문자열)
-	UFUNCTION(BlueprintPure)
+	UFUNCTION(BlueprintPure, Category = "Session")
 	FString GetInviteCode() const;
+
+	// 연결 실패 사유 텍스트 반환
+	const FText& GetConnectionError() const;
+
+	// 연결 실패 사유 텍스트 초기화
+	void ClearConnectionError();
 
 private:
 	// 방을 생성 & 검색 중이지도 않고 방에 들어가 있지도 않으면 true, 아니면 false
@@ -56,11 +66,23 @@ private:
 	// Steam 초대 수락 시 실행되는 함수
 	void OnInviteAccepted(bool bWasSuccessful, int32 LocalPlayerNum, TSharedPtr<const FUniqueNetId> UserId, const FOnlineSessionSearchResult& Result);
 
+	// 실제 연결 실패 시 실행
+	void OnConnectionNetworkFailure(UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type FailureType, const FString& ErrorString);
+
 	// 세션 정리 완료 시 실행
 	void OnDestroySessionComplete(FName SessionName, bool bWasSuccessful);
 
 	// 임시 정보를 초기화하고 메인 메뉴로 이동
 	void ReturnToMainMenu();
+
+	// UI에 메시지 전용 창을 띄우라고 broadcast
+	void ShowConnectionProgress(const FText& Message);
+
+	// UI에 닫기 버튼을 포함한 실패 창을 띄우라고 broadcast
+	void ShowConnectionFailure(const FText& Message);
+
+public:
+	FOnConnectionMessageChanged OnConnectionMessageChanged;
 
 protected:
 	// 메인 메뉴 레벨 이름
@@ -98,4 +120,7 @@ private:
 
 	// Join할 때 초대 코드 확인을 위해 백업
 	FString PendingInviteCode;
+
+	// 방 참가/생성 실패 사유 텍스트
+	FText ConnectionError;
 };

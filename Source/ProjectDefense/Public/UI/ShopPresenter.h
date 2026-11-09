@@ -27,6 +27,8 @@ public:
 	void OpenShop();
 	void CloseShop();
 
+	bool IsShopOpen();
+
 protected:
 
 	UPROPERTY()

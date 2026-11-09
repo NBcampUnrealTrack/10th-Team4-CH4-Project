@@ -3,6 +3,10 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/Character.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Actor/Weapon/WeaponBase.h"
+#include "Player/Inventory/PDInventoryComponent.h"
+#include "Context/ItemContext.h"
+#include "Engine/DataTable.h"
 
 UPDWeaponComponent::UPDWeaponComponent()
 {
@@ -24,36 +28,31 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
         return;
     }
 
-    // PlayerState에서 장착할 무기 종류 가져오기
-    EWeaponType WeaponTypeToEquip = EWeaponType::None;
-    switch (Slot)
+    // 보조무기 장착
+    if (Slot == EWeaponSlot::Secondary)
     {
-    case EWeaponSlot::Primary:
-        WeaponTypeToEquip = PDPlayerState->GetPrimaryWeapon();
-        break;
+        EquipDefaultPistol();
 
-    case EWeaponSlot::Secondary:
-        WeaponTypeToEquip = PDPlayerState->GetSecondaryWeapon();
-        break;
-
-    default:
         return;
     }
 
-    // 주무기를 보유하지 않았다면 장착하지 않음
-    if (WeaponTypeToEquip == EWeaponType::None)
+    // 주무기 장착
+    if (Slot == EWeaponSlot::Primary)
     {
-        return;
+        FName WeaponId = PDPlayerState->GetPrimaryWeaponId();
+        FShopItemData WeaponData;
+
+        if (!GetWeaponData(WeaponId, WeaponData))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("[Weapon] Failed to find primary weapon: %s"), *WeaponId.ToString());
+            return;
+        }
+
+        if (SpawnWeaponClass(WeaponData.WeaponeActor, WeaponData.WeaponType))
+        {
+            PDPlayerState->SetEquippedWeaponSlot(EWeaponSlot::Primary);
+        }
     }
-
-    // 기존 무기 해제
-    UnequipCurrentWeapon();
-
-    // PlayerState의 현재 장착 슬롯 갱신
-    PDPlayerState->SetEquippedWeaponSlot(Slot);
-
-    // 새 무기 생성
-    SpawnWeapon(WeaponTypeToEquip);
 }
 
 void UPDWeaponComponent::UnequipCurrentWeapon()
@@ -72,104 +71,102 @@ void UPDWeaponComponent::UnequipCurrentWeapon()
 	}
 }
 
-void UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType)
+bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
 {
     // 서버에서만 작동
     if (!GetOwner() || !GetOwner()->HasAuthority())
     {
-        return;
+        return false;
     }
 
     APDPlayerState* PDPlayerState = GetPDPlayerState();
 
     if (!PDPlayerState)
     {
-        return;
+        return false;
     }
 
-    // PlayerState의 주무기 정보 변경
-    PDPlayerState->SetPrimaryWeapon(NewWeaponType);
+    // 주무기 종류 검증
+    if (NewWeaponType != EWeaponType::AssaultRifle &&
+        NewWeaponType != EWeaponType::Shotgun &&
+        NewWeaponType != EWeaponType::SniperRifle)
+    {
+        return false;
+    }
 
-    // 현재 주무기를 장착 중이라면 새 무기로 교체
+    // DataTable에서 무기 정보 조회
+    FShopItemData WeaponData;
+
+    if (!GetWeaponData(NewWeaponId, WeaponData))
+    {
+        return false;
+    }
+
+    if (WeaponData.WeaponType != NewWeaponType)
+    {
+        return false;
+    }
+
+    // 현재 주무기를 장착 중이라면 새 무기 생성
     if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
     {
-        UnequipCurrentWeapon();
-        SpawnWeapon(NewWeaponType);
+        if (!SpawnWeaponClass(WeaponData.WeaponeActor, NewWeaponType))
+        {
+            return false;
+        }
     }
+
+    // PlayerState의 주무기 정보 갱신
+    PDPlayerState->SetPrimaryWeapon(NewWeaponType, NewWeaponId);
+
+    return true;
 }
 
-void UPDWeaponComponent::SpawnWeapon(EWeaponType WeaponType) // 서버에서 생성
+bool UPDWeaponComponent::EquipDefaultPistol()
 {
-	// 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return false;
+    }
+
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!PDPlayerState)
+    {
+        return false;
+    }
+
+    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
+
+    if (!Inventory || !Inventory->HasWeapon(FName("Pistol")))
+    {
+        return false;
+    }
+
+    if (!PistolWeaponClass)
+    {
+        UE_LOG(LogTemp, Error, TEXT("PistolWeaponClass is not assigned."));
+        return false;
+    }
+
+    if (!SpawnWeaponClass(PistolWeaponClass, EWeaponType::Pistol))
+    {
+        return false;
+    }
+
+    PDPlayerState->SetEquippedWeaponSlot(EWeaponSlot::Secondary);
+
+    return true;
+}
+
+void UPDWeaponComponent::SetShopItemDataTable(UDataTable* InDataTable)
+{
     if (!GetOwner() || !GetOwner()->HasAuthority())
     {
         return;
     }
 
-	// 무기 액터 클래스 결정 (예시) * 현재는 경로를 지정해서 스폰
-    TSubclassOf<AActor> WeaponClass = nullptr;
-    switch (WeaponType)
-    {
-    case EWeaponType::AssaultRifle:
-        WeaponClass = LoadClass<AActor>(nullptr, TEXT("/Game/Weapons/BP_AssaultRifle.BP_AssaultRifle_C"));
-        break;
-    case EWeaponType::Shotgun:
-        WeaponClass = LoadClass<AActor>(nullptr, TEXT("/Game/Weapons/BP_Shotgun.BP_Shotgun_C"));
-        break;
-    case EWeaponType::SniperRifle:
-        WeaponClass = LoadClass<AActor>(nullptr, TEXT("/Game/Weapons/BP_SniperRifle.BP_SniperRifle_C"));
-        break;
-    case EWeaponType::Pistol:
-        WeaponClass = LoadClass<AActor>(nullptr, TEXT("/Game/Weapons/BP_Pistol.BP_Pistol_C"));
-        break;
-    default:
-        break;
-    }
-
-    if (!WeaponClass)
-    {
-        UE_LOG(LogTemp, Warning, TEXT("WeaponClass is nullptr"));
-        return;
-    }
-
-    // 캐릭터의 Skeletal Mesh 가져오기
-    ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
-    if (!OwnerCharacter)
-    {
-        return;
-    }
-
-    USkeletalMeshComponent* CharacterMesh = OwnerCharacter->GetMesh();
-    if (!CharacterMesh)
-    {
-        return;
-    }
-
-    // 무기 액터 생성
-    FActorSpawnParameters SpawnParams;
-    SpawnParams.Owner = GetOwner();
-    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-    AActor* SpawnedWeapon = GetWorld()->SpawnActor<AActor>(
-        WeaponClass,
-        CharacterMesh->GetSocketTransform(TEXT("WeaponSocket")),
-        SpawnParams
-    );
-
-    if (!SpawnedWeapon)
-    {
-        return;
-    }
-
-    // Weapon Socket에 부착
-    SpawnedWeapon->AttachToComponent(
-        CharacterMesh,
-        FAttachmentTransformRules::SnapToTargetNotIncludingScale,
-        TEXT("WeaponSocket")
-    );
-
-    CurrentWeaponActor = SpawnedWeapon;
-    CurrentWeaponType = WeaponType;
+    ShopItemDataTable = InDataTable;
 }
 
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
@@ -182,4 +179,79 @@ APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
     }
 
     return Cast<APDPlayerState>(OwnerPawn->GetPlayerState());
+}
+
+bool UPDWeaponComponent::SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, EWeaponType WeaponType)
+{
+    // 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority() || !WeaponClass)
+    {
+        return false;
+    }
+
+    ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
+
+    if (!OwnerCharacter)
+    {
+        return false;
+    }
+
+    USkeletalMeshComponent* CharacterMesh = OwnerCharacter->GetMesh();
+
+    if (!CharacterMesh)
+    {
+        return false;
+    }
+
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.Owner = GetOwner();
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    AWeaponBase* NewWeapon = GetWorld()->SpawnActor<AWeaponBase>(
+        WeaponClass,
+        CharacterMesh->GetSocketTransform(TEXT("WeaponSocket")),
+        SpawnParams
+    );
+
+    if (!NewWeapon)
+    {
+        return false;
+    }
+
+    NewWeapon->AttachToComponent(CharacterMesh, FAttachmentTransformRules::KeepWorldTransform, TEXT("WeaponSocket"));
+
+    // ** 캐릭터에 부착된 무기의 충돌 비활성화 (이거 안 하면 캐릭터랑 충돌 일어나서 캐릭터 제멋대로 움직임)
+    NewWeapon->SetActorEnableCollision(false);
+
+    // 기존 무기 장착 해제
+    UnequipCurrentWeapon();
+
+    CurrentWeaponActor = NewWeapon;
+    CurrentWeaponType = WeaponType;
+
+    return true;
+}
+
+bool UPDWeaponComponent::GetWeaponData(FName WeaponId, FShopItemData& OutWeaponData) const
+{
+    if (!ShopItemDataTable || WeaponId.IsNone())
+    {
+        return false;
+    }
+
+    const FShopItemData* FoundData = ShopItemDataTable->FindRow<FShopItemData>(WeaponId, TEXT("GetWeaponData"));
+
+    if (!FoundData)
+    {
+        return false;
+    }
+
+    if (FoundData->ItemType != EShopItemType::Weapon || !FoundData->WeaponeActor)
+    {
+        return false;
+    }
+
+    OutWeaponData = *FoundData;
+
+    return true;
 }

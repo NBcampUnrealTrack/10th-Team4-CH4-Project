@@ -6,7 +6,8 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
-#include "Player/Weapon/PDWeaponTypes.h"
+#include "Player/PlayerController/PDPlayerController.h"
+#include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
@@ -43,6 +44,26 @@ APDPlayerCharacter::APDPlayerCharacter()
 
     // 무기 컴포넌트 초기화
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
+}
+
+void APDPlayerCharacter::PossessedBy(AController* NewController)
+{
+    Super::PossessedBy(NewController);
+
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return;
+    }
+
+    APDPlayerState* PDPlayerState = Cast<APDPlayerState>(GetPlayerState());
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    // 인벤토리 초기화
+    PDPlayerState->InitializeDefaultInventory();
 }
 
 void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -118,8 +139,15 @@ void APDPlayerCharacter::Move(const FInputActionValue& Value)
 
     const FRotator ControlRotation(0.f, GetControlRotation().Yaw, 0.f);
 
-    const FVector ForwardDirection = FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X);
-    const FVector RightDirection = FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y);
+    const FVector ForwardDirection =
+        FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X);
+
+    const FVector RightDirection =
+        FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y);
+
+    const FVector MoveDirection =
+        (ForwardDirection * MovementInput.Y +
+            RightDirection * MovementInput.X).GetSafeNormal();
 
     AddMovementInput(ForwardDirection, MovementInput.Y);
     AddMovementInput(RightDirection, MovementInput.X);
@@ -135,16 +163,40 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    // PauseMenu가 열려 있으면 입력 무시
+    if (PC && PC->IsPauseMenuOpen())
+    {
+        return;
+    }
+
     Server_Attack();
 }
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 {
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    // Pause Menu가 열려 있으면 입력 무시
+    if (PC && PC->IsPauseMenuOpen())
+    {
+        return;
+    }
+
     Server_EquipWeapon(EWeaponSlot::Primary);
 }
 
 void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 {
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    // Pause Menu가 열려 있으면 입력 무시
+    if (PC && PC->IsPauseMenuOpen())
+    {
+        return;
+    }
+
     Server_EquipWeapon(EWeaponSlot::Secondary);
 }
 
@@ -158,7 +210,8 @@ void APDPlayerCharacter::Server_Attack_Implementation()
 
     // Line Trace 설정
     FVector Start = FPCamera->GetComponentLocation();
-    FVector Forward = FPCamera->GetForwardVector();
+    FRotator AimRotation = GetBaseAimRotation();
+    FVector Forward = AimRotation.Vector();
     float AttackRange = 2000.f; // 공격 사거리 (임시) * 무기 액터에서 값을 가져와야 함
     FVector End = Start + (Forward * AttackRange);
 
@@ -184,7 +237,8 @@ void APDPlayerCharacter::Server_Attack_Implementation()
 
     // 피격 대상
     AActor* HitActor = HitResult.GetActor();
-    if (!HitActor)
+
+    if (!HitActor || !HitActor->ActorHasTag(FName("Monster")))
     {
         return;
     }
