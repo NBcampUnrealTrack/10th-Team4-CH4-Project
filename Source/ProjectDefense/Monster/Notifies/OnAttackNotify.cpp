@@ -29,16 +29,20 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 		= MeshComp->GetSocketTransform(CollisionSpawningSocketName
 			, ERelativeTransformSpace::RTS_World);
 	
-	AController* Controller = MeshComp->GetAttachParentActor()->GetInstigatorController();
-	APawn* Owner = Controller->GetPawn();
+	APawn* Owner = Cast<APawn>(MeshComp->GetOwner());
 	UStatComponent* StatComponent = Owner->FindComponentByClass<UStatComponent>();
-	JASSERT(IsValid(Controller), "Controller should not be null");
+	
+	if (!IsValid(Owner->Controller))
+	{
+		JError("Owner's controller is not valid, something was wrong");
+		return;
+	}
 	
 	AAttackCollision* AttackCollision
 		= MeshComp->GetWorld()->SpawnActorDeferred<AAttackCollision>(
 			AttackCollisionClass
 			, SocketTransform
-			, Controller
+			, Owner->Controller
 			, Owner);	
 	
 	JASSERT(IsValid(AttackCollision), "AttackCollision should not be null, something was wrong");
