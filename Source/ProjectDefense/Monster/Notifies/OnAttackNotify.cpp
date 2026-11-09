@@ -13,6 +13,11 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 {
 	Super::Notify(MeshComp, Animation, EventReference);
 	
+	if (!MeshComp->GetOwner()->HasAuthority())
+	{
+		return;
+	}
+	
 	if (!IsValid(MeshComp->GetWorld()))
 	{
 		return;
@@ -32,7 +37,7 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 	APawn* Owner = Cast<APawn>(MeshComp->GetOwner());
 	UStatComponent* StatComponent = Owner->FindComponentByClass<UStatComponent>();
 	
-	if (!IsValid(Owner->Controller))
+	if (!IsValid(Owner->GetController()))
 	{
 		JError("Owner's controller is not valid, something was wrong");
 		return;
