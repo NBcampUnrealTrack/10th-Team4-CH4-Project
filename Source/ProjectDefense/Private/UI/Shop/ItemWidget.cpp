@@ -10,6 +10,8 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 
+#include "Player/PlayerState/PDPlayerState.h"
+
 void UItemWidget::SetShopItemData(const FShopItemData& InShopItemData)
 {
     ShopItemData = InShopItemData;
@@ -30,7 +32,23 @@ void UItemWidget::DoInitialize()
         UE_LOG(LogTemp, Error, TEXT("UShopWidget::DoInitialize // ItemNameTextBlock is Null"));
     }
     if (IsValid(PriceTextBlock)) {
-        PriceTextBlock->SetText(FText::FromString(FString::Printf(TEXT("%d Gold"), ShopItemData.Price)));
+        if (ShopItemData.ItemType == EShopItemType::Weapon) {
+            APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
+            if (IsValid(PDPS)) {
+                if (PDPS->GetOwnedWeaponIds().Find(ShopItemData.ItemId) == INDEX_NONE) {
+                    PriceTextBlock->SetText(FText::FromString(FString::Printf(TEXT("%d Gold"), ShopItemData.Price)));
+                }
+                else {
+                    PriceTextBlock->SetText(FText::FromString(TEXT("무기 교체")));
+                }
+            }
+            else {
+                UE_LOG(LogTemp, Error, TEXT("UShopWidget::DoInitialize // APDPlayerState is Null"));
+            }
+        }
+        else {
+            PriceTextBlock->SetText(FText::FromString(FString::Printf(TEXT("%d Gold"), ShopItemData.Price)));
+        }
     }
     else {
         UE_LOG(LogTemp, Error, TEXT("UShopWidget::DoInitialize // PriceTextBlock is Null"));
