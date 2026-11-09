@@ -35,7 +35,7 @@ void APDAiController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimu
 	{
 		JLog("Attacked by %s", *Actor->GetName());
 		
-		AAIController* Controller = Cast<AAIController>(Actor);
+		AController* Controller = Cast<AController>(Actor);
 		Blackboard->SetValueAsObject(TargetValueName, Controller->GetPawn());
 	}
 }
