@@ -53,17 +53,7 @@ void UPDGameStateInfoWidget::UpdateGameStateInfo()
     }
 
     const EGameState CurrentState = PDGameState->GetCurrentGameState();
-
-    if (CurrentState == EGameState::Waiting)
-    {
-        Text_CountdownLabel->SetText(
-            FText::FromString(TEXT("시작까지 남은 시간")));
-    }
-    else if (CurrentState == EGameState::Preparation)
-    {
-        Text_CountdownLabel->SetText(
-            FText::FromString(TEXT("다음 웨이브까지 남은 시간")));
-    }
+    const int32 RemainingTime = FMath::Max(0, PDGameState->GetRemainingTime());
 
     // 준비와 대기 중일 때만 Visibie하게 설정
     const bool bShouldShow = CurrentState == EGameState::Waiting || CurrentState == EGameState::Preparation;
@@ -74,8 +64,25 @@ void UPDGameStateInfoWidget::UpdateGameStateInfo()
         return;
     }
 
-    // 남은 시간
-    const int32 RemainingTime = FMath::Max(0, PDGameState->GetRemainingTime());
+    // 플레이어 대기 중
+    if (CurrentState == EGameState::Waiting && RemainingTime == 0)
+    {
+        Text_CountdownLabel->SetText(FText::FromString(TEXT("플레이어 대기 중")));
+        Text_Countdown->SetVisibility(ESlateVisibility::Collapsed);
+
+        return;
+    }
+
+    Text_Countdown->SetVisibility(ESlateVisibility::Visible);
+
+    if (CurrentState == EGameState::Waiting)
+    {
+        Text_CountdownLabel->SetText(FText::FromString(TEXT("시작까지 남은 시간")));
+    }
+    else if (CurrentState == EGameState::Preparation)
+    {
+        Text_CountdownLabel->SetText(FText::FromString(TEXT("다음 웨이브까지 남은 시간")));
+    }
 
     Text_Countdown->SetText(FText::AsNumber(RemainingTime));
 }
