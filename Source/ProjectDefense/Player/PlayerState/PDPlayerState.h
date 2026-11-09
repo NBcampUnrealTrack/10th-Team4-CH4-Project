@@ -20,6 +20,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 
 DECLARE_MULTICAST_DELEGATE(FOnPlayerNameChanged);
 
+//무기 변경 알림 델리게이트 선언
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponChanged);
+
 class UPDInventoryComponent;
 
 UCLASS()
@@ -76,6 +79,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Player|Gold")
 	FOnGoldChanged OnGoldChanged;
+
+	UPROPERTY(BlueprintAssignable, Category = "Player|Weapon")
+	FOnWeaponChanged OnWeaponChanged;
 
 	UPDInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
 

@@ -182,6 +182,8 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 
 	PrimaryWeapon = NewWeaponType;
 	PrimaryWeaponId = NewWeaponId;
+
+	OnWeaponChanged.Broadcast();
 }
 
 void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)
