@@ -14,8 +14,9 @@
 #include "Context/ItemContext.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/PlatformApplicationMisc.h"
-#include "HAL/PlatformApplicationMisc.h"
+#include "Core/GameStateBase/PDGameStateBase.h"
 #include "Core/GameInstance/PDGameInstance.h"
+#include "Components/TextBlock.h"
 
 APDPlayerController::APDPlayerController()
 {
@@ -33,6 +34,18 @@ void APDPlayerController::BeginPlay()
     if (!IsLocalController())
     {
         return;
+    }
+
+    APDGameStateBase* GS = GetWorld()->GetGameState<APDGameStateBase>();
+
+    if (IsValid(GS))
+    {
+        GS->OnGameResultChanged.AddUObject(
+            this,
+            &ThisClass::HandleGameResultChanged
+        );
+
+        HandleGameResultChanged();
     }
 
     // 게임 입력 모드 설정
@@ -281,6 +294,74 @@ void APDPlayerController::OnPossess(APawn* InPawn)
     UE_LOG(LogTemp, Warning, TEXT("[OnPossess] Pistol Equip Result: %d"), bSuccess);
 
     WeaponComponent->SetShopItemDataTable(ShopItemDataTable);
+}
+
+void APDPlayerController::HandleGameResultChanged()
+{
+    // 로컬 플레이어에서만 작동
+    if (!IsLocalController())
+    {
+        return;
+    }
+
+    APDGameStateBase* GS = GetWorld()->GetGameState<APDGameStateBase>();
+
+    if (!IsValid(GS))
+    {
+        return;
+    }
+
+    if (GS->GetGameResult() == EGameResult::None)
+    {
+        return;
+    }
+
+    if (!ResultScreenWidgetClass)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("ResultScreenWidgetClass is nullptr"));
+        return;
+    }
+
+    // 결과 위젯
+    if (!ResultScreenWidget)
+    {
+        ResultScreenWidget = CreateWidget<UUserWidget>(this, ResultScreenWidgetClass);
+    }
+
+    UTextBlock* ResultMessage = Cast<UTextBlock>(ResultScreenWidget->GetWidgetFromName(TEXT("Text_ResultMessage")));
+
+    if (IsValid(ResultMessage))
+    {
+        switch (GS->GetGameResult())
+        {
+        case EGameResult::Victory:
+            ResultMessage->SetText(FText::FromString(TEXT("VICTORY!")));
+            break;
+
+        case EGameResult::Defeat:
+            ResultMessage->SetText(FText::FromString(TEXT("DEFEAT!")));
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    if (ResultScreenWidget && !ResultScreenWidget->IsInViewport())
+    {
+        ResultScreenWidget->AddToViewport();
+    }
+
+    bShowMouseCursor = true;
+
+    SetIgnoreMoveInput(true);
+    SetIgnoreLookInput(true);
+
+    FInputModeUIOnly InputMode;
+    InputMode.SetWidgetToFocus(ResultScreenWidget->TakeWidget());
+    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+
+    SetInputMode(InputMode);
 }
 
 void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
