@@ -33,8 +33,9 @@ public:
 	
 	void SetMonsterState(EMonsterState NewState);
 	EMonsterState GetMonsterState() const;
+	int RollDropCoin() const;
 
-	void DestroyWithDestory();
+	void TryToDestroy();
 	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===|Components")
@@ -48,6 +49,12 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|Attacks")
 	float AttackSphereRadius;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
+	int DropMinCoin;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
+	int DropMaxCoin;
 	
 	FTimerHandle DestroyTimerHandle;
 	bool IsPendingDestroy;

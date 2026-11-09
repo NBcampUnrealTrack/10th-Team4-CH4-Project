@@ -7,6 +7,7 @@
 #include "Net/UnrealNetwork.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Core/GameModeBase/PDGameModeBase.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/OverlapResult.h"
@@ -32,6 +33,9 @@ APDMonsterCharacter::APDMonsterCharacter()
 	
 	//TODO: 공톹 부분이니 Const Header같은거 만들어서 거기에 넣는다.
 	Tags.Add("Monster");
+	
+	DropMinCoin = 10;
+	DropMaxCoin = 100;
 }
 
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
@@ -64,7 +68,12 @@ EMonsterState APDMonsterCharacter::GetMonsterState() const
 	return MonsterState;
 }
 
-void APDMonsterCharacter::DestroyWithDestory()
+int APDMonsterCharacter::RollDropCoin() const
+{
+	return FMath::RandRange(DropMinCoin, DropMaxCoin);
+}
+
+void APDMonsterCharacter::TryToDestroy()
 {
 	if (!HasAuthority())
 	{
@@ -121,6 +130,13 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 			, GetActorLocation()
 			, TEXT("ATTACK"));
 		
+		APDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+		JASSERT_RETURN(IsValid(GameMode), -1.0f
+			, "GameMode should not be null");
+		
+		GameMode->NotifyMonsterDied(this);
+		
+		
 		if ( NewHp <= 0.0f)
 		{
 			MonsterState = EMonsterState::Death;
@@ -128,7 +144,7 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 			GetWorld()->GetTimerManager().SetTimer(
 				DestroyTimerHandle
 				, this
-				, &APDMonsterCharacter::DestroyWithDestory
+				, &APDMonsterCharacter::TryToDestroy
 				, DestroyDelay
 				, false
 			);
