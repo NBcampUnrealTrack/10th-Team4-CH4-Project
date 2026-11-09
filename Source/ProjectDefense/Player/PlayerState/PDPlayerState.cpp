@@ -150,6 +150,15 @@ void APDPlayerState::OnRep_PlayerName()
 	OnPlayerNameChanged.Broadcast();
 }
 
+TArray<FName> APDPlayerState::GetOwnedWeaponIds() const
+{
+	if (!IsValid(InventoryComponent)) {
+		return TArray<FName>();
+	}
+
+	return InventoryComponent->GetOwnedWeaponIds();
+}
+
 void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
 {
 	if (!HasAuthority())

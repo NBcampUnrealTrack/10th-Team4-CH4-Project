@@ -79,6 +79,8 @@ public:
 
 	UPDInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
 
+	TArray<FName> GetOwnedWeaponIds() const;
+
 	// 무기
 	void SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
