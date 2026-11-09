@@ -47,6 +47,8 @@ protected:
 
 	virtual void OnPossess(APawn* InPawn) override;
 
+	void HandleGameResultChanged();
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
@@ -80,4 +82,10 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> PauseMenuWidget;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
+	TSubclassOf<UUserWidget> ResultScreenWidgetClass;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> ResultScreenWidget;
 };
