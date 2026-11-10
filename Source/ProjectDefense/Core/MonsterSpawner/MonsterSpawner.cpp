@@ -59,6 +59,7 @@ bool AMonsterSpawner::StartWave(int32 WaveNumber)
 		return false;
 	}
 
+	// 웨이브 번호에 해당하는 웨이브 정보 가져오기
 	const FName RowName(*FString::Printf(TEXT("Wave_%d"), WaveNumber));
 	const FWaveData* WaveData = WaveTable->FindRow<FWaveData>(RowName, TEXT("MonsterSpawner"));
 
@@ -68,7 +69,7 @@ bool AMonsterSpawner::StartWave(int32 WaveNumber)
 		return false;
 	}
 
-	// 이번 웨이브의 몬스터 총 마리수 지정
+	// GameState에 이번 웨이브의 몬스터 마리수 초기화
 	APDGameStateBase* PDGameState = GetWorld()->GetGameState<APDGameStateBase>();
 	if (IsValid(PDGameState))
 	{
@@ -84,15 +85,16 @@ bool AMonsterSpawner::StartWave(int32 WaveNumber)
 		PDGameState->SetRemainingMonsterCount(TotalMonsterCount);
 	}
 
-
+	// 현재 웨이브의 모든 서브 웨이브를 ActiveSubWaves에 저장한 뒤에 스폰 시간에 따라 정렬
 	ActiveSubWaves = WaveData->SubWaves;
 	ActiveSubWaves.StableSort([](const FSubWaveData& A, const FSubWaveData& B) { return A.SpawnTime < B.SpawnTime; });
 
+	// 스폰에 필요한 정보들 초기화
 	NextSubWaveIndex = 0;
 	WaveStartTime = GetWorld()->GetTimeSeconds();
 	bSpawning = true;
 
-	// 0초 서브 웨이브는 즉시 실행
+	// 지금 실행할 서브 웨이브 확인 및 스폰
 	SpawnDueSubWaves();
 
 	return true;
@@ -114,6 +116,7 @@ bool AMonsterSpawner::ValidateWaveData(const FWaveData& WaveData) const
 	{
 		for (const FMonsterSpawnData& Group : SubWave.SpawnGroups)
 		{
+			// Area 정보가 올바른지 검사
 			ATriggerBox* Area = SpawnAreas.FindRef(Group.SpawnAreaName);
 
 			if (!IsValid(Area))
@@ -121,11 +124,13 @@ bool AMonsterSpawner::ValidateWaveData(const FWaveData& WaveData) const
 				return false;
 			}
 
-			if (Group.MonsterClasses.IsEmpty() || Group.SpawnCount < 1)
+			// 몬스터 클래스가 존재하고 스폰 수가 올바른지 검사
+			if (Group.MonsterClasses.IsEmpty() || Group.SpawnCount < 0)
 			{
 				return false;
 			}
 
+			// 몬스터 클래스들이 유효한지, 추상 클래스가 아닌지 검사
 			for (TSubclassOf<APDMonsterCharacter> MonsterClass : Group.MonsterClasses)
 			{
 				if (!MonsterClass || MonsterClass->HasAnyClassFlags(CLASS_Abstract))
@@ -155,19 +160,19 @@ void AMonsterSpawner::SpawnDueSubWaves()
 
 	while (ActiveSubWaves.IsValidIndex(NextSubWaveIndex))
 	{
-		const FSubWaveData& NextSubWave = ActiveSubWaves[NextSubWaveIndex];
+		// 다음 웨이브의 스폰 시간과, 웨이브 경과 시간을 비교
+		const FSubWaveData& SubWave = ActiveSubWaves[NextSubWaveIndex];
 		const float ElapsedTime = GetWorld()->GetTimeSeconds() - WaveStartTime;
-		const float Delay = NextSubWave.SpawnTime - ElapsedTime;
+		const float Delay = SubWave.SpawnTime - ElapsedTime;
 
+		// 아직 스폰 시간이 Delay 초 남았으면 타이머 걸어두고 return
 		if (Delay > 0.0)
 		{
 			GetWorldTimerManager().SetTimer(SpawnTimerHandle, this, &AMonsterSpawner::SpawnDueSubWaves, FMath::Max(Delay, 0.001f), false);
 			return;
 		}
 
-		const FSubWaveData SubWave = NextSubWave;
-		++NextSubWaveIndex;
-
+		// 현재 소환해야 하는 NextSubWaveIndex의 몬스터 그룹을 모두 스폰
 		for (const FMonsterSpawnData& Group : SubWave.SpawnGroups)
 		{
 			SpawnGroup(Group);
@@ -177,30 +182,37 @@ void AMonsterSpawner::SpawnDueSubWaves()
 				return;
 			}
 		}
+
+		++NextSubWaveIndex;
 	}
 
+	// 위에서 return되지 않았다면 모든 웨이브가 끝난 것이므로 GameMode에 스폰이 끝났음을 알림
 	StopSpawning();
 	PDGameMode->NotifyWaveSpawningFinished();
 }
 
 void AMonsterSpawner::SpawnGroup(const FMonsterSpawnData& Group)
 {
-	const TObjectPtr<ATriggerBox>* FoundArea = SpawnAreas.Find(Group.SpawnAreaName);
+	// 스폰할 구역 이름에 해당하는 Trigger Box 가져오기
+	const TObjectPtr<ATriggerBox>* Area = SpawnAreas.Find(Group.SpawnAreaName);
 
-	if (!FoundArea || !IsValid(FoundArea->Get()))
+	if (!Area || !IsValid(Area->Get()))
 	{
 		return;
 	}
 
+	// SpawnCount마리 만큼 몬스터 스폰
 	for (int32 Index = 0; Index < Group.SpawnCount && bSpawning; ++Index)
 	{
+		// 여러 MonsterClass 중에서 하나의 몬스터 클래스를 선택해서 랜덤 스폰
 		const int32 ClassIndex = FMath::RandRange(0, Group.MonsterClasses.Num() - 1);
 
 		const TSubclassOf<APDMonsterCharacter> MonsterClass = Group.MonsterClasses[ClassIndex];
 
+		// 몬스터 스폰 시도 (실패할 것을 대비해서 10회 시도)
 		for (int32 Attempt = 0; Attempt < 10; ++Attempt)
 		{
-			if (TrySpawnMonster(MonsterClass, FoundArea->Get()))
+			if (TrySpawnMonster(MonsterClass, Area->Get()))
 			{
 				break;
 			}
@@ -210,6 +222,7 @@ void AMonsterSpawner::SpawnGroup(const FMonsterSpawnData& Group)
 
 bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterClass, ATriggerBox* Area)
 {
+	// 몬스터 클래스나 구역이 올바르지 않으면 return
 	if (!MonsterClass || !IsValid(Area))
 	{
 		return false;
@@ -221,8 +234,10 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 		return false;
 	}
 
+	// 스폰 구역의 실제 범위에 해당하는 BoxComponent 가져오기 (아래에서 크기를 계산하고 위함)
 	const UBoxComponent* Box = Cast<UBoxComponent>(Area->GetCollisionComponent());
 
+	// NavMesh 위의 위치를 찾기 위해 네비게이션 시스템 가져오기
 	UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 
 	if (!Box || !NavSystem)
@@ -230,27 +245,28 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 		return false;
 	}
 
+	// 몬스터의 크기를 위해 Capsule Component 가져오기
 	const APDMonsterCharacter* DefaultMonster = MonsterClass->GetDefaultObject<APDMonsterCharacter>();
-
 	const UCapsuleComponent* Capsule = DefaultMonster->GetCapsuleComponent();
 
+	// 스폰 구역의 길이의 절반값과 위치값 가져오기
 	const FVector BoxExtent = Box->GetUnscaledBoxExtent();
 	const FTransform BoxTransform = Box->GetComponentTransform();
 
-	// 수평인 박스의 X/Y 범위에서 무작위 위치 선택
+	// 스폰 구역의 X/Y 범위에서 무작위 위치 선택
 	const FVector LocalPoint(FMath::FRandRange(-BoxExtent.X, BoxExtent.X), FMath::FRandRange(-BoxExtent.Y, BoxExtent.Y), 0.0f);
 
-	const FVector SamplePoint = BoxTransform.TransformPosition(LocalPoint);
+	// 무작위 위치를 월드 좌표계로 변환
+	const FVector WorldPoint = BoxTransform.TransformPosition(LocalPoint);
 
-	// 근처 NavMesh 위의 지면 위치로 투영
+	// 월드 좌표계로 얻은 위치 근처에서 NavMesh가 존재하는 지점을 찾기
 	FNavLocation NavPoint;
-
-	if (!NavSystem->ProjectPointToNavigation(SamplePoint, NavPoint, FVector(100.0f, 100.0f, 1000.0f)))
+	if (!NavSystem->ProjectPointToNavigation(WorldPoint, NavPoint, FVector(100.0f, 100.0f, 1000.0f)))
 	{
 		return false;
 	}
 
-	// 투영된 지점이 원래 박스 바깥이면 재시도
+	// 투영된 지점이 원래 박스 바깥이면 재시도를 위해 return
 	const FVector LocalNavPoint = BoxTransform.InverseTransformPosition(NavPoint.Location);
 
 	if (FMath::Abs(LocalNavPoint.X) > BoxExtent.X ||
@@ -284,9 +300,6 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 	{
 		return false;
 	}
-
-	Monster->SetReplicates(true);
-	Monster->SetReplicateMovement(true);
 
 	// BeginPlay와 초기 Overlap 전에 생존 목록에 먼저 등록
 	PDGameMode->RegisterMonster(Monster);
