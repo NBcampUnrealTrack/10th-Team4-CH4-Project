@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Context/ItemContext.h" 
 #include "ShopWidget.generated.h"
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnItemWidgetClicked, FName)
@@ -38,6 +39,17 @@ protected:
 	FDelegateHandle ItemWidgetClickHandle;
 
 protected:
+	virtual void NativeConstruct() override;
+
+	virtual void NativeDestruct() override;
+
+protected:
 	UFUNCTION()
 	void Rep_OnItemWidgetClicked(FName ItemId);
+
+	UFUNCTION()
+	void RefreshShopItemList();
+
+protected:
+	TArray<FShopItemData*> AllShopItemData;
 };

@@ -10,6 +10,7 @@
 #include "Player/PlayerState/PDPlayerState.h"
 #include "OnlineSubsystem.h"
 #include "Interfaces/OnlineIdentityInterface.h"
+#include "Core/MonsterSpawner/MonsterSpawner.h"
 
 APDGameModeBase::APDGameModeBase()
 {
@@ -28,7 +29,7 @@ void APDGameModeBase::PreLogin(const FString& Options, const FString& Address, c
 	const APDGameStateBase* GS = GetGameState<APDGameStateBase>();
 	if (!IsValid(GS))
 	{
-		ErrorMessage = TEXT("게임 스테이트가 유효하지 않습니다.");
+		ErrorMessage = TEXT("게임 정보가 유효하지 않습니다.");
 		return;
 	}
 
@@ -112,6 +113,14 @@ void APDGameModeBase::BeginPlay()
 		GS->SetCurrentGameState(EGameState::Waiting);
 	}
 
+	for (TActorIterator<AMonsterSpawner> It(GetWorld()); It; ++It)
+	{
+		if (IsValid(*It))
+		{
+			MonsterSpawner = *It;
+		}
+	}
+
 	UpdateWaitingState();
 }
 
@@ -136,6 +145,11 @@ void APDGameModeBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	GetWorldTimerManager().ClearTimer(GameTimerHandle);
 
+	if (IsValid(MonsterSpawner))
+	{
+		MonsterSpawner->StopSpawning();
+	}
+
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -152,17 +166,29 @@ void APDGameModeBase::RegisterMonster(AActor* Monster)
 		return;
 	}
 
-	if (GS->GetCurrentGameState() == EGameState::Finished)
+	if (GS->GetCurrentGameState() != EGameState::Wave)
 	{
 		return;
 	}
 
 	LivingMonsters.Add(Monster);
-
-	GS->SetRemainingMonsterCount(LivingMonsters.Num());
 }
 
-void APDGameModeBase::NotifyMonsterDied(AActor* Monster)
+void APDGameModeBase::NotifyWaveSpawningFinished()
+{
+	const APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+
+	if (!IsValid(GS) || GS->GetCurrentGameState() != EGameState::Wave)
+	{
+		return;
+	}
+
+	bAllMonstersSpawned = true;
+
+	TryCompleteWave();
+}
+
+void APDGameModeBase::NotifyMonsterDied(AActor* Monster, APlayerController* Killer)
 {
 	if (!IsValid(Monster))
 	{
@@ -170,7 +196,7 @@ void APDGameModeBase::NotifyMonsterDied(AActor* Monster)
 	}
 
 	APDGameStateBase* GS = GetGameState<APDGameStateBase>();
-	if (!IsValid(GS) || GS->GetCurrentGameState() == EGameState::Finished)
+	if (!IsValid(GS) || GS->GetCurrentGameState() != EGameState::Wave)
 	{
 		return;
 	}
@@ -181,14 +207,19 @@ void APDGameModeBase::NotifyMonsterDied(AActor* Monster)
 		return; // 이미 지워진 몬스터면 return
 	}
 
-	GS->SetRemainingMonsterCount(LivingMonsters.Num());
-
-
-	// 몬스터가 모두 죽으면 승리
-	if (GS->GetCurrentGameState() == EGameState::Wave && LivingMonsters.IsEmpty())
+	if (IsValid(Killer))
 	{
-		CompleteWave();
+		APDPlayerState* KillerState = Killer->GetPlayerState<APDPlayerState>();
+		const APDMonsterCharacter* DeadMonster = Cast<APDMonsterCharacter>(Monster);
+
+		if (IsValid(KillerState) && IsValid(DeadMonster))
+		{
+			KillerState->AddGold(DeadMonster->RollDropCoin());
+		}
 	}
+
+	GS->SetRemainingMonsterCount(GS->GetRemainingMonsterCount() - 1);
+	TryCompleteWave();
 }
 
 void APDGameModeBase::NotifyBunkerReached()
@@ -292,18 +323,7 @@ void APDGameModeBase::StartPreparation()
 
 	bWaitingCountdownStarted = false;
 
-	if (GS->GetCurrentGameState() == EGameState::Waiting) // 첫 웨이브 일 때
-	{
-		// 임시 코드: 맵에 미리 배치된 몬스터 등록
-		for (TActorIterator<APDMonsterCharacter> It(GetWorld()); It; ++It)
-		{
-			RegisterMonster(*It);
-		}
-
-		GS->SetTotalMonsterCount(LivingMonsters.Num());
-		// ------------------------------------
-	}
-	else
+	if (GS->GetCurrentGameState() == EGameState::Wave)
 	{
 		GS->AddCurrentWave();
 	}
@@ -342,14 +362,17 @@ void APDGameModeBase::StartWave()
 
 	GetWorldTimerManager().ClearTimer(GameTimerHandle);
 
+	bAllMonstersSpawned = false;
+
 	GS->SetRemainingTime(0);
-	GS->SetRemainingMonsterCount(LivingMonsters.Num());
 	GS->SetCurrentGameState(EGameState::Wave);
 
-	if (LivingMonsters.IsEmpty())
+	if (!IsValid(MonsterSpawner) || !MonsterSpawner->StartWave(GS->GetCurrentWave()))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Wave Start, but no Monster"));
-		CompleteWave();
+		UE_LOG(LogTemp, Error, TEXT("스포너 설정 오류"));
+
+		// 잘못된 설정으로 진행할 수 없으면 게임 종료
+		FinishGame(false);
 	}
 }
 
@@ -362,7 +385,7 @@ void APDGameModeBase::CompleteWave()
 		return;
 	}
 
-	if (GS->GetCurrentWave() >= MaxWaveCount)
+	if (GS->GetCurrentWave() >= MonsterSpawner->GetWaveCount())
 	{
 		FinishGame(true);
 		return;
@@ -382,9 +405,31 @@ void APDGameModeBase::FinishGame(bool bVictory)
 
 	GetWorldTimerManager().ClearTimer(GameTimerHandle);
 
+	if (IsValid(MonsterSpawner))
+	{
+		MonsterSpawner->StopSpawning();
+	}
+
 	bWaitingCountdownStarted = false;
 
 	GS->SetRemainingTime(0);
 	GS->SetGameResult(bVictory ? EGameResult::Victory : EGameResult::Defeat);
 	GS->SetCurrentGameState(EGameState::Finished);
+}
+
+void APDGameModeBase::TryCompleteWave()
+{
+	const APDGameStateBase* GS = GetGameState<APDGameStateBase>();
+
+	if (!IsValid(GS) ||
+		GS->GetCurrentGameState() != EGameState::Wave)
+	{
+		return;
+	}
+
+	// 예약된 생성 작업도 끝났고, 살아 있는 몬스터도 없어야 종료
+	if (bAllMonstersSpawned && LivingMonsters.IsEmpty())
+	{
+		CompleteWave();
+	}
 }
