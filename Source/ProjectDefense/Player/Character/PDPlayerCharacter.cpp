@@ -46,6 +46,40 @@ APDPlayerCharacter::APDPlayerCharacter()
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
 }
 
+void APDPlayerCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (HasAuthority())
+    {
+        if (APDPlayerState* PS = GetPlayerState<APDPlayerState>())
+        {
+            PS->OnDeathChanged.AddUniqueDynamic(
+                this,
+                &APDPlayerCharacter::OnPlayerDeathStateChanged
+            );
+        }
+    }
+}
+
+void APDPlayerCharacter::OnRep_PlayerState()
+{
+    Super::OnRep_PlayerState();
+
+    if (APDPlayerState* PS = GetPlayerState<APDPlayerState>())
+    {
+        PS->OnDeathChanged.AddUniqueDynamic(
+            this,
+            &APDPlayerCharacter::OnPlayerDeathStateChanged
+        );
+
+        if (PS->IsDead())
+        {
+            OnPlayerDeathStateChanged(true);
+        }
+    }
+}
+
 float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
     if (!HasAuthority() || DamageAmount <= 0.f)
@@ -62,7 +96,7 @@ float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
 
     APDPlayerState* PS = GetPlayerState<APDPlayerState>();
 
-    if (!PS)
+    if (!PS || PS->IsDead())
     {
         return 0.f;
     }
@@ -70,9 +104,24 @@ float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
     const float CurrentHealth = PS->GetCurrentHealth();
     PS->SetCurrentHealth(CurrentHealth - ActualDamage);
 
-    Multicast_PlayHitReact();
+    if (PS->GetCurrentHealth() <= 0.f)
+    {
+        PS->SetIsDead(true);
+    }
+    else
+    {
+        // 생존 중일 때 피격 애니메이션 재생
+        Multicast_PlayHitReact();
+    }
 
     return ActualDamage;
+}
+
+bool APDPlayerCharacter::CanPlayerAct() const
+{
+    const APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    return PS && !PS->IsDead();
 }
 
 void APDPlayerCharacter::Multicast_PlayHitReact_Implementation()
@@ -126,6 +175,26 @@ void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
     AnimInstance->Montage_Play(EquipSecondaryMontage);
 }
 
+void APDPlayerCharacter::Multicast_PlayDeathMontage_Implementation(int32 MontageIndex)
+{
+    if (!DeathMontages.IsValidIndex(MontageIndex) || !GetMesh())
+    {
+        return;
+    }
+
+    UAnimMontage* SelectedMontage = DeathMontages[MontageIndex];
+
+    if (!SelectedMontage)
+    {
+        return;
+    }
+
+    if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+    {
+        AnimInstance->Montage_Play(SelectedMontage);
+    }
+}
+
 void APDPlayerCharacter::HandleEquipSecondaryNotify()
 {
     // 서버에서만 작동
@@ -134,7 +203,36 @@ void APDPlayerCharacter::HandleEquipSecondaryNotify()
         return;
     }
 
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS || PS->IsDead())
+    {
+        return;
+    }
+
+
     WeaponComponent->EquipWeapon(EWeaponSlot::Secondary);
+}
+
+void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
+{
+    if (!bIsDead)
+    {
+        return;
+    }
+
+    // 이동 중지
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->DisableMovement();
+
+    // 충돌 비활성화
+    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+    if (HasAuthority() && !DeathMontages.IsEmpty())
+    {
+        const int32 RandomIndex = FMath::RandRange(0, DeathMontages.Num() - 1);
+        Multicast_PlayDeathMontage(RandomIndex);
+    }
 }
 
 void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
@@ -168,6 +266,16 @@ void APDPlayerCharacter::PossessedBy(AController* NewController)
     if (!PDPlayerState)
     {
         return;
+    }
+
+    PDPlayerState->OnDeathChanged.AddUniqueDynamic(
+        this,
+        &APDPlayerCharacter::OnPlayerDeathStateChanged
+    );
+
+    if (PDPlayerState->IsDead())
+    {
+        OnPlayerDeathStateChanged(true);
     }
 
     // 인벤토리 초기화
@@ -279,6 +387,11 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
 {
+    if (!CanPlayerAct())
+    {
+        return;
+    }
+
     const FVector2D MovementInput = Value.Get<FVector2D>();
     const FRotator ControlRotation(0.f, GetControlRotation().Yaw, 0.f);
 
@@ -299,6 +412,11 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
+    if (!CanPlayerAct())
+    {
+        return;
+    }
+
     APDPlayerController* PC = Cast<APDPlayerController>(GetController());
 
     // PauseMenu가 열려 있으면 입력 무시
@@ -312,6 +430,11 @@ void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 {
+    if (!CanPlayerAct())
+    {
+        return;
+    }
+
     APDPlayerController* PC = Cast<APDPlayerController>(GetController());
 
     // Pause Menu가 열려 있으면 입력 무시
@@ -325,6 +448,11 @@ void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 
 void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 {
+    if (!CanPlayerAct())
+    {
+        return;
+    }
+
     APDPlayerController* PC = Cast<APDPlayerController>(GetController());
 
     // Pause Menu가 열려 있으면 입력 무시
@@ -338,6 +466,11 @@ void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 
 void APDPlayerCharacter::StartJump(const FInputActionValue& Value)
 {
+    if (!CanPlayerAct())
+    {
+        return;
+    }
+
     Jump();
 }
 
@@ -348,6 +481,11 @@ void APDPlayerCharacter::StopJump(const FInputActionValue& Value)
 
 void APDPlayerCharacter::StartSprint(const FInputActionValue& Value)
 {
+    if (!CanPlayerAct())
+    {
+        return;
+    }
+
     if (UCharacterMovementComponent* Movement = GetCharacterMovement())
     {
         Movement->MaxWalkSpeed = SprintSpeed;
@@ -376,7 +514,7 @@ void APDPlayerCharacter::Server_Attack_Implementation()
 
     APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
 
-    if (!PDPlayerState)
+    if (!PDPlayerState || PDPlayerState->IsDead())
     {
         return;
     }
@@ -440,6 +578,13 @@ void APDPlayerCharacter::Server_Attack_Implementation()
 
 void APDPlayerCharacter::Server_SetSprinting_Implementation(bool bIsSprinting)
 {
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!HasAuthority() || !PS || PS->IsDead())
+    {
+        return;
+    }
+
     if (UCharacterMovementComponent* Movement = GetCharacterMovement())
     {
         Movement->MaxWalkSpeed = bIsSprinting ? SprintSpeed : NormalSpeed;
@@ -448,6 +593,13 @@ void APDPlayerCharacter::Server_SetSprinting_Implementation(bool bIsSprinting)
 
 void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
 {
+    APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!HasAuthority() || !PDPlayerState || PDPlayerState->IsDead())
+    {
+        return;
+    }
+
     if (!WeaponComponent)
     {
         return;

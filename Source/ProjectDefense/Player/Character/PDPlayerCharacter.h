@@ -21,7 +21,14 @@ class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
 public:
 	APDPlayerCharacter();
 
+	virtual void BeginPlay() override;
+
+	virtual void OnRep_PlayerState() override;
+
 	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	UFUNCTION(BlueprintPure, Category = "Player|State")
+	bool CanPlayerAct() const;
 
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayHitReact();
@@ -31,6 +38,9 @@ public:
 
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlaySecondaryFireMontage();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayDeathMontage(int32 MontageIndex);
 
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
 
@@ -69,6 +79,9 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
 	void HandleEquipSecondaryNotify();
 
+	UFUNCTION()
+	void OnPlayerDeathStateChanged(bool bIsDead);
+
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> EquipSecondaryMontage;
@@ -81,6 +94,9 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> SecondaryHitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TArray<TObjectPtr<UAnimMontage>> DeathMontages;
 
 protected:
 	// 1인칭 카메라
