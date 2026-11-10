@@ -23,6 +23,9 @@ public:
 
 	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
+	UFUNCTION(NetMulticast, Unreliable)
+	void Multicast_PlayHitReact();
+
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlayEquipSecondaryMontage();
 
@@ -72,6 +75,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> SecondaryFireMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> PrimaryHitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> SecondaryHitReactMontage;
 
 protected:
 	// 1인칭 카메라

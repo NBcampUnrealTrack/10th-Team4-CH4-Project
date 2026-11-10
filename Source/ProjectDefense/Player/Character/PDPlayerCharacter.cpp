@@ -70,7 +70,43 @@ float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
     const float CurrentHealth = PS->GetCurrentHealth();
     PS->SetCurrentHealth(CurrentHealth - ActualDamage);
 
+    Multicast_PlayHitReact();
+
     return ActualDamage;
+}
+
+void APDPlayerCharacter::Multicast_PlayHitReact_Implementation()
+{
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS)
+    {
+        return;
+    }
+
+    UAnimMontage* SelectedMontage = nullptr;
+
+    switch (PS->GetEquippedWeaponSlot())
+    {
+    case EWeaponSlot::Primary:
+        SelectedMontage = PrimaryHitReactMontage;
+        break;
+
+    case EWeaponSlot::Secondary:
+        SelectedMontage = SecondaryHitReactMontage;
+        break;
+
+    default:
+        return;
+    }
+
+    if (SelectedMontage)
+    {
+        if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+        {
+            AnimInstance->Montage_Play(SelectedMontage);
+        }
+    }
 }
 
 void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
