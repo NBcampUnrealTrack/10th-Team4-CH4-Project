@@ -36,6 +36,8 @@ APDMonsterCharacter::APDMonsterCharacter()
 
 	DropMinCoin = 10;
 	DropMaxCoin = 100;
+	
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }
 
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
