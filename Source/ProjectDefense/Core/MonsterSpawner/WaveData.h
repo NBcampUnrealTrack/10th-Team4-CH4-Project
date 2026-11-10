@@ -12,9 +12,9 @@ struct FMonsterSpawnData
 {
 	GENERATED_BODY()
 
-	// 어떤 TriggerBox에서 생성할지
+	// 어떤 TriggerBox 중에서 생성할지
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FName SpawnAreaName;
+	TArray<FName> SpawnAreaNames;
 
 	// 무작위로 생성할 몬스터들 목록
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
