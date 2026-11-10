@@ -46,7 +46,7 @@ APDPlayerCharacter::APDPlayerCharacter()
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
 }
 
-void APDPlayerCharacter::PlayEquipSecondaryMontage()
+void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
 {
     if (!EquipSecondaryMontage || !GetMesh())
     {
@@ -61,11 +61,6 @@ void APDPlayerCharacter::PlayEquipSecondaryMontage()
     }
 
     AnimInstance->Montage_Play(EquipSecondaryMontage);
-}
-
-void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
-{
-    PlayEquipSecondaryMontage();
 }
 
 void APDPlayerCharacter::HandleEquipSecondaryNotify()
@@ -146,6 +141,24 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             ETriggerEvent::Triggered,
             this,
             &APDPlayerCharacter::Look
+        );
+    }
+
+    // 점프 입력 바인딩
+    if (JumpAction)
+    {
+        EnhancedInputComponent->BindAction(
+            JumpAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::StartJump
+        );
+
+        EnhancedInputComponent->BindAction(
+            JumpAction,
+            ETriggerEvent::Completed,
+            this,
+            &APDPlayerCharacter::StopJump
         );
     }
 
@@ -248,6 +261,16 @@ void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
     }
 
     Server_EquipWeapon(EWeaponSlot::Secondary);
+}
+
+void APDPlayerCharacter::StartJump(const FInputActionValue& Value)
+{
+    Jump();
+}
+
+void APDPlayerCharacter::StopJump(const FInputActionValue& Value)
+{
+    StopJumping();
 }
 
 void APDPlayerCharacter::Server_Attack_Implementation()

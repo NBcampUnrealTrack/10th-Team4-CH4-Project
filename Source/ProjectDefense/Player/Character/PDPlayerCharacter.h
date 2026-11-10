@@ -21,14 +21,8 @@ class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
 public:
 	APDPlayerCharacter();
 
-	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
-	void PlayEquipSecondaryMontage();
-
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlayEquipSecondaryMontage();
-
-	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
-	void HandleEquipSecondaryNotify();
 
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlaySecondaryFireMontage();
@@ -50,11 +44,18 @@ protected:
 
 	void EquipSecondary(const FInputActionValue& Value);
 
+	void StartJump(const FInputActionValue& Value);
+
+	void StopJump(const FInputActionValue& Value);
+
 	UFUNCTION(Server, Reliable)
 	void Server_Attack();
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
+	void HandleEquipSecondaryNotify();
 
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
@@ -79,6 +80,10 @@ protected:
 	// 마우스 XY축 시점 이동
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> LookAction;
+
+	// 점프
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> JumpAction;
 
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
