@@ -46,6 +46,56 @@ APDPlayerCharacter::APDPlayerCharacter()
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
 }
 
+void APDPlayerCharacter::PlayEquipSecondaryMontage()
+{
+    if (!EquipSecondaryMontage || !GetMesh())
+    {
+        return;
+    }
+
+    UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+
+    if (!AnimInstance)
+    {
+        return;
+    }
+
+    AnimInstance->Montage_Play(EquipSecondaryMontage);
+}
+
+void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
+{
+    PlayEquipSecondaryMontage();
+}
+
+void APDPlayerCharacter::HandleEquipSecondaryNotify()
+{
+    // 서버에서만 작동
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return;
+    }
+
+    WeaponComponent->EquipWeapon(EWeaponSlot::Secondary);
+}
+
+void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
+{
+    if (!SecondaryFireMontage || !GetMesh())
+    {
+        return;
+    }
+
+    UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+
+    if (!AnimInstance)
+    {
+        return;
+    }
+
+    AnimInstance->Montage_Play(SecondaryFireMontage);
+}
+
 void APDPlayerCharacter::PossessedBy(AController* NewController)
 {
     Super::PossessedBy(NewController);
@@ -208,6 +258,22 @@ void APDPlayerCharacter::Server_Attack_Implementation()
         return;
     }
 
+    APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!PDPlayerState)
+    {
+        return;
+    }
+
+    if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
+    {
+        // 추후 구현
+    }
+    else if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Secondary)
+    {
+        Multicast_PlaySecondaryFireMontage();
+    }
+
     // Line Trace 설정
     FVector Start = FPCamera->GetComponentLocation();
     FRotator AimRotation = GetBaseAimRotation();
@@ -263,5 +329,14 @@ void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
         return;
     }
 
-    WeaponComponent->EquipWeapon(Slot);
+    if (Slot == EWeaponSlot::Primary)
+    {
+        WeaponComponent->EquipWeapon(Slot);
+    }
+    // 보조무기 장착
+    else if (Slot == EWeaponSlot::Secondary)
+    {
+        Multicast_PlayEquipSecondaryMontage();
+        return;
+    }
 }

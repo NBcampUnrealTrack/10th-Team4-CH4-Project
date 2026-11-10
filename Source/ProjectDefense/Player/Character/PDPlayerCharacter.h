@@ -11,6 +11,7 @@ class UCameraComponent;
 class USkeletalMeshComponent;
 class UInputAction;
 class UPDWeaponComponent;
+class UAnimMontage;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
@@ -19,6 +20,18 @@ class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
 
 public:
 	APDPlayerCharacter();
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
+	void PlayEquipSecondaryMontage();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayEquipSecondaryMontage();
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
+	void HandleEquipSecondaryNotify();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlaySecondaryFireMontage();
 
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
 
@@ -42,6 +55,13 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
+
+public:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> EquipSecondaryMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> SecondaryFireMontage;
 
 protected:
 	// 1인칭 카메라
