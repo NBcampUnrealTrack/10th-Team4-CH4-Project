@@ -167,32 +167,9 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 
 void UPDGameInstance::LeaveGame()
 {
-	if (bLeaving)
+	if (!MainMenuLevelName.IsNone())
 	{
-		return;
-	}
-
-	if (MainMenuLevelName.IsNone())
-	{
-		return;
-	}
-
-	bLeaving = true;
-
-	// 관리 중인 세션이 없으면 바로 메뉴로 이동
-	if (!Sessions.IsValid() || Sessions->GetNamedSession(NAME_GameSession) == nullptr)
-	{
-		ReturnToMainMenu();
-		return;
-	}
-
-	// 세션 정리 요청
-	const bool bRequestStarted = Sessions->DestroySession(NAME_GameSession, FOnDestroySessionCompleteDelegate::CreateUObject(this, &UPDGameInstance::OnDestroySessionComplete));
-
-	// 요청 실패
-	if (!bRequestStarted)
-	{
-		bLeaving = false;
+		StartSessionCleanup(true);
 	}
 }
 
@@ -223,6 +200,12 @@ const FText& UPDGameInstance::GetConnectionError() const
 void UPDGameInstance::ClearConnectionError()
 {
 	ConnectionError = FText::GetEmpty();
+}
+
+void UPDGameInstance::CleanupSession()
+{
+	bCleanup = false;
+	StartSessionCleanup(false);
 }
 
 bool UPDGameInstance::CanStartSessionOperation() const
@@ -455,15 +438,28 @@ void UPDGameInstance::OnDestroySessionComplete(FName SessionName, bool bWasSucce
 		return;
 	}
 
+	const bool bOpenMenu = bCleanup;
+
+	SessionSearch.Reset();
+	PendingInviteCode.Empty();
+	JoiningPlayerNum = 0;
+	bSearching = false;
+	bJoining = false;
+	bLeaving = false;
+	bCleanup = false;
+
 	// 실패 결과를 받았고 실제 세션도 남아 있으면 재시도 가능하게 변경
 	if (!bWasSuccessful && Sessions.IsValid() && Sessions->GetNamedSession(NAME_GameSession) != nullptr)
 	{
-		bLeaving = false;
+		ShowConnectionFailure(FText::FromString(TEXT("이전 Steam 세션을 정리하지 못했습니다.")));
 
 		return;
 	}
 
-	ReturnToMainMenu();
+	if (bOpenMenu)
+	{
+		ReturnToMainMenu();
+	}
 }
 
 void UPDGameInstance::ReturnToMainMenu()
@@ -493,4 +489,31 @@ void UPDGameInstance::ShowConnectionFailure(const FText& Message)
 
 	// 실패했으므로 닫기 버튼 표시
 	OnConnectionMessageChanged.Broadcast(ConnectionError, true);
+}
+
+void UPDGameInstance::StartSessionCleanup(bool bAfterCleanup)
+{
+	if (bLeaving)
+	{
+		return;
+	}
+
+	bLeaving = true;
+	bCleanup = bAfterCleanup;
+
+	// 관리 중인 세션이 없으면 바로 메뉴로 이동
+	if (!Sessions.IsValid() || Sessions->GetNamedSession(NAME_GameSession) == nullptr)
+	{
+		OnDestroySessionComplete(NAME_GameSession, true);
+		return;
+	}
+
+	// 세션 정리 요청
+	const bool bRequestStarted = Sessions->DestroySession(NAME_GameSession, FOnDestroySessionCompleteDelegate::CreateUObject(this, &UPDGameInstance::OnDestroySessionComplete));
+
+	// 요청 실패
+	if (!bRequestStarted && bLeaving)
+	{
+		OnDestroySessionComplete(NAME_GameSession, false);
+	}
 }

@@ -3,6 +3,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Kismet/GameplayStatics.h"
+#include "Core/GameInstance/PDGameInstance.h"
 
 void APDMenuPlayerController::BeginPlay()
 {
@@ -26,4 +27,9 @@ void APDMenuPlayerController::BeginPlay()
 	SetInputMode(Mode);
 
 	bShowMouseCursor = true;
+
+	if (UPDGameInstance* GI = Cast<UPDGameInstance>(GetGameInstance()))
+	{
+		GI->CleanupSession();
+	}
 }

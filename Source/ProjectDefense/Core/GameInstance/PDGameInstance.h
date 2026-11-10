@@ -42,6 +42,9 @@ public:
 	// 연결 실패 사유 텍스트 초기화
 	void ClearConnectionError();
 
+	// 메인 메뉴로 돌아왔을 때 기존 세션 정보 삭제
+	void CleanupSession();
+
 private:
 	// 방을 생성 & 검색 중이지도 않고 방에 들어가 있지도 않으면 true, 아니면 false
 	bool CanStartSessionOperation() const;
@@ -81,6 +84,9 @@ private:
 	// UI에 닫기 버튼을 포함한 실패 창을 띄우라고 broadcast
 	void ShowConnectionFailure(const FText& Message);
 
+	// 세션 정보 삭제
+	void StartSessionCleanup(bool bAfterCleanup);
+
 public:
 	FOnConnectionMessageChanged OnConnectionMessageChanged;
 
@@ -114,6 +120,7 @@ private:
 	bool bSearching = false;
 	bool bJoining = false;
 	bool bLeaving = false;
+	bool bCleanup = false;
 
 	// Join할 때 로컬 플레이어 번호를 넘기기 위해 백업
 	int32 JoiningPlayerNum = 0;
