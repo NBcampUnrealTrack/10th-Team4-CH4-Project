@@ -191,6 +191,7 @@ void APDPlayerCharacter::Multicast_PlayDeathMontage_Implementation(int32 Montage
 
     if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
     {
+        AnimInstance->StopAllMontages(0.1f);
         AnimInstance->Montage_Play(SelectedMontage);
     }
 }
