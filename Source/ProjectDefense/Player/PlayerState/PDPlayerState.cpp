@@ -150,6 +150,15 @@ void APDPlayerState::OnRep_PlayerName()
 	OnPlayerNameChanged.Broadcast();
 }
 
+TArray<FName> APDPlayerState::GetOwnedWeaponIds() const
+{
+	if (!IsValid(InventoryComponent)) {
+		return TArray<FName>();
+	}
+
+	return InventoryComponent->GetOwnedWeaponIds();
+}
+
 void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
 {
 	if (!HasAuthority())
@@ -173,6 +182,8 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 
 	PrimaryWeapon = NewWeaponType;
 	PrimaryWeaponId = NewWeaponId;
+
+	OnWeaponChanged.Broadcast();
 }
 
 void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)
