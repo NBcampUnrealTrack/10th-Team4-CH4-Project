@@ -48,8 +48,15 @@ protected:
 
 	void StopJump(const FInputActionValue& Value);
 
+	void StartSprint(const FInputActionValue& Value);
+
+	void StopSprint(const FInputActionValue& Value);
+
 	UFUNCTION(Server, Reliable)
 	void Server_Attack();
+
+	UFUNCTION(Server, Reliable)
+	void Server_SetSprinting(bool bIsSprinting);
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
@@ -85,6 +92,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> JumpAction;
 
+	// 달리기
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> SprintAction;
+
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> AttackAction;
@@ -100,4 +111,10 @@ protected:
 	// 무기 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
 	TObjectPtr<UPDWeaponComponent> WeaponComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
+	float NormalSpeed = 600.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
+	float SprintSpeed = 800.0f;
 };

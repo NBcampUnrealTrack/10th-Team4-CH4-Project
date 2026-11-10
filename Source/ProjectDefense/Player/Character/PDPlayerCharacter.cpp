@@ -162,6 +162,24 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
         );
     }
 
+    // 달리기 입력 바인딩
+    if (SprintAction)
+    {
+        EnhancedInputComponent->BindAction(
+            SprintAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::StartSprint
+        );
+
+        EnhancedInputComponent->BindAction(
+            SprintAction,
+            ETriggerEvent::Completed,
+            this,
+            &APDPlayerCharacter::StopSprint
+        );
+    }
+
     // 공격 입력 바인딩
     if (AttackAction)
     {
@@ -199,18 +217,10 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
 {
     const FVector2D MovementInput = Value.Get<FVector2D>();
-
     const FRotator ControlRotation(0.f, GetControlRotation().Yaw, 0.f);
 
-    const FVector ForwardDirection =
-        FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X);
-
-    const FVector RightDirection =
-        FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y);
-
-    const FVector MoveDirection =
-        (ForwardDirection * MovementInput.Y +
-            RightDirection * MovementInput.X).GetSafeNormal();
+    const FVector ForwardDirection = FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X);
+    const FVector RightDirection = FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y);
 
     AddMovementInput(ForwardDirection, MovementInput.Y);
     AddMovementInput(RightDirection, MovementInput.X);
@@ -271,6 +281,26 @@ void APDPlayerCharacter::StartJump(const FInputActionValue& Value)
 void APDPlayerCharacter::StopJump(const FInputActionValue& Value)
 {
     StopJumping();
+}
+
+void APDPlayerCharacter::StartSprint(const FInputActionValue& Value)
+{
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        Movement->MaxWalkSpeed = SprintSpeed;
+    }
+
+    Server_SetSprinting(true);
+}
+
+void APDPlayerCharacter::StopSprint(const FInputActionValue& Value)
+{
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        Movement->MaxWalkSpeed = NormalSpeed;
+    }
+
+    Server_SetSprinting(false);
 }
 
 void APDPlayerCharacter::Server_Attack_Implementation()
@@ -343,6 +373,14 @@ void APDPlayerCharacter::Server_Attack_Implementation()
         this,
         nullptr
     );
+}
+
+void APDPlayerCharacter::Server_SetSprinting_Implementation(bool bIsSprinting)
+{
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        Movement->MaxWalkSpeed = bIsSprinting ? SprintSpeed : NormalSpeed;
+    }
 }
 
 void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
