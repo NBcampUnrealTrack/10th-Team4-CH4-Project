@@ -46,6 +46,33 @@ APDPlayerCharacter::APDPlayerCharacter()
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
 }
 
+float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+    if (!HasAuthority() || DamageAmount <= 0.f)
+    {
+        return 0.f;
+    }
+
+    const float ActualDamage = Super::TakeDamage(
+        DamageAmount,
+        DamageEvent,
+        EventInstigator,
+        DamageCauser
+    );
+
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS)
+    {
+        return 0.f;
+    }
+
+    const float CurrentHealth = PS->GetCurrentHealth();
+    PS->SetCurrentHealth(CurrentHealth - ActualDamage);
+
+    return ActualDamage;
+}
+
 void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
 {
     if (!EquipSecondaryMontage || !GetMesh())

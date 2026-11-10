@@ -21,6 +21,8 @@ class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
 public:
 	APDPlayerCharacter();
 
+	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlayEquipSecondaryMontage();
 
