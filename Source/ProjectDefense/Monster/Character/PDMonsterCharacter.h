@@ -47,9 +47,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
 	float DestroyDelay;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|Attacks")
-	float AttackSphereRadius;
-	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
 	int DropMinCoin;
 	

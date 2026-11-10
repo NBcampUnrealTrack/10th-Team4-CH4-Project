@@ -6,12 +6,37 @@
 #include "JUtility.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Engine/OverlapResult.h"
+#include "Kismet/GameplayStatics.h"
 #include "Monster/AttackCollision.h"
+
+UOnAttackNotify::UOnAttackNotify()
+{
+	bShouldDrawDebugSphere = true;
+}
 
 void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
                              const FAnimNotifyEventReference& EventReference)
 {
 	Super::Notify(MeshComp, Animation, EventReference);
+	
+	FTransform SocketTransform 
+		= MeshComp->GetSocketTransform(CollisionSpawningSocketName
+			, ERelativeTransformSpace::RTS_World);
+	
+	if (bShouldDrawDebugSphere)
+	{
+		DrawDebugSphere(
+			MeshComp->GetWorld()
+			, SocketTransform.GetLocation()
+			, Radius
+			, 12
+			, FColor::Red
+		, false
+		, 1.0f
+		, 0
+		, 1.0f);
+	}
 	
 	if (!MeshComp->GetOwner()->HasAuthority())
 	{
@@ -28,12 +53,6 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 		return;
 	}
 	
-	JASSERT(IsValid(AttackCollisionClass), "MeshComp should not be null");
-	
-	FTransform SocketTransform 
-		= MeshComp->GetSocketTransform(CollisionSpawningSocketName
-			, ERelativeTransformSpace::RTS_World);
-	
 	APawn* Owner = Cast<APawn>(MeshComp->GetOwner());
 	UStatComponent* StatComponent = Owner->FindComponentByClass<UStatComponent>();
 	
@@ -41,19 +60,49 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 	{
 		JError("Owner's controller is not valid, something was wrong");
 		return;
+	}	
+	
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(Owner->GetController());
+	TArray<FOverlapResult> OverlapResults;
+	
+	if (MeshComp->GetWorld()->OverlapMultiByObjectType(
+		OverlapResults
+		, SocketTransform.GetLocation()
+		, FQuat::Identity
+		, FCollisionObjectQueryParams(ECC_Pawn)
+		, FCollisionShape::MakeSphere(Radius)))
+	{
+		TSet<AActor*> UniqueActors;
+		UniqueActors.Reserve(OverlapResults.Num());
+		
+		for (const FOverlapResult& Result : OverlapResults)
+		{
+			if (!IsValid(Result.GetActor()))
+			{
+				continue;
+			}
+			
+			UniqueActors.Add(Result.GetActor());
+		}
+		
+		for (AActor* Actor : UniqueActors)
+		{
+			if (!Actor->ActorHasTag(OverlappedTagName))
+			{
+				continue;
+			}
+			
+			float Damage = StatComponent->GetFloatStatValue(EStatKey::Attack);
+			
+			UGameplayStatics::ApplyDamage(
+				Actor
+				, Damage
+				, Owner->GetController()
+				, Owner
+				, UDamageType::StaticClass());
+			
+			break;
+		}
 	}
-	
-	AAttackCollision* AttackCollision
-		= MeshComp->GetWorld()->SpawnActorDeferred<AAttackCollision>(
-			AttackCollisionClass
-			, SocketTransform
-			, Owner->Controller
-			, Owner);	
-	
-	JASSERT(IsValid(AttackCollision), "AttackCollision should not be null, something was wrong");
-	
-	float Damage = StatComponent->GetFloatStatValue(EStatKey::Attack);
-	AttackCollision->SetDamage(Damage);
-	
-	AttackCollision->FinishSpawning(SocketTransform);
 }

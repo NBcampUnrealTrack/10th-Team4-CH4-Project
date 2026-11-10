@@ -108,6 +108,7 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
+	//TODO: 아래의 부분은 특수한 객체들만 사용하기에 다른 자식클래스를 만들어야 한다.
 	float Defense = StatComponent->GetFloatStatValue(EStatKey::Defense);
 	float RealDamage = FIngameUtility::CalculateCommonRealDamage(DamageAmount, Defense);
 	if (RealDamage > 0)
