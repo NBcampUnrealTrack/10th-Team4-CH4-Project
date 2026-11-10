@@ -5,6 +5,7 @@
 
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
+#include "Net/UnrealNetwork.h"
 
 #include "Core/GameModeBase/PDGameModeBase.h"
 
@@ -12,11 +13,49 @@ ABunker::ABunker()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
+	bReplicates = true;
+
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
 	SetRootComponent(Scene);
 
 	Box = CreateDefaultSubobject<UBoxComponent>(TEXT("Box"));
 	Box->SetupAttachment(Scene);
+
+	SetNetUpdateFrequency(10);
+}
+
+float ABunker::GetBunkerHealth() const
+{
+
+	return BunkerHp;
+}
+
+float ABunker::GetBunkerMaxHealth() const
+{
+	return BunkerMaxHp;
+}
+
+float ABunker::GetBunkerDefense() const
+{
+	return BunkerDefense;
+}
+
+void ABunker::SetBunkerMaxHealth(float InBunkerMaxHealth)
+{
+	if (InBunkerMaxHealth < 0) return;
+
+	BunkerMaxHp = InBunkerMaxHealth;
+	BunkerHp = FMath::Clamp(BunkerHp, 1.f, BunkerMaxHp);
+}
+
+void ABunker::SetBunkerDefense(float InBunkerDefense)
+{
+	BunkerDefense = InBunkerDefense;
+}
+
+EBunkerState ABunker::GetBunkerState() const
+{
+	return BunkerState;
 }
 
 void ABunker::BeginPlay()
@@ -42,5 +81,42 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 	if (IsValid(PDGMB) == false) return;
 
 	PDGMB->NotifyBunkerReached();
+}
+
+void ABunker::GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ABunker, BunkerHp);
+	DOREPLIFETIME(ABunker, BunkerMaxHp);
+	DOREPLIFETIME(ABunker, BunkerDefense);
+}
+
+float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	if (!HasAuthority())
+	{
+		return 0.f;
+	}
+
+	if (FMath::IsNearlyZero(DamageAmount) || DamageAmount < 0) {
+		return 0.f;
+	}
+
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	float CalculatedDamage = DamageAmount;
+
+	if (DamageAmount > 0) {
+		CalculatedDamage = FMath::Max(1.f, CalculatedDamage - BunkerDefense);
+	}
+
+	BunkerHp = FMath::Clamp((BunkerHp - CalculatedDamage), 0, BunkerMaxHp);
+
+	if (FMath::IsNearlyZero(BunkerHp)) {
+		BunkerState = EBunkerState::Destroyed;
+	}
+
+	return DamageAmount;
 }
 

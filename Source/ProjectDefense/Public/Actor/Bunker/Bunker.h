@@ -12,6 +12,13 @@ DECLARE_MULTICAST_DELEGATE(FOnFixed)
 class USceneComponent;
 class UBoxComponent;
 
+UENUM()
+enum class EBunkerState : uint8
+{
+	Preserved,
+	Destroyed
+};
+
 UCLASS()
 class PROJECTDEFENSE_API ABunker : public AActor
 {
@@ -21,12 +28,28 @@ public:
 	ABunker();
 
 public:
+	float GetBunkerHealth() const;
+
+	float GetBunkerMaxHealth() const;
+
+	float GetBunkerDefense() const;
+
+	void SetBunkerMaxHealth(float InBunkerMaxHealth);
+
+	void SetBunkerDefense(float InBunkerDefense);
+
+	EBunkerState GetBunkerState() const;
+
+public:
 	FOnDamaged OnDamaged;
 	FOnFixed OnFixed;
 
 protected:
 	virtual void BeginPlay() override;
 
+	virtual void GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const;
+
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 protected:
 
 	UPROPERTY(EditAnywhere)
@@ -34,6 +57,17 @@ protected:
 
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<UBoxComponent> Box;
+
+	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	float BunkerMaxHp = 100.f;
+
+	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	float BunkerHp = 100.f;
+
+	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	float BunkerDefense = 0.f;
+
+	EBunkerState BunkerState = EBunkerState::Preserved;
 
 protected:
 
