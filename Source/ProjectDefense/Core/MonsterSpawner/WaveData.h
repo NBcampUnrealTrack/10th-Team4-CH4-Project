@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/DataTable.h"
 #include "WaveData.generated.h"
 
 class APDMonsterCharacter;
