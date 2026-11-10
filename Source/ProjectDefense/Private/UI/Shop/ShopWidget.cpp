@@ -7,8 +7,8 @@
 #include "Components/UniformGridSlot.h"
 #include "Components/SizeBox.h"
 
-#include "Context/ItemContext.h"
 #include "UI/Shop/ItemWidget.h"
+#include "Player/PlayerState/PDPlayerState.h"
 
 void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 {
@@ -27,9 +27,50 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 		return;
 	}
 
-	TArray<FShopItemData*> AllShopItemData;
 	InItemShopTable->GetAllRows<FShopItemData>(TEXT("UShopWidget::DrawItemShopGrid // Table Search"), AllShopItemData);
+	RefreshShopItemList();
+}
 
+void UShopWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
+	if (!IsValid(PDPS)) {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // APDPlayerState is Null"));
+		return;
+	}
+
+	PDPS->OnWeaponChanged.AddDynamic(this, &UShopWidget::RefreshShopItemList);
+}
+
+void UShopWidget::NativeDestruct()
+{
+	Super::NativeDestruct();
+
+	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
+	if (!IsValid(PDPS)) {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // APDPlayerState is Null"));
+		return;
+	}
+
+	PDPS->OnWeaponChanged.RemoveDynamic(this, &UShopWidget::RefreshShopItemList);
+}
+
+void UShopWidget::Rep_OnItemWidgetClicked(FName ItemId)
+{
+	OnItemWidgetClicked.Broadcast(ItemId);
+}
+
+void UShopWidget::RefreshShopItemList()
+{
+	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
+	if (!IsValid(PDPS)) {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // APDPlayerState is Null"));
+		return;
+	}
+
+	FName OnHandWeaponIds = PDPS->GetPrimaryWeaponId();
 	WeaponGridBox->ClearChildren();
 	ConsumeGridBox->ClearChildren();
 
@@ -41,6 +82,10 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 		NewItemWidget->OnItemClicked.AddUObject(this, &UShopWidget::Rep_OnItemWidgetClicked);
 
 		if (ShopItemData->ItemType == EShopItemType::Weapon) {
+			if (ShopItemData->ItemId.IsEqual(OnHandWeaponIds)) {
+				continue;
+			}
+
 			int32 Index = WeaponGridBox->GetChildrenCount();
 			int32 Row = Index / 3;
 			int32 Col = Index % 3;
@@ -97,9 +142,4 @@ void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 			);
 		}
 	}
-}
-
-void UShopWidget::Rep_OnItemWidgetClicked(FName ItemId)
-{
-	OnItemWidgetClicked.Broadcast(ItemId);
 }

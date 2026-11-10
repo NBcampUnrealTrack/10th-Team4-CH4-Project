@@ -21,19 +21,19 @@ APDMonsterCharacter::APDMonsterCharacter()
 {
 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
-	
+
 	DestroyDelay = 5.0f;
-	
+
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
 	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.0f, 0.0f, 100.0f);
 	StatComponent->CreateNewFloatStat(EStatKey::Defense, 0.0f, 0.0f, 100.0f);
 	StatComponent->CreateNewFloatStat(EStatKey::Attack, 10.0f, 0.0f, 100.0f);
-	
+
 	StatComponent->SetIsReplicated(true);
-	
+
 	//TODO: 공톹 부분이니 Const Header같은거 만들어서 거기에 넣는다.
 	Tags.Add("Monster");
-	
+
 	DropMinCoin = 10;
 	DropMaxCoin = 100;
 }
@@ -41,7 +41,7 @@ APDMonsterCharacter::APDMonsterCharacter()
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
+
 	DOREPLIFETIME(APDMonsterCharacter, MonsterState);
 	DOREPLIFETIME(APDMonsterCharacter, StatComponent);
 }
@@ -79,48 +79,48 @@ void APDMonsterCharacter::TryToDestroy()
 	{
 		return;
 	}
-	
+
 	if (IsPendingDestroy)
 	{
 		return;
 	}
-	
+
 	if (!Destroy())
 	{
 		JError("Failed to destroy monster character: %s", *GetName());
 		return;
 	}
-	
+
 	IsPendingDestroy = true;
 }
 
 
 float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
-                                      class AController* EventInstigator, AActor* DamageCauser)
+	class AController* EventInstigator, AActor* DamageCauser)
 {
 	if (!HasAuthority())
 	{
 		JLog("TakeDamage called on non-authority actor: %s", *GetName());
 		return -1.0f;
 	}
-	
+
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
-	
+
 	float Defense = StatComponent->GetFloatStatValue(EStatKey::Defense);
 	float RealDamage = FIngameUtility::CalculateCommonRealDamage(DamageAmount, Defense);
 	if (RealDamage > 0)
 	{
 		float NewHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -RealDamage);
-		
+
 		APDAiController* AIController = GetController<APDAiController>();
-		
+
 		UAIPerceptionComponent* PerceptionComponent = AIController->GetAIPerceptionComponent();
-		
+
 		UAISenseConfig* Config = PerceptionComponent->GetSenseConfig(
-			 UAISense::GetSenseID<UAISense_Damage>());
-		
+			UAISense::GetSenseID<UAISense_Damage>());
+
 		UAISenseConfig_Damage* DamageConfig = Cast<UAISenseConfig_Damage>(Config);
-		
+
 		UAISense_Damage::ReportDamageEvent(
 			GetWorld()
 			, this
@@ -129,18 +129,15 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 			, EventInstigator->GetPawn()->GetActorLocation()
 			, GetActorLocation()
 			, TEXT("ATTACK"));
-		
+
 		APDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<APDGameModeBase>();
 		JASSERT_RETURN(IsValid(GameMode), -1.0f
 			, "GameMode should not be null");
-		
-		GameMode->NotifyMonsterDied(this);
-		
-		
-		if ( NewHp <= 0.0f)
+
+		if (NewHp <= 0.0f)
 		{
 			MonsterState = EMonsterState::Death;
-		
+
 			GetWorld()->GetTimerManager().SetTimer(
 				DestroyTimerHandle
 				, this
@@ -148,8 +145,14 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 				, DestroyDelay
 				, false
 			);
+
+			APlayerController* PC = Cast<APlayerController>(EventInstigator);
+			if (IsValid(PC))
+			{
+				GameMode->NotifyMonsterDied(this, PC);
+			}
 		}
 	}
-	
+
 	return RealDamage;
 }

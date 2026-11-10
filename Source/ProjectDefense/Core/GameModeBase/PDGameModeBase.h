@@ -6,6 +6,7 @@
 #include "PDGameModeBase.generated.h"
 
 class APDGameStateBase;
+class AMonsterSpawner;
 
 UCLASS()
 class PROJECTDEFENSE_API APDGameModeBase : public AGameModeBase
@@ -28,8 +29,11 @@ public:
 	// 서버 스포너가 호출: 몬스터 스폰 시
 	void RegisterMonster(AActor* Monster);
 
+	// 서버 스포너가 호출: 이번 웨이브의 모든 생성 작업을 끝냈을 때
+	void NotifyWaveSpawningFinished();
+
 	// 서버 몬스터가 호출: 몬스터 사망 시
-	void NotifyMonsterDied(AActor* Monster);
+	void NotifyMonsterDied(AActor* Monster, APlayerController* Killer = nullptr);
 
 	// 서버 벙커가 호출: 벙커에 몬스터 도달 시
 	void NotifyBunkerReached();
@@ -42,10 +46,6 @@ protected:
 	// 최대 인원
 	UPROPERTY(EditDefaultsOnly)
 	int32 MaximumPlayerCount = 4;
-
-	// 최대 웨이브 수
-	UPROPERTY(EditDefaultsOnly)
-	int32 MaxWaveCount = 1;
 
 	// 대기 시간
 	UPROPERTY(EditDefaultsOnly)
@@ -73,15 +73,23 @@ private:
 	void FinishGame(bool bVictory);
 
 private:
+	// 생성 완료 + 생존 몬스터 0인지 확인
+	void TryCompleteWave();
+
+private:
 	UPROPERTY()
 	TSet<TWeakObjectPtr<APlayerController>> ConnectedPlayers;
 
 	UPROPERTY()
 	TSet<TWeakObjectPtr<AActor>> LivingMonsters;
 
+	UPROPERTY(Transient)
+	TObjectPtr<AMonsterSpawner> MonsterSpawner;
+
 	FTimerHandle GameTimerHandle;
 
 	bool bWaitingCountdownStarted = false;
+	bool bAllMonstersSpawned = false;
 
 	int32 NextPlayerNumber = 1;
 };
