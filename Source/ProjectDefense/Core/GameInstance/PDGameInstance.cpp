@@ -101,6 +101,7 @@ void UPDGameInstance::HostGame()
 	// 12 자리 초대 코드 생성
 	const FString InviteCode = FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12).ToUpper();
 
+	// 코드키를 설정 값으로 추가
 	FSessionPropertyKeyPair CodeSetting;
 	CodeSetting.Key = InviteCodeKey;
 	CodeSetting.Data.SetValue(InviteCode);
@@ -129,6 +130,7 @@ void UPDGameInstance::HostGame()
 
 void UPDGameInstance::FindGameByCode(const FString& Code)
 {
+	// 이미 방 관련 작업을 하고 있으면 return
 	if (!CanStartSessionOperation())
 	{
 		ShowConnectionFailure(FText::FromString(TEXT("온라인 기능을 사용할 수 없거나\n이미 세션 작업이 진행 중입니다.")));
@@ -137,12 +139,14 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 
 	const FString InputCode = Code.TrimStartAndEnd().ToUpper();
 
+	// 코드가 12자리가 아니라면 return
 	if (InputCode.Len() != 12)
 	{
 		ShowConnectionFailure(FText::FromString(TEXT("초대 코드는 12자리로 입력해 주세요.")));
 		return;
 	}
 
+	// 추후 검증을 위해 코드를 임시 보관
 	PendingInviteCode = InputCode;
 
 	// 검색 조건과 결과를 담는 객체
@@ -155,7 +159,7 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 
 	ShowConnectionProgress(FText::FromString(TEXT("방을 찾는 중...")));
 
-	// 실제 검색 요청
+	// 실제 검색 요청 (검색 결과가 나오면 OnFindComplete()가 실행됨)
 	const bool bRequsetStarted = Sessions->FindSessions(0, SessionSearch.ToSharedRef());
 
 	// 요청 실패
@@ -297,23 +301,27 @@ void UPDGameInstance::OnFindComplete(bool bWasSuccessful)
 	PendingInviteCode.Empty();
 	SessionSearch.Reset();
 
+	// 초대 코드와 일치하는 방이 없으면 return
 	if (MatchCount == 0)
 	{
 		ShowConnectionFailure(FText::FromString(TEXT("검색 결과에서 해당 코드의 방을 찾지 못했습니다.")));
 		return;
 	}
 
+	// 초대 코드와 일치하는 방이 여러개면 return
 	if (MatchCount > 1)
 	{
 		ShowConnectionFailure(FText::FromString(TEXT("같은 코드의 방이 여러 개여서 참가할 수 없습니다.")));
 		return;
 	}
 
+	// 초대 코드와 일치하는 방이 유일하면 Join
 	JoinGame(0, FoundSession);
 }
 
 void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchResult& Result)
 {
+	// 이미 세션 관련 작업을 진행 중이라면 return
 	if (!CanStartSessionOperation() || !Result.IsValid())
 	{
 		ShowConnectionFailure(FText::FromString(TEXT("현재 세션에 참가할 수 없거나\n방 정보가 유효하지 않습니다.")));
@@ -332,7 +340,7 @@ void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchR
 
 	ShowConnectionProgress(FText::FromString(TEXT("접속 중...")));
 
-	// 세션 참가 요청
+	// 세션 참가 요청 (결과가 나오면 OnJoinComplete()가 실행됨)
 	const bool bRequsetStarted = Sessions->JoinSession(LocalPlayerNum, NAME_GameSession, Result);
 
 	// 요청 실패
