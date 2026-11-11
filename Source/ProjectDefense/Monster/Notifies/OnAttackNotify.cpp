@@ -52,10 +52,10 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 	{
 		return;
 	}
-	
+
 	APawn* Owner = Cast<APawn>(MeshComp->GetOwner());
 	UStatComponent* StatComponent = Owner->FindComponentByClass<UStatComponent>();
-	
+
 	if (!IsValid(Owner->GetController()))
 	{
 		JError("Owner's controller is not valid, something was wrong");
