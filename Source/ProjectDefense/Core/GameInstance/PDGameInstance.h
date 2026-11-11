@@ -12,6 +12,17 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FOnConnectionMessageChanged, const FText&, 
 class UCreateSessionCallbackProxyAdvanced;
 class FOnlineSessionSearch;
 
+UENUM()
+enum class ESessionState : uint8
+{
+	None,
+	Finding,
+	JoiningSession,
+	ConnectingToServer,
+	LeavingToMenu,
+	CleaningInMenu
+};
+
 UCLASS()
 class PROJECTDEFENSE_API UPDGameInstance : public UAdvancedFriendsGameInstance
 {
@@ -44,6 +55,9 @@ public:
 
 	// 메인 메뉴로 돌아왔을 때 기존 세션 정보 삭제
 	void CleanupSession();
+
+	// 인게임 컨트롤러가 호출: 서버에 연결되었을 때
+	void NotifyServerConnected();
 
 private:
 	// 방을 생성 & 검색 중이지도 않고 방에 들어가 있지도 않으면 true, 아니면 false
@@ -85,7 +99,7 @@ private:
 	void ShowConnectionFailure(const FText& Message);
 
 	// 세션 정보 삭제
-	void StartSessionCleanup(bool bAfterCleanup);
+	void StartSessionCleanup(ESessionState CleanupState);
 
 public:
 	FOnConnectionMessageChanged OnConnectionMessageChanged;
@@ -100,6 +114,8 @@ protected:
 	FName InGameLevelName;
 
 private:
+	ESessionState SessionState = ESessionState::None;
+
 	const FName InviteCodeKey = FName(TEXT("PD_INVITE_CODE"));
 
 	// 온라인 세션 관리 기능
@@ -116,11 +132,6 @@ private:
 	FDelegateHandle FindCompleteHandle;
 	FDelegateHandle JoinCompleteHandle;
 	FDelegateHandle InviteAcceptedHandle;
-
-	bool bSearching = false;
-	bool bJoining = false;
-	bool bLeaving = false;
-	bool bCleanup = false;
 
 	// Join할 때 로컬 플레이어 번호를 넘기기 위해 백업
 	int32 JoiningPlayerNum = 0;

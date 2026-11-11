@@ -151,7 +151,7 @@ void UPDGameInstance::FindGameByCode(const FString& Code)
 	SessionSearch->bIsLanQuery = false;
 	SessionSearch->QuerySettings.Set(SEARCH_LOBBIES, true, EOnlineComparisonOp::Equals);
 
-	bSearching = true;
+	SessionState = ESessionState::Finding;
 
 	ShowConnectionProgress(FText::FromString(TEXT("방을 찾는 중...")));
 
@@ -170,7 +170,7 @@ void UPDGameInstance::LeaveGame()
 	if (!MainMenuLevelName.IsNone())
 	{
 		ClearConnectionError();
-		StartSessionCleanup(true);
+		StartSessionCleanup(ESessionState::LeavingToMenu);
 	}
 }
 
@@ -205,14 +205,27 @@ void UPDGameInstance::ClearConnectionError()
 
 void UPDGameInstance::CleanupSession()
 {
-	bCleanup = false;
-	StartSessionCleanup(false);
+	if (SessionState == ESessionState::LeavingToMenu)
+	{
+		SessionState = ESessionState::CleaningInMenu;
+		return;
+	}
+
+	StartSessionCleanup(ESessionState::CleaningInMenu);
+}
+
+void UPDGameInstance::NotifyServerConnected()
+{
+	if (SessionState == ESessionState::ConnectingToServer)
+	{
+		SessionState = ESessionState::None;
+	}
 }
 
 bool UPDGameInstance::CanStartSessionOperation() const
 {
-	// 방을 이미 생성 중이거나 탐색 중이면 flase
-	if (CreateProxy || bSearching || bJoining || bLeaving)
+	// 방을 이미 생성 중이면 flase
+	if (CreateProxy || SessionState != ESessionState::None)
 	{
 		return false;
 	}
@@ -242,12 +255,12 @@ void UPDGameInstance::OnCreateFailure()
 
 void UPDGameInstance::OnFindComplete(bool bWasSuccessful)
 {
-	if (!bSearching)
+	if (SessionState != ESessionState::Finding)
 	{
 		return;
 	}
 
-	bSearching = false;
+	SessionState = ESessionState::None;
 
 	// 방 검색 실패
 	if (!bWasSuccessful || !SessionSearch.IsValid())
@@ -315,7 +328,7 @@ void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchR
 	}
 
 	JoiningPlayerNum = LocalPlayerNum;
-	bJoining = true;
+	SessionState = ESessionState::JoiningSession;
 
 	ShowConnectionProgress(FText::FromString(TEXT("접속 중...")));
 
@@ -323,9 +336,9 @@ void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchR
 	const bool bRequsetStarted = Sessions->JoinSession(LocalPlayerNum, NAME_GameSession, Result);
 
 	// 요청 실패
-	if (!bRequsetStarted)
+	if (!bRequsetStarted && SessionState == ESessionState::JoiningSession)
 	{
-		bJoining = false;
+		SessionState = ESessionState::None;
 
 		ShowConnectionFailure(FText::FromString(TEXT("세션 참가 요청을 시작하지 못했습니다.")));
 	}
@@ -333,12 +346,12 @@ void UPDGameInstance::JoinGame(int32 LocalPlayerNum, const FOnlineSessionSearchR
 
 void UPDGameInstance::OnJoinComplete(FName SessionName, EOnJoinSessionCompleteResult::Type Result)
 {
-	if (!bJoining || SessionName != NAME_GameSession)
+	if (SessionState != ESessionState::JoiningSession || SessionName != NAME_GameSession)
 	{
 		return;
 	}
 
-	bJoining = false;
+	SessionState = ESessionState::None;
 
 	// 세션 참가 실패라면 return
 	if (Result != EOnJoinSessionCompleteResult::Success)
@@ -377,6 +390,7 @@ void UPDGameInstance::OnJoinComplete(FName SessionName, EOnJoinSessionCompleteRe
 	// 주소가 올바르지 않으면 return
 	if (!bHasAddress || ConnectAddress.IsEmpty())
 	{
+		CleanupSession();
 		ShowConnectionFailure(FText::FromString(TEXT("호스트 접속 주소를 가져오지 못했습니다.")));
 		return;
 	}
@@ -384,11 +398,13 @@ void UPDGameInstance::OnJoinComplete(FName SessionName, EOnJoinSessionCompleteRe
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, JoiningPlayerNum);
 	if (!IsValid(PC))
 	{
+		CleanupSession();
 		ShowConnectionFailure(FText::FromString(TEXT("플레이어 정보를 가져오지 못했습니다.")));
 		return;
 	}
 
 	// 게스트가 호스트의 주소로 접속 시도
+	SessionState = ESessionState::ConnectingToServer;
 	PC->ClientTravel(ConnectAddress, TRAVEL_Absolute);
 }
 
@@ -410,49 +426,40 @@ void UPDGameInstance::OnConnectionNetworkFailure(UWorld* World, UNetDriver* NetD
 		return;
 	}
 
-	// 정상적으로 방을 나가는 중이면 오류 팝업 생략
-	if (bLeaving || !NetDriver || NetDriver->NetDriverName != NAME_PendingNetDriver)
+	if (SessionState != ESessionState::ConnectingToServer)
 	{
 		return;
 	}
 
-	bJoining = false;
+	const FText Reason = FText::FromString(ErrorString.IsEmpty() ? TEXT("호스트에 접속하지 못했습니다.") : ErrorString);
 
-	FText Reason;
-
-	if (!ErrorString.IsEmpty())
-	{
-		Reason = FText::FromString(ErrorString);
-	}
-	else
-	{
-		Reason = FText::FromString(TEXT("호스트에 접속하지 못했거나 연결이 끊어졌습니다."));
-	}
-
+	CleanupSession();
 	ShowConnectionFailure(Reason);
 }
 
 void UPDGameInstance::OnDestroySessionComplete(FName SessionName, bool bWasSuccessful)
 {
-	if (!bLeaving || SessionName != NAME_GameSession)
+	const bool bOpenMenu = SessionState == ESessionState::LeavingToMenu;
+
+	if (SessionName != NAME_GameSession)
 	{
 		return;
 	}
 
-	const bool bOpenMenu = bCleanup;
+	if (!bOpenMenu && SessionState != ESessionState::CleaningInMenu)
+	{
+		return;
+	}
 
 	SessionSearch.Reset();
 	PendingInviteCode.Empty();
 	JoiningPlayerNum = 0;
-	bSearching = false;
-	bJoining = false;
-	bLeaving = false;
-	bCleanup = false;
+	SessionState = ESessionState::None;
 
 	// 실패 결과를 받았고 실제 세션도 남아 있으면 재시도 가능하게 변경
 	if (!bWasSuccessful && Sessions.IsValid() && Sessions->GetNamedSession(NAME_GameSession) != nullptr)
 	{
-		ShowConnectionFailure(FText::FromString(TEXT("이전 Steam 세션을 정리하지 못했습니다.")));
+		UE_LOG(LogTemp, Warning, TEXT("이전 Steam 세션을 정리하지 못했습니다."));
 	}
 
 	if (bOpenMenu)
@@ -463,14 +470,6 @@ void UPDGameInstance::OnDestroySessionComplete(FName SessionName, bool bWasSucce
 
 void UPDGameInstance::ReturnToMainMenu()
 {
-	SessionSearch.Reset();
-	PendingInviteCode.Empty();
-	JoiningPlayerNum = 0;
-
-	bSearching = false;
-	bJoining = false;
-	bLeaving = false;
-
 	UGameplayStatics::OpenLevel(this, MainMenuLevelName, true);
 }
 
@@ -490,15 +489,15 @@ void UPDGameInstance::ShowConnectionFailure(const FText& Message)
 	OnConnectionMessageChanged.Broadcast(ConnectionError, true);
 }
 
-void UPDGameInstance::StartSessionCleanup(bool bAfterCleanup)
+void UPDGameInstance::StartSessionCleanup(ESessionState CleanupState)
 {
-	if (bLeaving)
+	if (SessionState == ESessionState::LeavingToMenu ||
+		SessionState == ESessionState::CleaningInMenu)
 	{
 		return;
 	}
 
-	bLeaving = true;
-	bCleanup = bAfterCleanup;
+	SessionState = CleanupState;
 
 	// 관리 중인 세션이 없으면 바로 메뉴로 이동
 	if (!Sessions.IsValid() || Sessions->GetNamedSession(NAME_GameSession) == nullptr)
@@ -511,7 +510,7 @@ void UPDGameInstance::StartSessionCleanup(bool bAfterCleanup)
 	const bool bRequestStarted = Sessions->DestroySession(NAME_GameSession, FOnDestroySessionCompleteDelegate::CreateUObject(this, &UPDGameInstance::OnDestroySessionComplete));
 
 	// 요청 실패
-	if (!bRequestStarted && bLeaving)
+	if (!bRequestStarted)
 	{
 		OnDestroySessionComplete(NAME_GameSession, false);
 	}
