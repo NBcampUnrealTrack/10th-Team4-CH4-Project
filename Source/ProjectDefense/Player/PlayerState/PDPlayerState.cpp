@@ -37,6 +37,7 @@ void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(APDPlayerState, PrimaryWeaponId);
 	DOREPLIFETIME(APDPlayerState, SecondaryWeaponId);
 	DOREPLIFETIME(APDPlayerState, EquippedWeaponSlot);
+	DOREPLIFETIME(APDPlayerState, bIsDead);
 }
 
 void APDPlayerState::SetPlayerName(const FString& NewPlayerName)
@@ -157,6 +158,23 @@ TArray<FName> APDPlayerState::GetOwnedWeaponIds() const
 	}
 
 	return InventoryComponent->GetOwnedWeaponIds();
+}
+
+void APDPlayerState::OnRep_IsDead()
+{
+	OnDeathChanged.Broadcast(bIsDead);
+}
+
+void APDPlayerState::SetIsDead(bool bNewIsDead)
+{
+	if (!HasAuthority() || bIsDead == bNewIsDead)
+	{
+		return;
+	}
+
+	bIsDead = bNewIsDead;
+
+	OnDeathChanged.Broadcast(bIsDead);
 }
 
 void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
