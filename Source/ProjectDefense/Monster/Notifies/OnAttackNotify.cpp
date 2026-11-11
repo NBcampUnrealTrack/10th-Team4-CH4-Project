@@ -91,17 +91,19 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 			{
 				continue;
 			}
-
-			UniqueActors.Add(Result.GetActor());
+			
+			for (FName ActorName : OverlappedTagNames)
+			{
+				if (Result.GetActor()->ActorHasTag(ActorName))
+				{
+					UniqueActors.Add(Result.GetActor());
+					break;
+				}
+			}
 		}
 
 		for (AActor* Actor : UniqueActors)
 		{
-			if (!Actor->ActorHasTag(OverlappedTagName))
-			{
-				continue;
-			}
-
 			float Damage = StatComponent->GetFloatStatValue(EStatKey::Attack);
 
 			UGameplayStatics::ApplyDamage(
