@@ -116,12 +116,20 @@ bool AMonsterSpawner::ValidateWaveData(const FWaveData& WaveData) const
 	{
 		for (const FMonsterSpawnData& Group : SubWave.SpawnGroups)
 		{
-			// Area 정보가 올바른지 검사
-			ATriggerBox* Area = SpawnAreas.FindRef(Group.SpawnAreaName);
-
-			if (!IsValid(Area))
+			if (Group.SpawnAreaNames.IsEmpty())
 			{
 				return false;
+			}
+
+			for (const FName& SpawnAreaName : Group.SpawnAreaNames)
+			{
+				// Area 정보가 올바른지 검사		
+				ATriggerBox* Area = SpawnAreas.FindRef(SpawnAreaName);
+
+				if (!IsValid(Area))
+				{
+					return false;
+				}
 			}
 
 			// 몬스터 클래스가 존재하고 스폰 수가 올바른지 검사
@@ -193,17 +201,20 @@ void AMonsterSpawner::SpawnDueSubWaves()
 
 void AMonsterSpawner::SpawnGroup(const FMonsterSpawnData& Group)
 {
-	// 스폰할 구역 이름에 해당하는 Trigger Box 가져오기
-	const TObjectPtr<ATriggerBox>* Area = SpawnAreas.Find(Group.SpawnAreaName);
-
-	if (!Area || !IsValid(Area->Get()))
-	{
-		return;
-	}
-
 	// SpawnCount마리 만큼 몬스터 스폰
 	for (int32 Index = 0; Index < Group.SpawnCount && bSpawning; ++Index)
 	{
+		// 스폰할 구역 이름 중 하나 랜덤으로 고르기
+		const int32 AreaIndex = FMath::RandRange(0, Group.SpawnAreaNames.Num() - 1);
+
+		// 랜덤으로 고른 이름에 해당하는 Trigger Box 가져오기
+		const TObjectPtr<ATriggerBox>* Area = SpawnAreas.Find(Group.SpawnAreaNames[AreaIndex]);
+
+		if (!Area || !IsValid(Area->Get()))
+		{
+			continue;
+		}
+
 		// 여러 MonsterClass 중에서 하나의 몬스터 클래스를 선택해서 랜덤 스폰
 		const int32 ClassIndex = FMath::RandRange(0, Group.MonsterClasses.Num() - 1);
 
@@ -292,24 +303,21 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 		return false;
 	}
 
+	// 몬스터 스폰 관련 설정
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
+
 	const FTransform SpawnTransform(FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f), SpawnLocation);
 
-	APDMonsterCharacter* Monster = GetWorld()->SpawnActorDeferred<APDMonsterCharacter>(MonsterClass, SpawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding);
-
+	// 몬스터 스폰 준비
+	APDMonsterCharacter* Monster = GetWorld()->SpawnActor<APDMonsterCharacter>(MonsterClass, SpawnTransform, SpawnParams);
 	if (!IsValid(Monster))
 	{
 		return false;
 	}
 
-	// BeginPlay와 초기 Overlap 전에 생존 목록에 먼저 등록
+	// 몬스터를 목록에 등록
 	PDGameMode->RegisterMonster(Monster);
-	Monster->FinishSpawning(SpawnTransform);
-
-	if (!IsValid(Monster))
-	{
-		PDGameMode->NotifyMonsterDied(Monster);
-		return false;
-	}
 
 	return true;
 }

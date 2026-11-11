@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Player/Weapon/PDWeaponTypes.h"
+#include "Interaction/AliveStateInterface.h"
 #include "PDPlayerCharacter.generated.h"
 
 // 전방 선언
@@ -14,7 +15,7 @@ class UPDWeaponComponent;
 class UAnimMontage;
 
 UCLASS()
-class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
+class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter, public IAliveStateInterface
 {
 	GENERATED_BODY()
 
@@ -49,6 +50,10 @@ public:
 	void Multicast_PlayDeathMontage(int32 MontageIndex);
 
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
+
+public:
+	// IAliveStateInterface을(를) 통해 상속됨
+	virtual bool IsAlive() override;
 
 protected:
 	virtual void PossessedBy(AController* NewController) override;

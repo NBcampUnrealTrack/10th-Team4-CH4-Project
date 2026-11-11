@@ -8,6 +8,8 @@
 #include "Net/UnrealNetwork.h"
 
 #include "Core/GameModeBase/PDGameModeBase.h"
+#include "CommonComponents/StatComponent.h"
+#include "CommonComponents/StatKey.h"
 
 ABunker::ABunker()
 {
@@ -21,36 +23,39 @@ ABunker::ABunker()
 	Box = CreateDefaultSubobject<UBoxComponent>(TEXT("Box"));
 	Box->SetupAttachment(Scene);
 
+	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
+	StatComponent->SetIsReplicated(true);
+	StatComponent->CreateNewFloatStat(EStatKey::Hp, BunkerHp, 0, BunkerHp);
+	StatComponent->CreateNewFloatStat(EStatKey::Defense, BunkerDefense, 0, 999999);
+
 	SetNetUpdateFrequency(10);
 }
 
 float ABunker::GetBunkerHealth() const
 {
-
-	return BunkerHp;
+	return StatComponent->GetFloatStatValue(EStatKey::Hp);
 }
 
 float ABunker::GetBunkerMaxHealth() const
 {
-	return BunkerMaxHp;
+	return StatComponent->GetFloatMaxStatValue(EStatKey::Hp);
 }
 
 float ABunker::GetBunkerDefense() const
 {
-	return BunkerDefense;
+	return StatComponent->GetFloatStatValue(EStatKey::Defense);
 }
 
 void ABunker::SetBunkerMaxHealth(float InBunkerMaxHealth)
 {
 	if (InBunkerMaxHealth < 0) return;
 
-	BunkerMaxHp = InBunkerMaxHealth;
-	BunkerHp = FMath::Clamp(BunkerHp, 1.f, BunkerMaxHp);
+	StatComponent->SetFloatMaxStatValue(EStatKey::Hp, InBunkerMaxHealth);
 }
 
 void ABunker::SetBunkerDefense(float InBunkerDefense)
 {
-	BunkerDefense = InBunkerDefense;
+	StatComponent->SetFloatStatValue(EStatKey::Defense, InBunkerDefense);
 }
 
 EBunkerState ABunker::GetBunkerState() const
@@ -61,7 +66,7 @@ EBunkerState ABunker::GetBunkerState() const
 void ABunker::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
 	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
@@ -76,20 +81,24 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 	OnDamaged.Broadcast();
 
 	if (HasAuthority() == false) return;
-	
-	APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+
+	/*APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
 	if (IsValid(PDGMB) == false) return;
 
-	PDGMB->NotifyBunkerReached();
+	PDGMB->NotifyBunkerReached();*/
+}
+
+bool ABunker::IsAlive()
+{
+	return BunkerState == EBunkerState::Preserved;
 }
 
 void ABunker::GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	DOREPLIFETIME(ABunker, BunkerHp);
-	DOREPLIFETIME(ABunker, BunkerMaxHp);
-	DOREPLIFETIME(ABunker, BunkerDefense);
+	DOREPLIFETIME(ABunker, StatComponent);
+	DOREPLIFETIME(ABunker, BunkerState);
 }
 
 float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
@@ -105,16 +114,24 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
+	if (BunkerState == EBunkerState::Destroyed) return 0.f;
+
 	float CalculatedDamage = DamageAmount;
 
 	if (DamageAmount > 0) {
-		CalculatedDamage = FMath::Max(1.f, CalculatedDamage - BunkerDefense);
+		CalculatedDamage = FMath::Max(1.f, CalculatedDamage - StatComponent->GetFloatStatValue(EStatKey::Defense));
 	}
 
-	BunkerHp = FMath::Clamp((BunkerHp - CalculatedDamage), 0, BunkerMaxHp);
+	const float RemainingHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -CalculatedDamage);
 
-	if (FMath::IsNearlyZero(BunkerHp)) {
+	if (FMath::IsNearlyZero(RemainingHp) || RemainingHp <= 0.0f) {
 		BunkerState = EBunkerState::Destroyed;
+
+		APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+		if (IsValid(PDGMB))
+		{
+			PDGMB->NotifyBunkerDestroyed();
+		}
 	}
 
 	return DamageAmount;

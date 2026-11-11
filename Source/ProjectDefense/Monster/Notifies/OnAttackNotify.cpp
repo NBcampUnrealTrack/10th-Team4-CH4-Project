@@ -16,14 +16,14 @@ UOnAttackNotify::UOnAttackNotify()
 }
 
 void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
-                             const FAnimNotifyEventReference& EventReference)
+	const FAnimNotifyEventReference& EventReference)
 {
 	Super::Notify(MeshComp, Animation, EventReference);
-	
-	FTransform SocketTransform 
+
+	FTransform SocketTransform
 		= MeshComp->GetSocketTransform(CollisionSpawningSocketName
 			, ERelativeTransformSpace::RTS_World);
-	
+
 	if (bShouldDrawDebugSphere)
 	{
 		DrawDebugSphere(
@@ -32,22 +32,27 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 			, Radius
 			, 12
 			, FColor::Red
-		, false
-		, 1.0f
-		, 0
-		, 1.0f);
+			, false
+			, 1.0f
+			, 0
+			, 1.0f);
 	}
-	
+
+	if (!IsValid(MeshComp->GetOwner()))
+	{
+		return;
+	}
+
 	if (!MeshComp->GetOwner()->HasAuthority())
 	{
 		return;
 	}
-	
+
 	if (!IsValid(MeshComp->GetWorld()))
 	{
 		return;
 	}
-	
+
 	if (!MeshComp->GetWorld()->IsGameWorld())
 	{
 		return;
@@ -60,22 +65,26 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 	{
 		JError("Owner's controller is not valid, something was wrong");
 		return;
-	}	
-	
+	}
+
+	FCollisionObjectQueryParams ObjectTypes;
+	ObjectTypes.AddObjectTypesToQuery(ECC_Pawn);
+	ObjectTypes.AddObjectTypesToQuery(ECC_WorldDynamic);
+
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(Owner->GetController());
 	TArray<FOverlapResult> OverlapResults;
-	
+
 	if (MeshComp->GetWorld()->OverlapMultiByObjectType(
 		OverlapResults
 		, SocketTransform.GetLocation()
 		, FQuat::Identity
-		, FCollisionObjectQueryParams(ECC_Pawn)
+		, ObjectTypes
 		, FCollisionShape::MakeSphere(Radius)))
 	{
 		TSet<AActor*> UniqueActors;
 		UniqueActors.Reserve(OverlapResults.Num());
-		
+
 		for (const FOverlapResult& Result : OverlapResults)
 		{
 			if (!IsValid(Result.GetActor()))
@@ -83,25 +92,27 @@ void UOnAttackNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 				continue;
 			}
 			
-			UniqueActors.Add(Result.GetActor());
+			for (FName ActorName : OverlappedTagNames)
+			{
+				if (Result.GetActor()->ActorHasTag(ActorName))
+				{
+					UniqueActors.Add(Result.GetActor());
+					break;
+				}
+			}
 		}
-		
+
 		for (AActor* Actor : UniqueActors)
 		{
-			if (!Actor->ActorHasTag(OverlappedTagName))
-			{
-				continue;
-			}
-			
 			float Damage = StatComponent->GetFloatStatValue(EStatKey::Attack);
-			
+
 			UGameplayStatics::ApplyDamage(
 				Actor
 				, Damage
 				, Owner->GetController()
 				, Owner
 				, UDamageType::StaticClass());
-			
+
 			break;
 		}
 	}

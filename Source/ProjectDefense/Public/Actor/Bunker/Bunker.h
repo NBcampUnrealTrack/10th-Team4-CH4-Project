@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Interaction/AliveStateInterface.h"
 #include "Bunker.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FOnDamaged)
@@ -11,8 +12,9 @@ DECLARE_MULTICAST_DELEGATE(FOnFixed)
 
 class USceneComponent;
 class UBoxComponent;
+class UStatComponent;
 
-UENUM()
+UENUM(BlueprintType)
 enum class EBunkerState : uint8
 {
 	Preserved,
@@ -20,16 +22,21 @@ enum class EBunkerState : uint8
 };
 
 UCLASS()
-class PROJECTDEFENSE_API ABunker : public AActor
+class PROJECTDEFENSE_API ABunker : public AActor, public IAliveStateInterface
 {
 	GENERATED_BODY()
-	
-public:	
+
+public:
 	ABunker();
 
 public:
-	float GetBunkerHealth() const;
+	// IAliveStateInterface을(를) 통해 상속됨
+	virtual bool IsAlive() override;
 
+public:
+	UFUNCTION(BlueprintCallable)
+	float GetBunkerHealth() const;
+	UFUNCTION(BlueprintCallable)
 	float GetBunkerMaxHealth() const;
 
 	float GetBunkerDefense() const;
@@ -59,14 +66,15 @@ protected:
 	TObjectPtr<UBoxComponent> Box;
 
 	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
-	float BunkerMaxHp = 100.f;
+	TObjectPtr<UStatComponent> StatComponent;
 
-	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Bunker|Spec")
 	float BunkerHp = 100.f;
 
-	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Bunker|Spec")
 	float BunkerDefense = 0.f;
 
+	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|State")
 	EBunkerState BunkerState = EBunkerState::Preserved;
 
 protected:

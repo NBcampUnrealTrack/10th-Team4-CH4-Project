@@ -30,7 +30,7 @@ protected:
 	float Radius;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Attack===")
-	FName OverlappedTagName;
+	TArray<FName> OverlappedTagNames;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Attack===")
 	bool bShouldDrawDebugSphere;
