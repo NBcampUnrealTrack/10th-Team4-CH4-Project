@@ -16,14 +16,22 @@ class PROJECTDEFENSE_API UOnAttackNotify : public UAnimNotify
 	GENERATED_BODY()
 	
 public:
+	UOnAttackNotify();
+	
 	virtual void Notify(USkeletalMeshComponent* MeshComp
 		, UAnimSequenceBase* Animation
 		, const FAnimNotifyEventReference& EventReference) override;
 	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Attack===")
-	TSubclassOf<AAttackCollision> AttackCollisionClass;	
+	FName CollisionSpawningSocketName;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Attack===")
-	FName CollisionSpawningSocketName;
+	float Radius;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Attack===")
+	FName OverlappedTagName;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Attack===")
+	bool bShouldDrawDebugSphere;
 };

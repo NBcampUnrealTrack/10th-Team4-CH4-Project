@@ -5,23 +5,30 @@
 #include "Player/Weapon/PDWeaponTypes.h"
 #include "PDPlayerState.generated.h"
 
-// 체력 변경 알림 델리게이트 선언
+// 체력 변경 알림
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
 	FOnPlayerHealthChanged,
 	float, CurrentHealth,
 	float, MaxHealth
 );
 
-// 골드 변경 알림 델리게이트 선언
+// 골드 변경 알림
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 	FOnGoldChanged,
 	int32, NewGold
 );
 
+// 이름 변경 알림
 DECLARE_MULTICAST_DELEGATE(FOnPlayerNameChanged);
 
-//무기 변경 알림 델리게이트 선언
+// 무기 변경 알림
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponChanged);
+
+// 사망 상태 변경 알림
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+	FOnPlayerDeathChanged,
+	bool, bIsDead
+);
 
 class UPDInventoryComponent;
 
@@ -87,6 +94,18 @@ public:
 
 	TArray<FName> GetOwnedWeaponIds() const;
 
+	// 사망 상태
+	UFUNCTION()
+	void OnRep_IsDead();
+
+	void SetIsDead(bool bNewIsDead);
+
+	UFUNCTION(BlueprintPure, Category = "Player|State")
+	bool IsDead() const { return bIsDead; }
+
+	UPROPERTY(BlueprintAssignable, Category = "Player|State")
+	FOnPlayerDeathChanged OnDeathChanged;
+
 	// 무기
 	void SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
@@ -104,6 +123,10 @@ public:
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Inventory")
 	TObjectPtr<UPDInventoryComponent> InventoryComponent;
+
+	// 사망 상태
+	UPROPERTY(ReplicatedUsing = OnRep_IsDead, VisibleAnywhere, BlueprintReadOnly, Category = "Player|State")
+	bool bIsDead = false;
 
 private:
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))

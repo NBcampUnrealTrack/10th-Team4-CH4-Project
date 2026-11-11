@@ -11,6 +11,7 @@ class UCameraComponent;
 class USkeletalMeshComponent;
 class UInputAction;
 class UPDWeaponComponent;
+class UAnimMontage;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
@@ -19,6 +20,27 @@ class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter
 
 public:
 	APDPlayerCharacter();
+
+	virtual void BeginPlay() override;
+
+	virtual void OnRep_PlayerState() override;
+
+	virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	UFUNCTION(BlueprintPure, Category = "Player|State")
+	bool CanPlayerAct() const;
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void Multicast_PlayHitReact();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayEquipSecondaryMontage();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlaySecondaryFireMontage();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayDeathMontage(int32 MontageIndex);
 
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
 
@@ -37,11 +59,44 @@ protected:
 
 	void EquipSecondary(const FInputActionValue& Value);
 
+	void StartJump(const FInputActionValue& Value);
+
+	void StopJump(const FInputActionValue& Value);
+
+	void StartSprint(const FInputActionValue& Value);
+
+	void StopSprint(const FInputActionValue& Value);
+
 	UFUNCTION(Server, Reliable)
 	void Server_Attack();
 
 	UFUNCTION(Server, Reliable)
+	void Server_SetSprinting(bool bIsSprinting);
+
+	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
+	void HandleEquipSecondaryNotify();
+
+	UFUNCTION()
+	void OnPlayerDeathStateChanged(bool bIsDead);
+
+public:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> EquipSecondaryMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> SecondaryFireMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> PrimaryHitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> SecondaryHitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TArray<TObjectPtr<UAnimMontage>> DeathMontages;
 
 protected:
 	// 1인칭 카메라
@@ -60,6 +115,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> LookAction;
 
+	// 점프
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> JumpAction;
+
+	// 달리기
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> SprintAction;
+
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> AttackAction;
@@ -75,4 +138,10 @@ protected:
 	// 무기 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
 	TObjectPtr<UPDWeaponComponent> WeaponComponent;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
+	float NormalSpeed = 600.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
+	float SprintSpeed = 800.0f;
 };
