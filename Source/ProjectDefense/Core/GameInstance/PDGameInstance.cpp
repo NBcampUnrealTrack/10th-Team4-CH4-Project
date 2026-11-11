@@ -169,6 +169,7 @@ void UPDGameInstance::LeaveGame()
 {
 	if (!MainMenuLevelName.IsNone())
 	{
+		ClearConnectionError();
 		StartSessionCleanup(true);
 	}
 }
@@ -410,7 +411,7 @@ void UPDGameInstance::OnConnectionNetworkFailure(UWorld* World, UNetDriver* NetD
 	}
 
 	// 정상적으로 방을 나가는 중이면 오류 팝업 생략
-	if (bLeaving || FailureType != ENetworkFailure::PendingConnectionFailure)
+	if (bLeaving || !NetDriver || NetDriver->NetDriverName != NAME_PendingNetDriver)
 	{
 		return;
 	}
@@ -447,8 +448,6 @@ void UPDGameInstance::OnDestroySessionComplete(FName SessionName, bool bWasSucce
 	bJoining = false;
 	bLeaving = false;
 	bCleanup = false;
-
-	ClearConnectionError();
 
 	// 실패 결과를 받았고 실제 세션도 남아 있으면 재시도 가능하게 변경
 	if (!bWasSuccessful && Sessions.IsValid() && Sessions->GetNamedSession(NAME_GameSession) != nullptr)
