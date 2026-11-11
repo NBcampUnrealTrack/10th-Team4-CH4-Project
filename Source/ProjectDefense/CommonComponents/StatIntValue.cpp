@@ -52,3 +52,25 @@ void FStatIntValue::SetStatKey(EStatKey NewStatKey)
 {
 	StatKey = NewStatKey;
 }
+
+int32 FStatIntValue::GetMinValue() const
+{
+	return MinValue;
+}
+
+void FStatIntValue::SetMinValue(int32 NewMinValue)
+{
+	MinValue = NewMinValue;
+	Clamp();
+}
+
+int32 FStatIntValue::GetMaxValue() const
+{
+	return MaxValue;
+}
+
+void FStatIntValue::SetMaxValue(int32 NewMaxValue)
+{
+	MaxValue = NewMaxValue;
+	Clamp();
+}

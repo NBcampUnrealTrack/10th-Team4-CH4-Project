@@ -26,7 +26,12 @@ public:
 	void SetValue(float NewValue);
 	void AddValue(float NewValue);
 	float GetValue() const;
-
+	
+	float GetMinValue() const;
+	void SetMinValue(float NewMinValue);
+	
+	float GetMaxValue() const;
+	void SetMaxValue(float NewMaxValue);
 protected:
 	UPROPERTY(EditAnywhere, blueprintReadWrite, Category = "===StatValue===");
 	EStatKey StatKey;

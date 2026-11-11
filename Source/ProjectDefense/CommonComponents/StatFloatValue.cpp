@@ -42,6 +42,28 @@ float FStatFloatValue::GetValue() const
 	return Value;
 }
 
+float FStatFloatValue::GetMinValue() const
+{
+	return MinValue;
+}
+
+void FStatFloatValue::SetMinValue(float NewMinValue)
+{
+	MinValue = NewMinValue;
+	Clamp();
+}
+
+float FStatFloatValue::GetMaxValue() const
+{
+	return MaxValue;
+}
+
+void FStatFloatValue::SetMaxValue(float NewMaxValue)
+{
+	MaxValue = NewMaxValue;
+	Clamp();
+}
+
 void FStatFloatValue::AddValue(float NewValue)
 {
 	Value += NewValue;
