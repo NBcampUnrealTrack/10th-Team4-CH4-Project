@@ -34,7 +34,13 @@ public:
 	void Multicast_PlayHitReact();
 
 	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayEquipPrimaryMontage();
+
+	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlayEquipSecondaryMontage();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayPrimaryFireMontage();
 
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlaySecondaryFireMontage();
@@ -55,6 +61,8 @@ protected:
 
 	void Attack(const FInputActionValue& Value);
 
+	void StopAttack();
+
 	void EquipPrimary(const FInputActionValue& Value);
 
 	void EquipSecondary(const FInputActionValue& Value);
@@ -67,14 +75,24 @@ protected:
 
 	void StopSprint(const FInputActionValue& Value);
 
+	bool FireOnce();
+
+	void HandleAutoFire();
+
 	UFUNCTION(Server, Reliable)
 	void Server_Attack();
+
+	UFUNCTION(Server, Reliable)
+	void Server_StopAttack();
 
 	UFUNCTION(Server, Reliable)
 	void Server_SetSprinting(bool bIsSprinting);
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
+
+	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
+	void HandleEquipPrimaryNotify();
 
 	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
 	void HandleEquipSecondaryNotify();
@@ -84,7 +102,13 @@ protected:
 
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> EquipPrimaryMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> EquipSecondaryMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TArray<TObjectPtr<UAnimMontage>> PrimaryFireMontages;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> SecondaryFireMontage;
@@ -144,4 +168,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
 	float SprintSpeed = 800.0f;
+
+	bool bIsFiring = false;
+	float FireInterval = 0.1f; // 연사 간격 (임시)
+	FTimerHandle FireTimerHandle;
+	float LastFireTime = -1.0f;
 };

@@ -116,6 +116,7 @@ public:
 	FName GetPrimaryWeaponId() const { return PrimaryWeaponId; }
 	FName GetSecondaryWeaponId() const { return SecondaryWeaponId; }
 
+	UFUNCTION(BlueprintCallable, Category = "Player|State")
 	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
 
 	void InitializeDefaultInventory();
