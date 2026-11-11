@@ -10,17 +10,22 @@
  * 
  */
 UCLASS()
-class PROJECTDEFENSE_API UBTD_ActorMoved : public UBTDecorator_Blackboard
+class PROJECTDEFENSE_API UBTD_ActorMoved : public UBTDecorator
 {
 	GENERATED_BODY()
 public:
 	UBTD_ActorMoved();
 	
+protected:
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===ActorMoved===")
 	float Threshold;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===ActorMoved===")
 	FBlackboardKeySelector SavedLocationKey;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===ActorMoved===")
+	FBlackboardKeySelector ObservedActorKey;;
 };
