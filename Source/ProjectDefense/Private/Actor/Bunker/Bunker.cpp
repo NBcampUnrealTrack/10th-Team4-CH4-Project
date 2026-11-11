@@ -66,7 +66,7 @@ EBunkerState ABunker::GetBunkerState() const
 void ABunker::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
 	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
@@ -81,7 +81,7 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 	OnDamaged.Broadcast();
 
 	if (HasAuthority() == false) return;
-	
+
 	APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
 	if (IsValid(PDGMB) == false) return;
 
@@ -115,9 +115,9 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 		CalculatedDamage = FMath::Max(1.f, CalculatedDamage - StatComponent->GetFloatStatValue(EStatKey::Defense));
 	}
 
-	StatComponent->SetFloatStatValue(EStatKey::Hp, CalculatedDamage);
+	const float RemainingHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -CalculatedDamage);
 
-	if (FMath::IsNearlyZero(StatComponent->GetFloatStatValue(EStatKey::Hp))) {
+	if (RemainingHp <= 0.0f) {
 		BunkerState = EBunkerState::Destroyed;
 	}
 
