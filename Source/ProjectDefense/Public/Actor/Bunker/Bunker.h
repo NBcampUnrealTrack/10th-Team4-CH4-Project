@@ -11,8 +11,9 @@ DECLARE_MULTICAST_DELEGATE(FOnFixed)
 
 class USceneComponent;
 class UBoxComponent;
+class UStatComponent;
 
-UENUM()
+UENUM(BlueprintType)
 enum class EBunkerState : uint8
 {
 	Preserved,
@@ -59,14 +60,15 @@ protected:
 	TObjectPtr<UBoxComponent> Box;
 
 	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
-	float BunkerMaxHp = 100.f;
+	TObjectPtr<UStatComponent> StatComponent;
 
-	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Bunker|Spec")
 	float BunkerHp = 100.f;
 
-	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|Spec")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Bunker|Spec")
 	float BunkerDefense = 0.f;
 
+	UPROPERTY(BlueprintReadOnly, Replicated, Category = "Bunker|State")
 	EBunkerState BunkerState = EBunkerState::Preserved;
 
 protected:
