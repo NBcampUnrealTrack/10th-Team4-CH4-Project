@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Interaction/AliveStateInterface.h"
 #include "Bunker.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FOnDamaged)
@@ -21,12 +22,16 @@ enum class EBunkerState : uint8
 };
 
 UCLASS()
-class PROJECTDEFENSE_API ABunker : public AActor
+class PROJECTDEFENSE_API ABunker : public AActor, public IAliveStateInterface
 {
 	GENERATED_BODY()
 
 public:
 	ABunker();
+
+public:
+	// IAliveStateInterface을(를) 통해 상속됨
+	virtual bool IsAlive() override;
 
 public:
 	UFUNCTION(BlueprintCallable)
