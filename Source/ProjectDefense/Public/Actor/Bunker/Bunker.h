@@ -24,13 +24,14 @@ UCLASS()
 class PROJECTDEFENSE_API ABunker : public AActor
 {
 	GENERATED_BODY()
-	
-public:	
+
+public:
 	ABunker();
 
 public:
+	UFUNCTION(BlueprintCallable)
 	float GetBunkerHealth() const;
-
+	UFUNCTION(BlueprintCallable)
 	float GetBunkerMaxHealth() const;
 
 	float GetBunkerDefense() const;
