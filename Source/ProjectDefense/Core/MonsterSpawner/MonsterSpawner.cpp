@@ -303,24 +303,21 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 		return false;
 	}
 
+	// 몬스터 스폰 관련 설정
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
+
 	const FTransform SpawnTransform(FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f), SpawnLocation);
 
-	APDMonsterCharacter* Monster = GetWorld()->SpawnActorDeferred<APDMonsterCharacter>(MonsterClass, SpawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding);
-
+	// 몬스터 스폰 준비
+	APDMonsterCharacter* Monster = GetWorld()->SpawnActor<APDMonsterCharacter>(MonsterClass, SpawnTransform, SpawnParams);
 	if (!IsValid(Monster))
 	{
 		return false;
 	}
 
-	// BeginPlay와 초기 Overlap 전에 생존 목록에 먼저 등록
+	// 몬스터를 목록에 등록
 	PDGameMode->RegisterMonster(Monster);
-	Monster->FinishSpawning(SpawnTransform);
-
-	if (!IsValid(Monster))
-	{
-		PDGameMode->NotifyMonsterDied(Monster);
-		return false;
-	}
 
 	return true;
 }

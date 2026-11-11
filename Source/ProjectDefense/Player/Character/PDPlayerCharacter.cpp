@@ -253,6 +253,11 @@ void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
     AnimInstance->Montage_Play(SecondaryFireMontage);
 }
 
+bool APDPlayerCharacter::IsAlive()
+{
+    return false;
+}
+
 void APDPlayerCharacter::PossessedBy(AController* NewController)
 {
     Super::PossessedBy(NewController);

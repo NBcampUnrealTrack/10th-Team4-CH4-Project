@@ -88,6 +88,11 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 	PDGMB->NotifyBunkerReached();*/
 }
 
+bool ABunker::IsAlive()
+{
+	return BunkerState == EBunkerState::Preserved;
+}
+
 void ABunker::GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -108,6 +113,8 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 	}
 
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	if (BunkerState == EBunkerState::Destroyed) return 0.f;
 
 	float CalculatedDamage = DamageAmount;
 
