@@ -32,6 +32,18 @@ public:
 	int32 GetIntStatValue(EStatKey StatKey);
 	float GetFloatStatValue(EStatKey StatKey);
 	
+	int32 GetIntMinStatValue(EStatKey StatKey);
+	float GetFloatMinStatValue(EStatKey StatKey);
+	
+	int32 GetIntMaxStatValue(EStatKey StatKey);
+	float GetFloatMaxStatValue(EStatKey StatKey);
+	
+	void SetIntMinStatValue(EStatKey StatKey, int32 NewMinValue);
+	void SetFloatMinStatValue(EStatKey StatKey, float NewMinValue);
+	
+	void SetIntMaxStatValue(EStatKey StatKey, int32 NewMaxValue);
+	void SetFloatMaxStatValue(EStatKey StatKey, float NewMaxValue);
+	
 	bool HasStat(EStatKey StatKey) const;
 	bool TryGetValue(EStatKey StatKey, FStatIntValue** OutValue);
 	bool TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue);

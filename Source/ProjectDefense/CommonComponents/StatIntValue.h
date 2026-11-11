@@ -29,6 +29,12 @@ public:
 	EStatKey GetStatKey() const;
 	void SetStatKey(EStatKey NewStatKey);
 	
+	int32 GetMinValue() const;
+	void SetMinValue(int32 NewMinValue);
+	
+	int32 GetMaxValue() const;
+	void SetMaxValue(int32 NewMaxValue);
+	
 protected:
 	UPROPERTY(EditAnywhere, blueprintReadWrite, Category = "===StatValue===");
 	EStatKey StatKey;
