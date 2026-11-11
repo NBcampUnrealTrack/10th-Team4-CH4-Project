@@ -14,13 +14,13 @@ UStatComponent::UStatComponent()
 	// off to improve performance if you don't need them.
 	PrimaryComponentTick.bCanEverTick = true;
 
-    SetIsReplicatedByDefault(true);
+	SetIsReplicatedByDefault(true);
 }
 
 void UStatComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
+
 	DOREPLIFETIME(UStatComponent, StatFloatValues);
 	DOREPLIFETIME(UStatComponent, StatIntValues);
 }
@@ -50,7 +50,7 @@ void UStatComponent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
 			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return;
 	}
-	
+
 	OutValue->SetValue(NewValue);
 }
 
@@ -63,7 +63,7 @@ void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return;
 	}
-	
+
 	OutValue->SetValue(NewValue);
 }
 
@@ -76,7 +76,7 @@ int32 UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return INT32_MIN;
 	}
-	
+
 	OutValue->AddValue(NewValue);
 	return OutValue->GetValue();
 }
@@ -90,7 +90,7 @@ float UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return -UE_MAX_FLT;
 	}
-	
+
 	OutValue->AddValue(NewValue);
 	return OutValue->GetValue();
 }
@@ -104,7 +104,7 @@ int32 UStatComponent::GetIntStatValue(EStatKey StatKey)
 			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return 0;
 	}
-	
+
 	return OutValue->GetValue();
 }
 
@@ -117,7 +117,7 @@ float UStatComponent::GetFloatStatValue(EStatKey StatKey)
 			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return 0.0f;
 	}
-	
+
 	return OutValue->GetValue();
 }
 
@@ -157,7 +157,7 @@ int32 UStatComponent::GetIntMaxStatValue(EStatKey StatKey)
 		return 0;
 	}
 
-	return OutValue->GetValue();
+	return OutValue->GetMaxValue();
 }
 
 float UStatComponent::GetFloatMaxStatValue(EStatKey StatKey)
@@ -170,7 +170,7 @@ float UStatComponent::GetFloatMaxStatValue(EStatKey StatKey)
 		return 0.0f;
 	}
 
-	return OutValue->GetValue();
+	return OutValue->GetMaxValue();
 }
 
 void UStatComponent::SetIntMinStatValue(EStatKey StatKey, int32 NewMinValue)
@@ -244,7 +244,7 @@ bool UStatComponent::HasStat(EStatKey StatKey) const
 	return false;
 }
 
-bool UStatComponent::TryGetValue(EStatKey StatKey, FStatIntValue** OutValue) 
+bool UStatComponent::TryGetValue(EStatKey StatKey, FStatIntValue** OutValue)
 {
 	for (FStatIntValue& StatIntValue : StatIntValues)
 	{
@@ -254,14 +254,14 @@ bool UStatComponent::TryGetValue(EStatKey StatKey, FStatIntValue** OutValue)
 			return true;
 		}
 	}
-	
+
 	*OutValue = nullptr;
 	return false;
 }
 
-bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue) 
+bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue)
 {
-	for ( FStatFloatValue& StatFloatValue : StatFloatValues)
+	for (FStatFloatValue& StatFloatValue : StatFloatValues)
 	{
 		if (StatFloatValue.GetStatKey() == StatKey)
 		{
@@ -269,7 +269,7 @@ bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue)
 			return true;
 		}
 	}
-	
+
 	*OutValue = nullptr;
 	return false;
 }
