@@ -46,7 +46,8 @@ void UStatComponent::SetIntStatValue(EStatKey StatKey, int32 NewValue)
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, &OutValue))
 	{
-		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return;
 	}
 	
@@ -58,7 +59,8 @@ void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, &OutValue))
 	{
-		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return;
 	}
 	
@@ -70,7 +72,8 @@ int32 UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
 	FStatIntValue* OutValue;
 	if (!TryGetValue(StatKey, &OutValue))
 	{
-		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return INT32_MIN;
 	}
 	
@@ -83,7 +86,8 @@ float UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, &OutValue))
 	{
-		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return -UE_MAX_FLT;
 	}
 	
@@ -96,7 +100,8 @@ int32 UStatComponent::GetIntStatValue(EStatKey StatKey)
 	FStatIntValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, &OutValue))
 	{
-		JError("StatKey %d does not exist in StatIntValues", static_cast<uint8>(StatKey));
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return 0;
 	}
 	
@@ -108,11 +113,116 @@ float UStatComponent::GetFloatStatValue(EStatKey StatKey)
 	FStatFloatValue* OutValue = nullptr;
 	if (!TryGetValue(StatKey, &OutValue))
 	{
-		JError("StatKey %d does not exist in StatFloatValues", static_cast<uint8>(StatKey));
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
 		return 0.0f;
 	}
 	
 	return OutValue->GetValue();
+}
+
+int32 UStatComponent::GetIntMinStatValue(EStatKey StatKey)
+{
+	FStatIntValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return 0;
+	}
+
+	return OutValue->GetMinValue();
+}
+
+float UStatComponent::GetFloatMinStatValue(EStatKey StatKey)
+{
+	FStatFloatValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return 0.0f;
+	}
+
+	return OutValue->GetMinValue();
+}
+
+int32 UStatComponent::GetIntMaxStatValue(EStatKey StatKey)
+{
+	FStatIntValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return 0;
+	}
+
+	return OutValue->GetValue();
+}
+
+float UStatComponent::GetFloatMaxStatValue(EStatKey StatKey)
+{
+	FStatFloatValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return 0.0f;
+	}
+
+	return OutValue->GetValue();
+}
+
+void UStatComponent::SetIntMinStatValue(EStatKey StatKey, int32 NewMinValue)
+{
+	FStatIntValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return;
+	}
+
+	OutValue->SetMinValue(NewMinValue);
+}
+
+void UStatComponent::SetFloatMinStatValue(EStatKey StatKey, float NewMinValue)
+{
+	FStatFloatValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return;
+	}
+
+	OutValue->SetMinValue(NewMinValue);
+}
+
+void UStatComponent::SetIntMaxStatValue(EStatKey StatKey, int32 NewMaxValue)
+{
+	FStatIntValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatIntValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return;
+	}
+
+	OutValue->SetMaxValue(NewMaxValue);
+}
+
+void UStatComponent::SetFloatMaxStatValue(EStatKey StatKey, float NewMaxValue)
+{
+	FStatFloatValue* OutValue = nullptr;
+	if (!TryGetValue(StatKey, &OutValue))
+	{
+		JError("StatKey %s does not exist in StatFloatValues"
+			, *GET_ENUM_NAME_STRING(EStatKey, StatKey));
+		return;
+	}
+
+	OutValue->SetMaxValue(NewMaxValue);
 }
 
 bool UStatComponent::HasStat(EStatKey StatKey) const
