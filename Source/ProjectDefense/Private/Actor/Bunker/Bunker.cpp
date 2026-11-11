@@ -82,10 +82,10 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 
 	if (HasAuthority() == false) return;
 
-	APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+	/*APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
 	if (IsValid(PDGMB) == false) return;
 
-	PDGMB->NotifyBunkerReached();
+	PDGMB->NotifyBunkerReached();*/
 }
 
 void ABunker::GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const
@@ -117,8 +117,14 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 
 	const float RemainingHp = StatComponent->AddFloatStatValue(EStatKey::Hp, -CalculatedDamage);
 
-	if (RemainingHp <= 0.0f) {
+	if (FMath::IsNearlyZero(RemainingHp) || RemainingHp <= 0.0f) {
 		BunkerState = EBunkerState::Destroyed;
+
+		APDGameModeBase* PDGMB = GetWorld()->GetAuthGameMode<APDGameModeBase>();
+		if (IsValid(PDGMB))
+		{
+			PDGMB->NotifyBunkerDestroyed();
+		}
 	}
 
 	return DamageAmount;

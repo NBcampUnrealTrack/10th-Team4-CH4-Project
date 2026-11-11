@@ -36,7 +36,7 @@ public:
 	void NotifyMonsterDied(AActor* Monster, APlayerController* Killer = nullptr);
 
 	// 서버 벙커가 호출: 벙커에 몬스터 도달 시
-	void NotifyBunkerReached();
+	void NotifyBunkerDestroyed();
 
 protected:
 	// 최소 인원

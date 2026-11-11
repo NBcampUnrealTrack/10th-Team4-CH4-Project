@@ -222,7 +222,7 @@ void APDGameModeBase::NotifyMonsterDied(AActor* Monster, APlayerController* Kill
 	TryCompleteWave();
 }
 
-void APDGameModeBase::NotifyBunkerReached()
+void APDGameModeBase::NotifyBunkerDestroyed()
 {
 	const APDGameStateBase* GS = GetGameState<APDGameStateBase>();
 
