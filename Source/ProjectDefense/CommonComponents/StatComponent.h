@@ -47,6 +47,9 @@ public:
 	bool HasStat(EStatKey StatKey) const;
 	bool TryGetValue(EStatKey StatKey, FStatIntValue** OutValue);
 	bool TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue);
+	
+	void ClearAllStats();
+	
 protected:
 	UPROPERTY(EditAnywhere, Replicated, BlueprintReadWrite, Category = "===StatValue===")
 	TArray<FStatIntValue> StatIntValues;
