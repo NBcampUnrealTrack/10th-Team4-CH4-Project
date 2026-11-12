@@ -43,15 +43,25 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	// RepNotify
 	UFUNCTION()
 	void OnRep_CurrentHealth();
 
 	UFUNCTION()
 	void OnRep_Gold();
 
-	virtual void OnRep_PlayerName() override;
+	UFUNCTION()
+	void OnRep_PrimaryWeapon();
 
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	UFUNCTION()
+	void OnRep_EquippedWeaponSlot();
+
+	UFUNCTION()
+	void OnRep_IsDead();
+
+	virtual void OnRep_PlayerName() override;
 
 public:
 	// 이름
@@ -63,10 +73,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player|Health")
 	void SetCurrentHealth(float NewHealth);
 
-	UFUNCTION(BlueprintCallable, Category = "Player|Health")
+	UFUNCTION(BlueprintPure, Category = "Player|Health")
 	float GetCurrentHealth() const { return CurrentHealth; }
 
-	UFUNCTION(BlueprintCallable, Category = "Player|Health")
+	UFUNCTION(BlueprintPure, Category = "Player|Health")
 	float GetMaxHealth() const { return MaxHealth; }
 
 	UPROPERTY(BlueprintAssignable, Category = "Player|Health")
@@ -87,17 +97,14 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Player|Gold")
 	FOnGoldChanged OnGoldChanged;
 
-	UPROPERTY(BlueprintAssignable, Category = "Player|Weapon")
-	FOnWeaponChanged OnWeaponChanged;
-
-	UPDInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+	// 인벤토리
+	UPDInventoryComponent* GetInventoryComponent() const;
 
 	TArray<FName> GetOwnedWeaponIds() const;
 
-	// 사망 상태
-	UFUNCTION()
-	void OnRep_IsDead();
+	void InitializeDefaultInventory();
 
+	// 사망 상태
 	void SetIsDead(bool bNewIsDead);
 
 	UFUNCTION(BlueprintPure, Category = "Player|State")
@@ -108,20 +115,25 @@ public:
 
 	// 무기
 	void SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
+
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
 
 	EWeaponType GetPrimaryWeapon() const { return PrimaryWeapon; }
+
 	EWeaponType GetSecondaryWeapon() const { return SecondaryWeapon; }
 
 	FName GetPrimaryWeaponId() const { return PrimaryWeaponId; }
+
 	FName GetSecondaryWeaponId() const { return SecondaryWeaponId; }
 
-	UFUNCTION(BlueprintCallable, Category = "Player|State")
+	UFUNCTION(BlueprintPure, Category = "Player|Weapon")
 	EWeaponSlot GetEquippedWeaponSlot() const { return EquippedWeaponSlot; }
 
-	void InitializeDefaultInventory();
+	UPROPERTY(BlueprintAssignable, Category = "Player|Weapon")
+	FOnWeaponChanged OnWeaponChanged;
 
 protected:
+	// 인벤토리
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Inventory")
 	TObjectPtr<UPDInventoryComponent> InventoryComponent;
 
@@ -130,16 +142,19 @@ protected:
 	bool bIsDead = false;
 
 private:
+	// 체력
 	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
 	float CurrentHealth = 100.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
 	float MaxHealth = 100.f;
 
+	// 골드
 	UPROPERTY(ReplicatedUsing = OnRep_Gold, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Gold", meta = (AllowPrivateAccess = "true"))
 	int32 Gold = 0;
 
-	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	// 무기
+	UPROPERTY(ReplicatedUsing = OnRep_PrimaryWeapon, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponType PrimaryWeapon = EWeaponType::None;
 
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
@@ -151,6 +166,6 @@ private:
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	FName SecondaryWeaponId = FName("Pistol");
 
-	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(ReplicatedUsing = OnRep_EquippedWeaponSlot, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponSlot EquippedWeaponSlot = EWeaponSlot::Secondary;
 };
