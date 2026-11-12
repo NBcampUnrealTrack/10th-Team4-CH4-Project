@@ -7,6 +7,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Interaction/AliveStateInterface.h"
 
 bool UBTD_TargetIsDead::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const
 {
@@ -14,13 +15,9 @@ bool UBTD_TargetIsDead::CalculateRawConditionValue(UBehaviorTreeComponent& Owner
 	
 	UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
 	UObject* TargetObject = Blackboard->GetValueAsObject(TargetActorKey.SelectedKeyName);
-	AActor* TargetActor = Cast<AActor>(TargetObject);
-	JASSERT_BOOL(IsValid(TargetActor), "TargetActor is not valid");
+	IAliveStateInterface* AliveInterface = Cast<IAliveStateInterface>(TargetObject);
+	JASSERT_BOOL((nullptr == AliveInterface)
+		, "TargetActor does not implement IAliveStateInterface");
 	
-	UStatComponent* StatComponent = TargetActor->GetComponentByClass<UStatComponent>();
-	JASSERT_BOOL(IsValid(StatComponent), "TargetActor's StatComponent is not valid");
-	
-	float Health = StatComponent->GetFloatStatValue(EStatKey::Hp);
-	
-	return Health <= 0.0f;
+	return !AliveInterface->IsAlive();
 }

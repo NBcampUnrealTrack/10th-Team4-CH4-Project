@@ -3,6 +3,7 @@
 
 #include "BTTask_SetVectorFromActor.h"
 
+#include "JUtility.h"
 #include "BehaviorTree/BlackboardComponent.h"
 
 UBTTask_SetVectorFromActor::UBTTask_SetVectorFromActor()
@@ -18,8 +19,13 @@ EBTNodeResult::Type UBTTask_SetVectorFromActor::ExecuteTask(UBehaviorTreeCompone
 
 	UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
 	AActor* SourceActor = Cast<AActor>(Blackboard->GetValueAsObject(SourceActorKey.SelectedKeyName));
+	if (!IsValid(SourceActor))
+	{
+		JError("SourceActor is null");
+		return EBTNodeResult::Failed;
+	}
 	
-	Blackboard->SetValueAsVector(BlackboardKey.SelectedKeyName, SourceActor->GetActorLocation());
+	Blackboard->SetValueAsVector(LocationKey.SelectedKeyName, SourceActor->GetActorLocation());
 	
 	return EBTNodeResult::Succeeded;
 }

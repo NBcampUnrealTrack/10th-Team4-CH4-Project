@@ -36,6 +36,15 @@ void APDAiController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimu
 		JLog("Attacked by %s", *Actor->GetName());
 		
 		AController* Controller = Cast<AController>(Actor);
+
+		FBlackboard::FKey TargetValueKeyId = Blackboard->GetKeyID(TargetValueName);
+		
+		if (!Blackboard->IsValidKey(TargetValueKeyId))
+		{
+			JError("Blackboard key %s is not valid", *TargetValueName.ToString());
+			return;
+		}
+		
 		Blackboard->SetValueAsObject(TargetValueName, Controller->GetPawn());
 	}
 }

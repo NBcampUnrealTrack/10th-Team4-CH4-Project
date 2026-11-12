@@ -10,7 +10,7 @@
  * 
  */
 UCLASS()
-class PROJECTDEFENSE_API UBTTask_SetVectorFromActor : public UBTTask_BlackboardBase
+class PROJECTDEFENSE_API UBTTask_SetVectorFromActor : public UBTTaskNode
 {
 	GENERATED_BODY()
 	
@@ -21,4 +21,7 @@ public:
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FBlackboardKeySelector SourceActorKey;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FBlackboardKeySelector LocationKey;
 };
