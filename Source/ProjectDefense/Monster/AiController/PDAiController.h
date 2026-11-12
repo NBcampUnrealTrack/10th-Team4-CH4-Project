@@ -13,7 +13,7 @@ class PROJECTDEFENSE_API APDAiController : public AAIController
 	GENERATED_BODY()
 	
 public:
-	inline static const FName TargetValueName = TEXT("TargetActor");
+	inline static const FName TargetValueName = TEXT("AttackTarget");
 	
 public:
 	APDAiController();

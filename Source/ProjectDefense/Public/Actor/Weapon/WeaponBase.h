@@ -23,23 +23,6 @@ public:
 	virtual void DoFire();
 
 protected:
-	UPROPERTY(EditAnywhere, Category = "Weapon|Attribute")
-	int32 Damage = 10;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Attribute")
-	float Range = 100.f;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Attribute")
-	float FireRate = 10.f;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Attribute")
-	int32 Pellet = 1;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Attribute")
-	int32 MagazineSize = 1;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Attribute")
-	float ReloadTime = 5.f;
 
 	UPROPERTY()
 	TObjectPtr<USceneComponent> SceneRoot;

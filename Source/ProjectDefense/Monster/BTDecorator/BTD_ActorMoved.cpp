@@ -18,7 +18,7 @@ bool UBTD_ActorMoved::CalculateRawConditionValue(UBehaviorTreeComponent& OwnerCo
 	UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
 	FVector SavedLocation = Blackboard->GetValueAsVector(SavedLocationKey.SelectedKeyName);
 	
-	AActor* ObservedActor = Cast<AActor>(Blackboard->GetValueAsObject(BlackboardKey.SelectedKeyName));
+	AActor* ObservedActor = Cast<AActor>(Blackboard->GetValueAsObject(ObservedActorKey.SelectedKeyName));
 	JASSERT_BOOL(IsValid(ObservedActor), "ObservedActor is null");
 	
 	FVector CurrentLocation = ObservedActor->GetActorLocation();

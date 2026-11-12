@@ -12,6 +12,8 @@ EBTNodeResult::Type UBTTask_FindClosestActor::ExecuteTask(UBehaviorTreeComponent
 {
 	Super::ExecuteTask(OwnerComp, NodeMemory);
 	
+	JASSERT_TASK(IsValid(TargetActorClass), "TargetActorClass is not valid");
+	
 	TArray<AActor*> FoundActors;
 	UGameplayStatics::GetAllActorsOfClass(GetWorld(), TargetActorClass, FoundActors);
 	
