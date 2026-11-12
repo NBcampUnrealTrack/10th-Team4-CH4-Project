@@ -30,19 +30,32 @@ void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
+	// 체력
 	DOREPLIFETIME(APDPlayerState, CurrentHealth);
+
+	// 골드: 소유자에게만 복제
 	DOREPLIFETIME_CONDITION(APDPlayerState, Gold, COND_OwnerOnly);
+
+	// 무기 정보
 	DOREPLIFETIME(APDPlayerState, PrimaryWeapon);
 	DOREPLIFETIME(APDPlayerState, SecondaryWeapon);
 	DOREPLIFETIME(APDPlayerState, PrimaryWeaponId);
 	DOREPLIFETIME(APDPlayerState, SecondaryWeaponId);
 	DOREPLIFETIME(APDPlayerState, EquippedWeaponSlot);
+
+	// 사망 상태
 	DOREPLIFETIME(APDPlayerState, bIsDead);
 }
 
+// 이름
 void APDPlayerState::SetPlayerName(const FString& NewPlayerName)
 {
 	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (GetPlayerName() == NewPlayerName)
 	{
 		return;
 	}
@@ -52,6 +65,14 @@ void APDPlayerState::SetPlayerName(const FString& NewPlayerName)
 	OnPlayerNameChanged.Broadcast();
 }
 
+void APDPlayerState::OnRep_PlayerName()
+{
+	Super::OnRep_PlayerName();
+
+	OnPlayerNameChanged.Broadcast();
+}
+
+// 체력
 void APDPlayerState::SetCurrentHealth(float NewHealth)
 {
 	// 서버에서만 체력 변경 가능
@@ -71,10 +92,17 @@ void APDPlayerState::SetCurrentHealth(float NewHealth)
 
 	CurrentHealth = NewHealth;
 
-	// 체력 변경 알림 (서버 - 명시적 호출)
+	// 체력 변경 알림
 	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth);
 }
 
+void APDPlayerState::OnRep_CurrentHealth()
+{
+	// 체력 변경 알림
+	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth);
+}
+
+// 골드
 void APDPlayerState::SetGold(int32 NewGold)
 {
 	// 서버에서만 골드 변경 가능
@@ -94,14 +122,14 @@ void APDPlayerState::SetGold(int32 NewGold)
 
 	Gold = NewGold;
 
-	// 골드 변경 알림 (서버 - 명시적 호출)
+	// 골드 변경 알림
 	OnGoldChanged.Broadcast(Gold);
 }
 
 void APDPlayerState::AddGold(int32 Amount)
 {
 	// 서버에서만 골드 변경 가능
-	if (!HasAuthority())
+	if (!HasAuthority() || Amount <= 0)
 	{
 		return;
 	}
@@ -132,39 +160,49 @@ bool APDPlayerState::TrySpendGold(int32 Amount)
 	return true;
 }
 
-void APDPlayerState::OnRep_CurrentHealth()
-{
-	// 체력 변경 알림 (클라이언트 - ReplicatedUsing)
-	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth);
-}
-
 void APDPlayerState::OnRep_Gold()
 {
 	// 골드 변경 알림 (클라이언트 - ReplicatedUsing)
 	OnGoldChanged.Broadcast(Gold);
 }
 
-void APDPlayerState::OnRep_PlayerName()
+// 인벤토리
+UPDInventoryComponent* APDPlayerState::GetInventoryComponent() const
 {
-	Super::OnRep_PlayerName();
-
-	OnPlayerNameChanged.Broadcast();
+	return InventoryComponent;
 }
 
 TArray<FName> APDPlayerState::GetOwnedWeaponIds() const
 {
-	if (!IsValid(InventoryComponent)) {
-		return TArray<FName>();
+	if (!IsValid(InventoryComponent))
+	{
+		return {};
 	}
 
 	return InventoryComponent->GetOwnedWeaponIds();
 }
 
-void APDPlayerState::OnRep_IsDead()
+void APDPlayerState::InitializeDefaultInventory()
 {
-	OnDeathChanged.Broadcast(bIsDead);
+	if (!HasAuthority() || !InventoryComponent)
+	{
+		return;
+	}
+
+	const FName DefaultWeaponId = FName(TEXT("Pistol"));
+
+	// 기본 지급 무기: 권총
+	if (InventoryComponent->HasWeapon(DefaultWeaponId))
+	{
+		return;
+	}
+
+	InventoryComponent->AddWeapon(DefaultWeaponId);
+
+	UE_LOG(LogTemp, Warning, TEXT("[Inventory] Default Weapon Initialized: %s"), *DefaultWeaponId.ToString());
 }
 
+// 사망 상태 관리
 void APDPlayerState::SetIsDead(bool bNewIsDead)
 {
 	if (!HasAuthority() || bIsDead == bNewIsDead)
@@ -174,9 +212,17 @@ void APDPlayerState::SetIsDead(bool bNewIsDead)
 
 	bIsDead = bNewIsDead;
 
+	// 사망 상태 변경 알림
 	OnDeathChanged.Broadcast(bIsDead);
 }
 
+void APDPlayerState::OnRep_IsDead()
+{
+	// 사망 상태 변경 알림
+	OnDeathChanged.Broadcast(bIsDead);
+}
+
+// 무기
 void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
 {
 	if (!HasAuthority())
@@ -185,15 +231,30 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 	}
 
 	// 주무기 슬롯에 허용된 종류인지 확인
-	if (NewWeaponType != EWeaponType::None &&
-		NewWeaponType != EWeaponType::AssaultRifle &&
-		NewWeaponType != EWeaponType::Shotgun &&
-		NewWeaponType != EWeaponType::SniperRifle)
+	const bool bIsValidWeaponType =
+		NewWeaponType == EWeaponType::None ||
+		NewWeaponType == EWeaponType::AssaultRifle ||
+		NewWeaponType == EWeaponType::Shotgun ||
+		NewWeaponType == EWeaponType::SniperRifle;
+	
+	if (!bIsValidWeaponType)
 	{
 		return;
 	}
 
-	if (NewWeaponType != EWeaponType::None && NewWeaponId.IsNone())
+	// 무기가 없는 상태라면 ID도 초기화
+	if (NewWeaponType == EWeaponType::None)
+	{
+		NewWeaponId = NAME_None;
+	}
+	// 무기가 있다면 유효한 ID가 필요
+	else if (NewWeaponId.IsNone())
+	{
+		return;
+	}
+
+	// 변경이 없다면 종료
+	if (PrimaryWeapon == NewWeaponType && PrimaryWeaponId == NewWeaponId)
 	{
 		return;
 	}
@@ -201,6 +262,13 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 	PrimaryWeapon = NewWeaponType;
 	PrimaryWeaponId = NewWeaponId;
 
+	// 무기 변경 알림
+	OnWeaponChanged.Broadcast();
+}
+
+void APDPlayerState::OnRep_PrimaryWeapon()
+{
+	// 주무기 변경 알림
 	OnWeaponChanged.Broadcast();
 }
 
@@ -211,24 +279,32 @@ void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)
 		return;
 	}
 
-	// 주무기가 없을 경우 장착할 수 없음
+	// 허용된 슬롯인지 확인
+	if (NewSlot != EWeaponSlot::Primary && NewSlot != EWeaponSlot::Secondary)
+	{
+		return;
+	}
+
+	// 주무기가 없으면 주무기 슬롯 장착 불가
 	if (NewSlot == EWeaponSlot::Primary && PrimaryWeapon == EWeaponType::None)
 	{
 		return;
 	}
 
-	EquippedWeaponSlot = NewSlot;
-}
-
-void APDPlayerState::InitializeDefaultInventory()
-{
-	if (!HasAuthority() || !InventoryComponent)
+	// 이미 장착된 슬롯이라면 종료
+	if (EquippedWeaponSlot == NewSlot)
 	{
 		return;
 	}
 
-	// 기본 지급 무기: 권총
-	InventoryComponent->AddWeapon(FName("Pistol"));
+	EquippedWeaponSlot = NewSlot;
 
-	UE_LOG(LogTemp, Warning, TEXT("[Inventory] Initialize: %s / HasPistol: %d"), *GetName(), InventoryComponent->HasWeapon(FName("Pistol")));
+	// 무기 변경 알림
+	OnWeaponChanged.Broadcast();
+}
+
+void APDPlayerState::OnRep_EquippedWeaponSlot()
+{
+	// 무기 변겨 알림
+	OnWeaponChanged.Broadcast();
 }
