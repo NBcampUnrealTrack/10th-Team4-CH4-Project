@@ -7,6 +7,7 @@
 #include "PDMonsterCharacter.generated.h"
 
 class UStatComponent;
+class AMonsterSpawner;
 
 UENUM(Blueprintable)
 enum class EMonsterState : uint8
@@ -30,29 +31,48 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
-		
+
 	void SetMonsterState(EMonsterState NewState);
 	EMonsterState GetMonsterState() const;
 	int RollDropCoin() const;
 
 	void TryToDestroy();
-	
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===|Components")
 	TObjectPtr<UStatComponent> StatComponent;
-	
+
 	UPROPERTY(EditAnywhere, Replicated, BlueprintReadOnly, Category = "===Monster===")
 	EMonsterState MonsterState;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
 	float DestroyDelay;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
 	int DropMinCoin;
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
 	int DropMaxCoin;
-	
+
 	FTimerHandle DestroyTimerHandle;
-	bool IsPendingDestroy;
+	bool IsPendingDestroy = false;
+
+	// ----- Object Pool ---------
+public:
+	void InitializeForPool(AMonsterSpawner* Spawner);
+	void PrepareForReuse(const FTransform& SpawnTransform);
+	void ActivateFromPool();
+	void DeactivateForPool();
+
+private:
+	UFUNCTION()
+	void OnRep_IsInPool();
+	void ApplyPoolState();
+
+private:
+	TWeakObjectPtr<AMonsterSpawner> PoolSpawner;
+
+	UPROPERTY(ReplicatedUsing = OnRep_IsInPool)
+	bool bIsInPool = false;
+	// ---------------------------
 };

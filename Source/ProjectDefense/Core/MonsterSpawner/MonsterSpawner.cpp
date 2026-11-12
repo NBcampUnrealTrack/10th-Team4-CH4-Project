@@ -24,6 +24,21 @@ AMonsterSpawner::AMonsterSpawner()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
+void AMonsterSpawner::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	for (const auto& Entry : PrewarmCounts)
+	{
+		ExpandMonsterPool(Entry.Key, Entry.Value);
+	}
+}
+
 void AMonsterSpawner::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	StopSpawning();
@@ -303,22 +318,98 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 		return false;
 	}
 
-	// 몬스터 스폰 관련 설정
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
-
 	const FTransform SpawnTransform(FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f), SpawnLocation);
 
-	// 몬스터 스폰 준비
-	APDMonsterCharacter* Monster = GetWorld()->SpawnActor<APDMonsterCharacter>(MonsterClass, SpawnTransform, SpawnParams);
-	if (!IsValid(Monster))
+	// 몬스터 풀에서 대기 상태 중인 몬스터 하나 꺼내오기
+	APDMonsterCharacter* Monster = AcquireMonster(MonsterClass);
+
+	// 꺼내올 수 없으면 몬스터 풀 크기 확장
+	if (!Monster)
 	{
-		return false;
+		ExpandMonsterPool(MonsterClass, PoolGrowthCount);
+		Monster = AcquireMonster(MonsterClass);
+
+		// 그래도 꺼내오지 못한다면 문제가 있는 것이므로 실패 반환
+		if (!Monster)
+		{
+			return false;
+		}
 	}
 
-	// 몬스터를 목록에 등록
+	// 몬스터 풀에서 대기 중이던 몬스터를 스폰 가능하게 준비
+	Monster->PrepareForReuse(SpawnTransform);
+
+	// 현재 살아 있는 몬스터라고 등록하고 실제로 스폰
 	PDGameMode->RegisterMonster(Monster);
+	Monster->ActivateFromPool();
 
 	return true;
+}
+
+void AMonsterSpawner::ReleaseMonster(APDMonsterCharacter* Monster)
+{
+	if (!HasAuthority() || !IsValid(Monster))
+	{
+		return;
+	}
+
+	// 사용을 마친 몬스터를 몬스터 풀(대기 중 배열)에 등록
+	MonsterPool.FindOrAdd(Monster->GetClass()).AddUnique(Monster);
+}
+
+void AMonsterSpawner::ExpandMonsterPool(TSubclassOf<APDMonsterCharacter> MonsterClass, int32 Count)
+{
+	// 잘못된 인자는 return
+	if (!MonsterClass || MonsterClass->HasAnyClassFlags(CLASS_Abstract) || Count <= 0)
+	{
+		return;
+	}
+
+	const FTransform PoolTransform = GetActorTransform();
+
+	// 몬스터 풀에 Count 만큼 몬스터를 등록
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		APDMonsterCharacter* Monster = GetWorld()->SpawnActorDeferred<APDMonsterCharacter>(MonsterClass, PoolTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+
+		if (!IsValid(Monster))
+		{
+			continue;
+		}
+
+		Monster->InitializeForPool(this);
+		Monster->FinishSpawning(PoolTransform);
+
+		// 몬스터 풀에 등록된 몬스터는 대기 상태로 존재하게 설정
+		if (IsValid(Monster))
+		{
+			Monster->DeactivateForPool();
+			ReleaseMonster(Monster);
+		}
+	}
+}
+
+APDMonsterCharacter* AMonsterSpawner::AcquireMonster(TSubclassOf<APDMonsterCharacter> MonsterClass)
+{
+	// 몬스터 풀에서 MonsterClass에 해당하는 배열 찾기
+	auto* InactiveMonsters = MonsterPool.Find(MonsterClass.Get());
+	if (!InactiveMonsters)
+	{
+		return nullptr;
+	}
+
+	while (!InactiveMonsters->IsEmpty())
+	{
+		// 몬스터 풀에서 하나를 꺼내와서 반환
+		const TWeakObjectPtr<APDMonsterCharacter> Entry = InactiveMonsters->Pop();
+
+		if (APDMonsterCharacter* Monster = Entry.Get())
+		{
+			return Monster;
+		}
+	}
+
+	// 몬스터 풀을 모두 사용해서 반환할 대기 중인 몬스터가 없으면 nullptr
+	return nullptr;
 }
 

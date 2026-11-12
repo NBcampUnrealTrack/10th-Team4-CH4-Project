@@ -15,6 +15,9 @@
 #include "Monster/AiController/PDAiController.h"
 #include "Perception/AISenseConfig_Damage.h"
 #include "Perception/AISense_Damage.h"
+#include "Core/MonsterSpawner/MonsterSpawner.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "BrainComponent.h"
 
 // Sets default values
 APDMonsterCharacter::APDMonsterCharacter()
@@ -36,7 +39,7 @@ APDMonsterCharacter::APDMonsterCharacter()
 
 	DropMinCoin = 10;
 	DropMaxCoin = 100;
-	
+
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }
 
@@ -46,6 +49,7 @@ void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimePrope
 
 	DOREPLIFETIME(APDMonsterCharacter, MonsterState);
 	DOREPLIFETIME(APDMonsterCharacter, StatComponent);
+	DOREPLIFETIME(APDMonsterCharacter, bIsInPool);
 }
 
 // Called every frame
@@ -87,6 +91,14 @@ void APDMonsterCharacter::TryToDestroy()
 		return;
 	}
 
+	if (AMonsterSpawner* Spawner = PoolSpawner.Get())
+	{
+		IsPendingDestroy = true;
+		DeactivateForPool();
+		Spawner->ReleaseMonster(this);
+		return;
+	}
+
 	if (!Destroy())
 	{
 		JError("Failed to destroy monster character: %s", *GetName());
@@ -96,7 +108,6 @@ void APDMonsterCharacter::TryToDestroy()
 	IsPendingDestroy = true;
 }
 
-
 float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
 	class AController* EventInstigator, AActor* DamageCauser)
 {
@@ -104,6 +115,11 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	{
 		JLog("TakeDamage called on non-authority actor: %s", *GetName());
 		return -1.0f;
+	}
+
+	if (bIsInPool || MonsterState == EMonsterState::Death)
+	{
+		return 0.0f;
 	}
 
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
@@ -158,4 +174,94 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	}
 
 	return RealDamage;
+}
+
+void APDMonsterCharacter::InitializeForPool(AMonsterSpawner* Spawner)
+{
+	PoolSpawner = Spawner;
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	bIsInPool = true;
+
+	ApplyPoolState();
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+	SetActorTickEnabled(false);
+	GetCharacterMovement()->DisableMovement();
+}
+
+void APDMonsterCharacter::PrepareForReuse(const FTransform& SpawnTransform)
+{
+	SetActorLocationAndRotation(SpawnTransform.GetLocation(), SpawnTransform.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+
+	MonsterState = EMonsterState::Idle;
+	IsPendingDestroy = false;
+
+	constexpr float MaxHp = 100.0f;
+	const float CurrentHp = StatComponent->GetFloatStatValue(EStatKey::Hp);
+	StatComponent->AddFloatStatValue(EStatKey::Hp, MaxHp - CurrentHp);
+}
+
+void APDMonsterCharacter::ActivateFromPool()
+{
+	bIsInPool = false;
+	ApplyPoolState();
+
+	SetActorTickEnabled(true);
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+
+	if (!GetController())
+	{
+		// 사전 생성할 때 AutoPossessAI를 껐으므로 첫 사용 때 직접 생성
+		SpawnDefaultController();
+	}
+	else if (APDAiController* AI = GetController<APDAiController>())
+	{
+		if (UBrainComponent* Brain = AI->GetBrainComponent())
+		{
+			Brain->RestartLogic();
+		}
+	}
+
+	// RegisterMonster()가 끝난 뒤 호출되므로 초기 Overlap도 처리 가능
+	SetActorEnableCollision(true);
+	ForceNetUpdate();
+}
+
+void APDMonsterCharacter::DeactivateForPool()
+{
+	GetWorldTimerManager().ClearTimer(DestroyTimerHandle);
+
+	if (APDAiController* AI = GetController<APDAiController>())
+	{
+		if (UBrainComponent* Brain = AI->GetBrainComponent())
+		{
+			Brain->StopLogic(TEXT("Returned to monster pool"));
+		}
+
+		AI->StopMovement();
+	}
+
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+
+	bIsInPool = true;
+
+	ApplyPoolState();
+	SetActorTickEnabled(false);
+	ForceNetUpdate();
+}
+
+void APDMonsterCharacter::OnRep_IsInPool()
+{
+	ApplyPoolState();
+}
+
+void APDMonsterCharacter::ApplyPoolState()
+{
+	SetActorHiddenInGame(bIsInPool);
+
+	if (bIsInPool || !HasAuthority())
+	{
+		SetActorEnableCollision(!bIsInPool);
+	}
 }

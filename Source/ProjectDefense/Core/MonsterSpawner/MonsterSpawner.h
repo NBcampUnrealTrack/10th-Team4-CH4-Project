@@ -17,6 +17,7 @@ public:
 	AMonsterSpawner();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:
@@ -43,6 +44,17 @@ private:
 	// 위치를 뽑아 몬스터 한 마리 생성
 	bool TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterClass, ATriggerBox* Area);
 
+public:
+	// 사용이 끝난 몬스터를 몬스터 풀에 대기 상태로 돌려 놓기
+	void ReleaseMonster(APDMonsterCharacter* Monster);
+
+private:
+	// 몬스터 풀 크기 확장
+	void ExpandMonsterPool(TSubclassOf<APDMonsterCharacter> MonsterClass, int32 Count);
+
+	// 몬스터 풀에서 몬스터 꺼내서 사용하기
+	APDMonsterCharacter* AcquireMonster(TSubclassOf<APDMonsterCharacter> MonsterClass);
+
 protected:
 	// 웨이브 데이터 테이블
 	UPROPERTY(EditInstanceOnly, Category = "Spawn")
@@ -53,6 +65,17 @@ protected:
 	TMap<FName, TObjectPtr<ATriggerBox>> SpawnAreas;
 
 private:
+	// 몬스터 풀
+	TMap<UClass*, TArray<TWeakObjectPtr<APDMonsterCharacter>>> MonsterPool;
+
+	// 몬스터 풀 배열에 미리 생성해둘 개수
+	UPROPERTY(EditInstanceOnly, Category = "Spawn|Pool")
+	TMap<TSubclassOf<APDMonsterCharacter>, int32> PrewarmCounts;
+
+	// 풀이 부족할 시에 몇 칸씩 늘릴지
+	UPROPERTY(EditInstanceOnly, Category = "Spawn|Pool")
+	int32 PoolGrowthCount = 10;
+
 	// 스폰을 위한 타이머
 	FTimerHandle SpawnTimerHandle;
 
@@ -66,5 +89,6 @@ private:
 	// 서버 기준 이번 웨이브가 시작된 시간
 	double WaveStartTime = 0.0;
 
+	// 이번 웨이브 스폰 중이면 true, 모든 스폰이 완료되면 false
 	bool bSpawning = false;
 };
