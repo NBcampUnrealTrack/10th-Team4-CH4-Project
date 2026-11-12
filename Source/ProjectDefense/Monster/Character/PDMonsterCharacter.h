@@ -27,10 +27,14 @@ public:
 	APDMonsterCharacter();
 
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 		
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(
+		FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	
 	void SetMonsterState(EMonsterState NewState);
 	EMonsterState GetMonsterState() const;
 	int RollDropCoin() const;
@@ -47,11 +51,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
 	float DestroyDelay;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
-	int DropMinCoin;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
-	int DropMaxCoin;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
+	FDataTableRowHandle MonsterDataTableRowHandle; 
 	
 	FTimerHandle DestroyTimerHandle;
 	bool IsPendingDestroy;

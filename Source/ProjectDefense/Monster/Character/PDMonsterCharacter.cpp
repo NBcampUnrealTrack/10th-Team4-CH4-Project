@@ -13,6 +13,7 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/OverlapResult.h"
 #include "Kismet/GameplayStatics.h"
+#include "Monster/MonsterData.h"
 #include "Monster/AiController/PDAiController.h"
 #include "Perception/AISenseConfig_Damage.h"
 #include "Perception/AISense_Damage.h"
@@ -26,18 +27,11 @@ APDMonsterCharacter::APDMonsterCharacter()
 	DestroyDelay = 5.0f;
 
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
-	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.0f, 0.0f, 100.0f);
-	StatComponent->CreateNewFloatStat(EStatKey::Defense, 0.0f, 0.0f, 100.0f);
-	StatComponent->CreateNewFloatStat(EStatKey::Attack, 10.0f, 0.0f, 100.0f);
-
 	StatComponent->SetIsReplicated(true);
-
+	
 	//TODO: 공톹 부분이니 Const Header같은거 만들어서 거기에 넣는다.
 	Tags.Add("Monster");
 
-	DropMinCoin = 10;
-	DropMaxCoin = 100;
-	
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }
 
@@ -47,12 +41,6 @@ void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimePrope
 
 	DOREPLIFETIME(APDMonsterCharacter, MonsterState);
 	DOREPLIFETIME(APDMonsterCharacter, StatComponent);
-}
-
-// Called every frame
-void APDMonsterCharacter::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
 }
 
 // Called to bind functionality to input
@@ -81,7 +69,10 @@ EMonsterState APDMonsterCharacter::GetMonsterState() const
 
 int APDMonsterCharacter::RollDropCoin() const
 {
-	return FMath::RandRange(DropMinCoin, DropMaxCoin);
+	FMonsterData* MonsterData 
+		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::RollDropCoin");
+	
+	return FMath::RandRange(MonsterData->MinCoin, MonsterData->MaxCoin);
 }
 
 void APDMonsterCharacter::TryToDestroy()
@@ -168,3 +159,40 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 
 	return RealDamage;
 }
+
+#if WITH_EDITOR
+void APDMonsterCharacter::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(PropertyChangedEvent);
+	
+	const FName PropertyName =
+	PropertyChangedEvent.GetMemberPropertyName();
+
+	if (PropertyName ==
+		GET_MEMBER_NAME_CHECKED(APDMonsterCharacter, MonsterDataTableRowHandle))
+	{
+		StatComponent->ClearAllStats();
+		
+		FMonsterData* MonsterDataTable 
+			= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::APDMonsterCharacter");	
+		
+		StatComponent->CreateNewFloatStat(
+			EStatKey::Attack
+			, MonsterDataTable->Attack
+			, 0.0f
+			, FLT_MAX);
+		
+		StatComponent->CreateNewFloatStat(
+			EStatKey::Defense
+			, MonsterDataTable->Defense
+			, 0.0f
+			, FLT_MAX);
+		
+		StatComponent->CreateNewFloatStat(
+			EStatKey::Hp
+			, MonsterDataTable->Hp
+			, 0.0f
+			, MonsterDataTable->Hp);
+	}
+}
+#endif
