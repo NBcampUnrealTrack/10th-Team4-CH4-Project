@@ -32,7 +32,6 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
     if (Slot == EWeaponSlot::Secondary)
     {
         EquipDefaultPistol();
-
         return;
     }
 
@@ -40,7 +39,7 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
     if (Slot == EWeaponSlot::Primary)
     {
         FName WeaponId = PDPlayerState->GetPrimaryWeaponId();
-        FShopItemData WeaponData;
+        FWeaponData WeaponData;
 
         if (!GetWeaponData(WeaponId, WeaponData))
         {
@@ -48,7 +47,7 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
             return;
         }
 
-        if (SpawnWeaponClass(WeaponData.WeaponeActor, WeaponData.WeaponType))
+        if (SpawnWeaponClass(WeaponData.WeaponActor, WeaponData.WeaponType))
         {
             PDPlayerState->SetEquippedWeaponSlot(EWeaponSlot::Primary);
         }
@@ -94,8 +93,8 @@ bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName N
         return false;
     }
 
-    // DataTable에서 무기 정보 조회
-    FShopItemData WeaponData;
+    // 무기 데이터 조회
+    FWeaponData WeaponData;
 
     if (!GetWeaponData(NewWeaponId, WeaponData))
     {
@@ -110,7 +109,7 @@ bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName N
     // 현재 주무기를 장착 중이라면 새 무기 생성
     if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
     {
-        if (!SpawnWeaponClass(WeaponData.WeaponeActor, NewWeaponType))
+        if (!SpawnWeaponClass(WeaponData.WeaponActor, NewWeaponType))
         {
             return false;
         }
@@ -159,14 +158,14 @@ bool UPDWeaponComponent::EquipDefaultPistol()
     return true;
 }
 
-void UPDWeaponComponent::SetShopItemDataTable(UDataTable* InDataTable)
+void UPDWeaponComponent::SetWeaponDataTable(UDataTable* InDataTable)
 {
     if (!GetOwner() || !GetOwner()->HasAuthority())
     {
         return;
     }
 
-    ShopItemDataTable = InDataTable;
+    WeaponDataTable = InDataTable;
 }
 
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
@@ -232,21 +231,21 @@ bool UPDWeaponComponent::SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, 
     return true;
 }
 
-bool UPDWeaponComponent::GetWeaponData(FName WeaponId, FShopItemData& OutWeaponData) const
+bool UPDWeaponComponent::GetWeaponData(FName WeaponId, FWeaponData& OutWeaponData) const
 {
-    if (!ShopItemDataTable || WeaponId.IsNone())
+    if (!WeaponDataTable || WeaponId.IsNone())
     {
         return false;
     }
 
-    const FShopItemData* FoundData = ShopItemDataTable->FindRow<FShopItemData>(WeaponId, TEXT("GetWeaponData"));
+    const FWeaponData* FoundData = WeaponDataTable->FindRow<FWeaponData>(WeaponId, TEXT("GetWeaponData"));
 
     if (!FoundData)
     {
         return false;
     }
 
-    if (FoundData->ItemType != EShopItemType::Weapon || !FoundData->WeaponeActor)
+    if (!FoundData->WeaponActor)
     {
         return false;
     }

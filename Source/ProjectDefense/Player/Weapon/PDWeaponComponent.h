@@ -29,19 +29,19 @@ public:
 
     bool EquipDefaultPistol();
 
-    void SetShopItemDataTable(UDataTable* InDataTable);
+    void SetWeaponDataTable(UDataTable* InDataTable);
 
 protected:
     class APDPlayerState* GetPDPlayerState() const;
 
     bool SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, EWeaponType WeaponType);
 
-    bool GetWeaponData(FName WeaponId, FShopItemData& OutWeaponData) const;
+    bool GetWeaponData(FName WeaponId, FWeaponData& OutWeaponData) const;
 
 protected:
     // 현재 장착된 무기 액터
     UPROPERTY()
-    TObjectPtr<AActor> CurrentWeaponActor;
+    TObjectPtr<AWeaponBase> CurrentWeaponActor;
 
     // 현재 장착된 무기 종류
     UPROPERTY()
@@ -51,5 +51,5 @@ protected:
     TSubclassOf<AWeaponBase> PistolWeaponClass;
 
     UPROPERTY()
-    TObjectPtr<UDataTable> ShopItemDataTable;
+    TObjectPtr<UDataTable> WeaponDataTable;
 };
