@@ -7,6 +7,7 @@
 #include "Net/UnrealNetwork.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Components/CapsuleComponent.h"
 #include "Core/GameModeBase/PDGameModeBase.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "Engine/DamageEvents.h"
@@ -67,6 +68,14 @@ void APDMonsterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 void APDMonsterCharacter::SetMonsterState(EMonsterState NewState)
 {
 	MonsterState = NewState;
+	
+	if (EMonsterState::Death == MonsterState)
+	{
+		UCapsuleComponent* Capsule = GetCapsuleComponent();
+		JASSERT(IsValid(Capsule), "CapsuleComponent is null");
+
+		Capsule->SetCollisionProfileName(TEXT("DeadMonster"));
+	}
 }
 
 EMonsterState APDMonsterCharacter::GetMonsterState() const
@@ -155,7 +164,7 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 
 		if (NewHp <= 0.0f)
 		{
-			MonsterState = EMonsterState::Death;
+			SetMonsterState(EMonsterState::Death);
 
 			GetWorld()->GetTimerManager().SetTimer(
 				DestroyTimerHandle
