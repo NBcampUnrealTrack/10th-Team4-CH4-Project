@@ -189,7 +189,7 @@ void APDPlayerState::InitializeDefaultInventory()
 		return;
 	}
 
-	const FName DefaultWeaponId = FName(TEXT("Pistol"));
+	const FName DefaultWeaponId = FName(TEXT("W00")); // Pistol
 
 	// 기본 지급 무기: 권총
 	if (InventoryComponent->HasWeapon(DefaultWeaponId))
