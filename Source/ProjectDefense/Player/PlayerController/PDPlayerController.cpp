@@ -21,6 +21,11 @@ APDPlayerController::APDPlayerController()
 {
 }
 
+bool APDPlayerController::IsShopOpen() const
+{
+	return IsValid(ShopPresenter) && ShopPresenter->IsShopOpen();
+}
+
 bool APDPlayerController::IsPauseMenuOpen() const
 {
 	return IsValid(PauseMenuWidget) && PauseMenuWidget->IsInViewport();
@@ -190,7 +195,7 @@ void APDPlayerController::TogglePauseMenu()
 	}
 
 	// 상점 UI에서 Esc 메뉴 못 열게 하기
-	if (IsValid(ShopPresenter) && ShopPresenter->IsShopOpen())
+	if (IsShopOpen())
 	{
 		return;
 	}
@@ -432,101 +437,135 @@ void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
 		return;
 	}
 
-	// 현재는 무기 구매만 처리
-	if (FoundItem->ItemType != EShopItemType::Weapon)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Unsupported Item Type"));
-		return;
-	}
-
-	// 가격 검증
+	// 공통 가격 검증
 	if (FoundItem->Price < 0)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Invalid Price: %d"), FoundItem->Price);
+		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Invalid Price"));
 		return;
 	}
 
-	// 무기 종류 검증
-	const bool bIsPrimaryWeapon =
-		FoundItem->WeaponType == EWeaponType::AssaultRifle ||
-		FoundItem->WeaponType == EWeaponType::Shotgun ||
-		FoundItem->WeaponType == EWeaponType::SniperRifle;
+	// 상품 종류에 따른 구매 처리
+	bool bPurchaseSuccess = false;
 
-	if (!bIsPrimaryWeapon || !FoundItem->WeaponeActor)
+	switch (FoundItem->ItemType)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Invalid Weapon Data"));
+	case EShopItemType::Weapon:
+		bPurchaseSuccess = PurchaseWeapon(*FoundItem);
+		break;
+
+	case EShopItemType::Consume:
+		bPurchaseSuccess = PurchaseConsumeItem(*FoundItem);
+		break;
+
+	case EShopItemType::Bullet:
+		bPurchaseSuccess = PurchaseBulletItem(*FoundItem);
+		break;
+
+	default:
+		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Unknown Item Type"));
 		return;
 	}
 
-	// PlayerState 확인
+	if (!bPurchaseSuccess)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Purchase Failed: %s"), *ItemId.ToString());
+	}
+}
+
+bool APDPlayerController::ValidateWeaponItem(const FShopItemData& ItemData) const
+{
+	const bool bIsPrimaryWeapon =
+		ItemData.WeaponType == EWeaponType::AssaultRifle ||
+		ItemData.WeaponType == EWeaponType::Shotgun ||
+		ItemData.WeaponType == EWeaponType::SniperRifle;
+
+	if (!bIsPrimaryWeapon || !ItemData.WeaponeActor)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ValidateWeaponItem // Invalid Weapon Data"));
+		return false;
+	}
+
+	return true;
+}
+
+bool APDPlayerController::PurchaseWeapon(const FShopItemData& ItemData)
+{
+	if (!ValidateWeaponItem(ItemData))
+	{
+		return false;
+	}
+
 	APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
 
 	if (!IsValid(PDPlayerState))
 	{
-		return;
+		return false;
 	}
 
-	// 보유 골드 확인
-	if (PDPlayerState->GetGold() < FoundItem->Price)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Not Enough Gold"));
-		return;
-	}
-
-	// 인벤토리 확인
 	UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
 
 	if (!IsValid(Inventory))
 	{
-		UE_LOG(LogTemp, Error, TEXT("Server_TryPurchaseItem // Inventory Not Found"));
-		return;
+		return false;
 	}
 
-	// 이미 보유한 무기인지 확인
-	if (Inventory->HasWeapon(ItemId))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Already Owned: %s"), *ItemId.ToString());
-		return;
-	}
-
-	// 캐릭터 및 WeaponComponent 사전 검증
 	APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(GetPawn());
 
 	if (!IsValid(PlayerCharacter))
 	{
-		UE_LOG(LogTemp, Error, TEXT("Server_TryPurchaseItem // PlayerCharacter Not Found"));
-		return;
+		return false;
 	}
 
 	UPDWeaponComponent* WeaponComponent = PlayerCharacter->GetWeaponComponent();
 
 	if (!IsValid(WeaponComponent))
 	{
-		UE_LOG(LogTemp, Error, TEXT("Server_TryPurchaseItem // WeaponComponent Not Found"));
-		return;
+		return false;
 	}
 
-	// 인벤토리에 무기 등록
-	if (!Inventory->AddWeapon(ItemId))
+	// 보유한 무기는 교체
+	if (Inventory->HasWeapon(ItemData.ItemId))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Add Weapon Failed"));
-		return;
+		WeaponComponent->ReplacePrimaryWeapon(ItemData.WeaponType, ItemData.ItemId);
+		return true;
+	}
+
+	if (PDPlayerState->GetGold() < ItemData.Price)
+	{
+		return false;
+	}
+
+	// 인벤토리 등록
+	if (!Inventory->AddWeapon(ItemData.ItemId))
+	{
+		return false;
 	}
 
 	// 골드 차감
-	if (FoundItem->Price > 0 && !PDPlayerState->TrySpendGold(FoundItem->Price))
+	if (ItemData.Price > 0 && !PDPlayerState->TrySpendGold(ItemData.Price))
 	{
-		// 골드 차감 실패 시 인벤토리 등록 취소
-		Inventory->RemoveWeapon(ItemId);
-
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Spend Gold Failed"));
-		return;
+		Inventory->RemoveWeapon(ItemData.ItemId);
+		return false;
 	}
 
 	// 주무기 교체
-	if (!WeaponComponent->ReplacePrimaryWeapon(FoundItem->WeaponType, ItemId))
+	if (!WeaponComponent->ReplacePrimaryWeapon(ItemData.WeaponType, ItemData.ItemId))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Replace Primary Weapon Failed"));
-		return;
+		// 현재는 교체 실패 시 환불 처리가 필요함
+		// 골드 환불 함수 확인 후 추가
+		Inventory->RemoveWeapon(ItemData.ItemId);
+		return false;
 	}
+
+	return true;
+}
+
+bool APDPlayerController::PurchaseConsumeItem(const FShopItemData& ItemData)
+{
+	return true;
+}
+
+bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
+{
+	return true;
 }

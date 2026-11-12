@@ -11,6 +11,7 @@ class UShopPresenter;
 class UUserWidget;
 class UInputAction;
 class UDataTable;
+struct FShopItemData;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
@@ -22,6 +23,7 @@ public:
 
 	FOnPlayerStateReady OnPlayerStateReady;
 
+	bool IsShopOpen() const;
 	bool IsPauseMenuOpen() const;
 
 protected:
@@ -46,6 +48,14 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_TryPurchaseItem(FName ItemId);
+
+	// 무기 상품 검증
+	bool ValidateWeaponItem(const FShopItemData& ItemData) const;
+
+	// 상품 구매 처리
+	bool PurchaseWeapon(const FShopItemData& ItemData);
+	bool PurchaseConsumeItem(const FShopItemData& ItemData);
+	bool PurchaseBulletItem(const FShopItemData& ItemData);
 
 protected:
 	// 입력

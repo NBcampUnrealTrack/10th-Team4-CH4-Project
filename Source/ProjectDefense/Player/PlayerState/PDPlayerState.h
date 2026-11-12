@@ -164,7 +164,7 @@ private:
 	FName PrimaryWeaponId = NAME_None;
 
 	UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
-	FName SecondaryWeaponId = FName("Pistol");
+	FName SecondaryWeaponId = FName("W00");
 
 	UPROPERTY(ReplicatedUsing = OnRep_EquippedWeaponSlot, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Weapon", meta = (AllowPrivateAccess = "true"))
 	EWeaponSlot EquippedWeaponSlot = EWeaponSlot::Secondary;
