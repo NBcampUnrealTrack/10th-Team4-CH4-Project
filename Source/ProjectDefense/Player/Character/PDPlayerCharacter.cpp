@@ -158,6 +158,23 @@ void APDPlayerCharacter::Multicast_PlayHitReact_Implementation()
     }
 }
 
+void APDPlayerCharacter::Multicast_PlayEquipPrimaryMontage_Implementation()
+{
+    if (!EquipPrimaryMontage || !GetMesh())
+    {
+        return;
+    }
+
+    UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+
+    if (!AnimInstance)
+    {
+        return;
+    }
+
+    AnimInstance->Montage_Play(EquipPrimaryMontage);
+}
+
 void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
 {
     if (!EquipSecondaryMontage || !GetMesh())
@@ -196,6 +213,24 @@ void APDPlayerCharacter::Multicast_PlayDeathMontage_Implementation(int32 Montage
     }
 }
 
+void APDPlayerCharacter::HandleEquipPrimaryNotify()
+{
+    // 서버에서만 작동
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return;
+    }
+
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS || PS->IsDead())
+    {
+        return;
+    }
+
+    WeaponComponent->EquipWeapon(EWeaponSlot::Primary);
+}
+
 void APDPlayerCharacter::HandleEquipSecondaryNotify()
 {
     // 서버에서만 작동
@@ -222,6 +257,12 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
         return;
     }
 
+    if (HasAuthority())
+    {
+        bIsFiring = false;
+        GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+    }
+
     // 이동 중지
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->DisableMovement();
@@ -233,6 +274,50 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
     {
         const int32 RandomIndex = FMath::RandRange(0, DeathMontages.Num() - 1);
         Multicast_PlayDeathMontage(RandomIndex);
+    }
+}
+
+void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
+{
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS || !GetMesh())
+    {
+        return;
+    }
+
+    int32 MontageIndex = INDEX_NONE;
+
+    switch (PS->GetPrimaryWeapon())
+    {
+    case EWeaponType::AssaultRifle:
+    case EWeaponType::SniperRifle:
+        MontageIndex = 0;
+        break;
+
+    case EWeaponType::Shotgun:
+        MontageIndex = 1;
+        break;
+
+    default:
+        return;
+    }
+
+    if (!PrimaryFireMontages.IsValidIndex(MontageIndex))
+    {
+        return;
+    }
+
+    UAnimMontage* SelectedMontage = PrimaryFireMontages[MontageIndex];
+
+    if (!SelectedMontage)
+    {
+        return;
+    }
+
+    if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+    {
+        AnimInstance->Montage_Play(SelectedMontage);
     }
 }
 
@@ -255,7 +340,9 @@ void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
 
 bool APDPlayerCharacter::IsAlive()
 {
-    return false;
+    const APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    return PS && !PS->IsDead();
 }
 
 void APDPlayerCharacter::PossessedBy(AController* NewController)
@@ -366,6 +453,13 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             this,
             &APDPlayerCharacter::Attack
         );
+
+        EnhancedInputComponent->BindAction(
+            AttackAction,
+            ETriggerEvent::Completed,
+            this,
+            &APDPlayerCharacter::StopAttack
+        );
     }
 
     // 주무기 장착 입력 바인딩
@@ -432,6 +526,11 @@ void APDPlayerCharacter::Attack(const FInputActionValue& Value)
     }
 
     Server_Attack();
+}
+
+void APDPlayerCharacter::StopAttack()
+{
+    Server_StopAttack();
 }
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
@@ -510,10 +609,159 @@ void APDPlayerCharacter::StopSprint(const FInputActionValue& Value)
     Server_SetSprinting(false);
 }
 
+void APDPlayerCharacter::HandleAutoFire()
+{
+    if (!HasAuthority() || !bIsFiring)
+    {
+        return;
+    }
+
+    APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!PDPlayerState || PDPlayerState->IsDead())
+    {
+        bIsFiring = false;
+        GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+        return;
+    }
+
+    // 현재 장착한 무기 확인
+    EWeaponType EquippedWeaponType =
+        PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary
+        ? PDPlayerState->GetPrimaryWeapon()
+        : PDPlayerState->GetSecondaryWeapon();
+
+    if (EquippedWeaponType != EWeaponType::AssaultRifle)
+    {
+        bIsFiring = false;
+        GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+        return;
+    }
+
+    if (FireOnce())
+    {
+        Multicast_PlayPrimaryFireMontage();
+    }
+}
+
+bool APDPlayerCharacter::FireOnce()
+{
+    if (!HasAuthority())
+    {
+        return false;
+    }
+
+    // 발사 쿨다운 검사
+    const float CurrentTime = GetWorld()->GetTimeSeconds();
+
+    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
+    {
+        return false;
+    }
+
+    LastFireTime = CurrentTime;
+
+    // 발사 시작 위치와 방향 계산
+    const FVector Start = FPCamera->GetComponentLocation();
+    const FVector Direction = GetBaseAimRotation().Vector();
+
+    // 단일 라인 트레이스 실행
+    return FireSingleTrace(Start, Direction);
+}
+
+bool APDPlayerCharacter::FireShotgun()
+{
+    if (!HasAuthority())
+    {
+        return false;
+    }
+
+    // 발사 쿨다운 검사
+    const float CurrentTime = GetWorld()->GetTimeSeconds();
+
+    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
+    {
+        return false;
+    }
+
+    LastFireTime = CurrentTime;
+
+    // 발사 시작 위치와 기본 방향
+    const FVector Start = FPCamera->GetComponentLocation();
+    const FVector Forward = GetBaseAimRotation().Vector();
+
+    // 산탄총 설정
+    const int32 PelletCount = 8;
+    const float SpreadAngle = 10.f;
+
+    // 산탄총 탄환 발사
+    for (int32 i = 0; i < PelletCount; ++i)
+    {
+        const FVector RandomDirection = FMath::VRandCone(Forward, FMath::DegreesToRadians(SpreadAngle));
+        FireSingleTrace(Start, RandomDirection);
+    }
+
+    return true;
+}
+
+bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Direction)
+{
+    const float AttackRange = 2000.f;
+    const FVector End = Start + (Direction * AttackRange);
+
+    FHitResult HitResult;
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+
+    const bool bHit = GetWorld()->LineTraceSingleByChannel(
+        HitResult,
+        Start,
+        End,
+        ECC_Visibility,
+        Params
+    );
+
+    DrawDebugLine(
+        GetWorld(),
+        Start,
+        End,
+        bHit ? FColor::Green : FColor::Red,
+        false,
+        2.f,
+        0,
+        1.f
+    );
+
+    if (!bHit)
+    {
+        return true;
+    }
+
+    AActor* HitActor = HitResult.GetActor();
+
+    if (!HitActor || !HitActor->ActorHasTag(FName("Monster")))
+    {
+        return true;
+    }
+
+    const float Damage = 20.f;
+
+    UGameplayStatics::ApplyPointDamage(
+        HitActor,
+        Damage,
+        Direction,
+        HitResult,
+        GetController(),
+        this,
+        nullptr
+    );
+
+    return true;
+}
+
 void APDPlayerCharacter::Server_Attack_Implementation()
 {
-    // 서버에서만 작동
-    if (!HasAuthority())
+    if (!HasAuthority() || bIsFiring)
     {
         return;
     }
@@ -525,61 +773,61 @@ void APDPlayerCharacter::Server_Attack_Implementation()
         return;
     }
 
-    if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
+    EWeaponSlot EquippedSlot = PDPlayerState->GetEquippedWeaponSlot();
+
+    EWeaponType EquippedWeaponType =
+        EquippedSlot == EWeaponSlot::Primary
+        ? PDPlayerState->GetPrimaryWeapon()
+        : PDPlayerState->GetSecondaryWeapon();
+
+    // 돌격소총: 연사
+    if (EquippedWeaponType == EWeaponType::AssaultRifle)
     {
-        // 추후 구현
+        bIsFiring = true;
+
+        // 첫 발은 즉시 발사
+        if (FireOnce())
+        {
+            Multicast_PlayPrimaryFireMontage();
+        }
+
+        // 이후 FireInterval 간격으로 반복 발사
+        GetWorld()->GetTimerManager().SetTimer(
+            FireTimerHandle,
+            this,
+            &APDPlayerCharacter::HandleAutoFire,
+            FireInterval,
+            true
+        );
     }
-    else if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Secondary)
+    // 산탄총: 여러 발의 산탄을 한 번에 발사
+    else if (EquippedWeaponType == EWeaponType::Shotgun)
     {
-        Multicast_PlaySecondaryFireMontage();
+        if (FireShotgun())
+        {
+            Multicast_PlayPrimaryFireMontage();
+        }
     }
+    // 권총: 단발
+    else
+    {
+        if (FireOnce())
+        {
+            Multicast_PlaySecondaryFireMontage();
+        }
+    }
+}
 
-    // Line Trace 설정
-    FVector Start = FPCamera->GetComponentLocation();
-    FRotator AimRotation = GetBaseAimRotation();
-    FVector Forward = AimRotation.Vector();
-    float AttackRange = 2000.f; // 공격 사거리 (임시) * 무기 액터에서 값을 가져와야 함
-    FVector End = Start + (Forward * AttackRange);
-
-    FHitResult HitResult;
-
-    FCollisionQueryParams Params;
-    Params.AddIgnoredActor(this);
-
-    // Line Trace (무기에 따라 달라질 수 있음)
-    bool bHit = GetWorld()->LineTraceSingleByChannel(
-        HitResult,
-        Start,
-        End,
-        ECC_Visibility,
-        Params
-    );
-    DrawDebugLine(GetWorld(), Start, End, bHit ? FColor::Green : FColor::Red, false, 2.f, 0, 1.f);
-
-    if (!bHit)
+void APDPlayerCharacter::Server_StopAttack_Implementation()
+{
+    if (!HasAuthority())
     {
         return;
     }
 
-    // 피격 대상
-    AActor* HitActor = HitResult.GetActor();
+    bIsFiring = false;
 
-    if (!HitActor || !HitActor->ActorHasTag(FName("Monster")))
-    {
-        return;
-    }
-
-	float Damage = 20.f; // 공격력 (임시) * 무기 액터에서 값을 가져와야 함
-    AController* InstigatorController = GetController();
-    UGameplayStatics::ApplyPointDamage(
-        HitActor,
-        Damage,
-        Forward,
-        HitResult,
-        InstigatorController,
-        this,
-        nullptr
-    );
+    GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
 }
 
 void APDPlayerCharacter::Server_SetSprinting_Implementation(bool bIsSprinting)
@@ -606,6 +854,9 @@ void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
         return;
     }
 
+    bIsFiring = false;
+    GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+
     if (!WeaponComponent)
     {
         return;
@@ -613,9 +864,9 @@ void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
 
     if (Slot == EWeaponSlot::Primary)
     {
-        WeaponComponent->EquipWeapon(Slot);
+        Multicast_PlayEquipPrimaryMontage();
+        return;
     }
-    // 보조무기 장착
     else if (Slot == EWeaponSlot::Secondary)
     {
         Multicast_PlayEquipSecondaryMontage();
