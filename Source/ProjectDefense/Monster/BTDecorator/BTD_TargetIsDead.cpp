@@ -16,7 +16,7 @@ bool UBTD_TargetIsDead::CalculateRawConditionValue(UBehaviorTreeComponent& Owner
 	UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
 	UObject* TargetObject = Blackboard->GetValueAsObject(TargetActorKey.SelectedKeyName);
 	IAliveStateInterface* AliveInterface = Cast<IAliveStateInterface>(TargetObject);
-	JASSERT_BOOL((nullptr == AliveInterface)
+	JASSERT_BOOL((nullptr != AliveInterface)
 		, "TargetActor does not implement IAliveStateInterface");
 	
 	return !AliveInterface->IsAlive();
