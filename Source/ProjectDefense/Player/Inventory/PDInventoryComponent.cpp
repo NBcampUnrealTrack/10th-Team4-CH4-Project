@@ -77,5 +77,6 @@ void UPDInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-    DOREPLIFETIME(UPDInventoryComponent, OwnedWeaponIds);
+    // 보유 무기 목록은 소유자에게만 복제
+    DOREPLIFETIME_CONDITION(UPDInventoryComponent, OwnedWeaponIds, COND_OwnerOnly);
 }
