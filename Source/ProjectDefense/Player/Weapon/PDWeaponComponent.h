@@ -6,9 +6,9 @@
 #include "Context/ItemContext.h"
 #include "PDWeaponComponent.generated.h"
 
-class AActor;
 class AWeaponBase;
 class UDataTable;
+class APDPlayerState;
 
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class PROJECTDEFENSE_API UPDWeaponComponent : public UActorComponent
@@ -24,18 +24,19 @@ public:
     // 현재 장착 중인 무기 해제
     void UnequipCurrentWeapon();
 
-    // 주무기 교체 (상점에서 사용)
+    // 주무기 교체
     bool ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 
-    bool EquipDefaultPistol();
-
+    // 무기 데이터 테이블 설정
     void SetWeaponDataTable(UDataTable* InDataTable);
 
 protected:
-    class APDPlayerState* GetPDPlayerState() const;
+    APDPlayerState* GetPDPlayerState() const;
 
+    // 무기 액터 생성 및 장착
     bool SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, EWeaponType WeaponType);
 
+    // 무기 데이터 조회
     bool GetWeaponData(FName WeaponId, FWeaponData& OutWeaponData) const;
 
 protected:
@@ -47,9 +48,7 @@ protected:
     UPROPERTY()
     EWeaponType CurrentWeaponType = EWeaponType::None;
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Weapon")
-    TSubclassOf<AWeaponBase> PistolWeaponClass;
-
+    // 무기 데이터 테이블
     UPROPERTY()
     TObjectPtr<UDataTable> WeaponDataTable;
 };

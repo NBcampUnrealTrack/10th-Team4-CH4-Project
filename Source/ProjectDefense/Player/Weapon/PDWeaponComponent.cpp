@@ -1,16 +1,14 @@
 ﻿#include "PDWeaponComponent.h"
 #include "Player/PlayerState/PDPlayerState.h"
+#include "Player/Inventory/PDInventoryComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/Character.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Actor/Weapon/WeaponBase.h"
-#include "Player/Inventory/PDInventoryComponent.h"
-#include "Context/ItemContext.h"
 #include "Engine/DataTable.h"
 
 UPDWeaponComponent::UPDWeaponComponent()
 {
-    SetIsReplicatedByDefault(true);
 }
 
 void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
@@ -28,29 +26,62 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
         return;
     }
 
-    // 보조무기 장착
-    if (Slot == EWeaponSlot::Secondary)
+    // 장착할 무기 ID 결정
+    FName WeaponId = NAME_None;
+
+    switch (Slot)
     {
-        EquipDefaultPistol();
+    case EWeaponSlot::Primary:
+        WeaponId = PDPlayerState->GetPrimaryWeaponId();
+        break;
+
+    case EWeaponSlot::Secondary:
+        WeaponId = PDPlayerState->GetSecondaryWeaponId();
+        break;
+
+    default:
         return;
     }
 
-    // 주무기 장착
-    if (Slot == EWeaponSlot::Primary)
+    if (WeaponId.IsNone())
     {
-        FName WeaponId = PDPlayerState->GetPrimaryWeaponId();
-        FWeaponData WeaponData;
+        return;
+    }
 
-        if (!GetWeaponData(WeaponId, WeaponData))
-        {
-            UE_LOG(LogTemp, Warning, TEXT("[Weapon] Failed to find primary weapon: %s"), *WeaponId.ToString());
-            return;
-        }
+    // 인벤토리 소유 여부 확인
+    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
 
-        if (SpawnWeaponClass(WeaponData.WeaponActor, WeaponData.WeaponType))
-        {
-            PDPlayerState->SetEquippedWeaponSlot(EWeaponSlot::Primary);
-        }
+    if (!Inventory || !Inventory->HasWeapon(WeaponId))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Weapon] Player does not own weapon: %s"), *WeaponId.ToString());
+        return;
+    }
+
+    // 무기 데이터 조회
+    FWeaponData WeaponData;
+
+    if (!GetWeaponData(WeaponId, WeaponData))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Weapon] Failed to find weapon: %s"), *WeaponId.ToString());
+        return;
+    }
+
+    // 슬롯과 무기 종류 검증
+    const bool bIsValidWeaponType =
+        (Slot == EWeaponSlot::Primary && WeaponData.WeaponType != EWeaponType::None && WeaponData.WeaponType != EWeaponType::Pistol)
+        ||
+        (Slot == EWeaponSlot::Secondary && WeaponData.WeaponType == EWeaponType::Pistol);
+
+    if (!bIsValidWeaponType)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Weapon] Invalid weapon type for slot: %s"), *WeaponId.ToString());
+        return;
+    }
+
+    // 무기 생성 및 장착
+    if (SpawnWeaponClass(WeaponData.WeaponActor, WeaponData.WeaponType))
+    {
+        PDPlayerState->SetEquippedWeaponSlot(Slot);
     }
 }
 
@@ -66,8 +97,9 @@ void UPDWeaponComponent::UnequipCurrentWeapon()
     {
         CurrentWeaponActor->Destroy();
         CurrentWeaponActor = nullptr;
-        CurrentWeaponType = EWeaponType::None;
-	}
+    }
+
+    CurrentWeaponType = EWeaponType::None;
 }
 
 bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
@@ -117,43 +149,6 @@ bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName N
 
     // PlayerState의 주무기 정보 갱신
     PDPlayerState->SetPrimaryWeapon(NewWeaponType, NewWeaponId);
-
-    return true;
-}
-
-bool UPDWeaponComponent::EquipDefaultPistol()
-{
-    if (!GetOwner() || !GetOwner()->HasAuthority())
-    {
-        return false;
-    }
-
-    APDPlayerState* PDPlayerState = GetPDPlayerState();
-
-    if (!PDPlayerState)
-    {
-        return false;
-    }
-
-    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
-
-    if (!Inventory || !Inventory->HasWeapon(FName("Pistol")))
-    {
-        return false;
-    }
-
-    if (!PistolWeaponClass)
-    {
-        UE_LOG(LogTemp, Error, TEXT("PistolWeaponClass is not assigned."));
-        return false;
-    }
-
-    if (!SpawnWeaponClass(PistolWeaponClass, EWeaponType::Pistol))
-    {
-        return false;
-    }
-
-    PDPlayerState->SetEquippedWeaponSlot(EWeaponSlot::Secondary);
 
     return true;
 }
@@ -217,14 +212,26 @@ bool UPDWeaponComponent::SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, 
         return false;
     }
 
-    NewWeapon->AttachToComponent(CharacterMesh, FAttachmentTransformRules::KeepWorldTransform, TEXT("WeaponSocket"));
+    // 캐릭터 메시 소켓에 부착
+    const bool bAttached = NewWeapon->AttachToComponent(
+        CharacterMesh,
+        FAttachmentTransformRules::KeepWorldTransform,
+        TEXT("WeaponSocket")
+    );
 
-    // ** 캐릭터에 부착된 무기의 충돌 비활성화 (이거 안 하면 캐릭터랑 충돌 일어나서 캐릭터 제멋대로 움직임)
+    if (!bAttached)
+    {
+        NewWeapon->Destroy();
+        return false;
+    }
+
+    // 캐릭터와 무기의 충돌 방지
     NewWeapon->SetActorEnableCollision(false);
 
-    // 기존 무기 장착 해제
+    // 기존 무기 해제
     UnequipCurrentWeapon();
 
+    // 현재 무기 정보 갱신
     CurrentWeaponActor = NewWeapon;
     CurrentWeaponType = WeaponType;
 
@@ -245,7 +252,14 @@ bool UPDWeaponComponent::GetWeaponData(FName WeaponId, FWeaponData& OutWeaponDat
         return false;
     }
 
+    // 무기 액터 클래스 확인
     if (!FoundData->WeaponActor)
+    {
+        return false;
+    }
+
+    // RowName과 ItemId가 다르게 설정된 경우 방지
+    if (!FoundData->ItemId.IsNone() && FoundData->ItemId != WeaponId)
     {
         return false;
     }
