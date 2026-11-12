@@ -75,10 +75,21 @@ struct FWeaponData : public FTableRowBase
 	int32 Pellet = 1;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 MagazineSize = 0;
+	int32 MaxMagazineSize = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float ReloadTime = 0.f;
+};
+
+// 무기별 런타임 데이터
+USTRUCT(BlueprintType)
+struct FWeaponRuntimeData
+{
+	GENERATED_BODY()
+
+	// 현재 탄창에 남은 탄약
+	UPROPERTY()
+	int32 CurrentMagazineSize = 0;
 };
 
 /**
