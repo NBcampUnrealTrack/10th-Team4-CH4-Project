@@ -26,15 +26,11 @@ public:
 	// Sets default values for this character's properties
 	APDMonsterCharacter();
 
+	virtual void BeginPlay() override;
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 		
-#if WITH_EDITOR
-	virtual void PostEditChangeProperty(
-		FPropertyChangedEvent& PropertyChangedEvent) override;
-#endif
-	
 	void SetMonsterState(EMonsterState NewState);
 	EMonsterState GetMonsterState() const;
 	int RollDropCoin() const;

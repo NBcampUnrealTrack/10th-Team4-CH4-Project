@@ -35,6 +35,34 @@ APDMonsterCharacter::APDMonsterCharacter()
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }
 
+void APDMonsterCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	StatComponent->ClearAllStats();
+		
+	FMonsterData* MonsterDataTable 
+		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::APDMonsterCharacter");	
+		
+	StatComponent->CreateNewFloatStat(
+		EStatKey::Attack
+		, MonsterDataTable->Attack
+		, 0.0f
+		, FLT_MAX);
+		
+	StatComponent->CreateNewFloatStat(
+		EStatKey::Defense
+		, MonsterDataTable->Defense
+		, 0.0f
+		, FLT_MAX);
+		
+	StatComponent->CreateNewFloatStat(
+		EStatKey::Hp
+		, MonsterDataTable->Hp
+		, 0.0f
+		, MonsterDataTable->Hp);
+}
+
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -159,40 +187,3 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 
 	return RealDamage;
 }
-
-#if WITH_EDITOR
-void APDMonsterCharacter::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
-{
-	Super::PostEditChangeProperty(PropertyChangedEvent);
-	
-	const FName PropertyName =
-	PropertyChangedEvent.GetMemberPropertyName();
-
-	if (PropertyName ==
-		GET_MEMBER_NAME_CHECKED(APDMonsterCharacter, MonsterDataTableRowHandle))
-	{
-		StatComponent->ClearAllStats();
-		
-		FMonsterData* MonsterDataTable 
-			= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::APDMonsterCharacter");	
-		
-		StatComponent->CreateNewFloatStat(
-			EStatKey::Attack
-			, MonsterDataTable->Attack
-			, 0.0f
-			, FLT_MAX);
-		
-		StatComponent->CreateNewFloatStat(
-			EStatKey::Defense
-			, MonsterDataTable->Defense
-			, 0.0f
-			, FLT_MAX);
-		
-		StatComponent->CreateNewFloatStat(
-			EStatKey::Hp
-			, MonsterDataTable->Hp
-			, 0.0f
-			, MonsterDataTable->Hp);
-	}
-}
-#endif
