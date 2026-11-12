@@ -340,7 +340,9 @@ void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
 
 bool APDPlayerCharacter::IsAlive()
 {
-    return false;
+    const APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    return PS && !PS->IsDead();
 }
 
 void APDPlayerCharacter::PossessedBy(AController* NewController)
@@ -649,31 +651,69 @@ bool APDPlayerCharacter::FireOnce()
         return false;
     }
 
+    // 발사 쿨다운 검사
     const float CurrentTime = GetWorld()->GetTimeSeconds();
 
-    if (LastFireTime >= 0.f &&
-        CurrentTime - LastFireTime < FireInterval)
+    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
     {
         return false;
     }
 
     LastFireTime = CurrentTime;
 
-    // Line Trace 설정
-    FVector Start = FPCamera->GetComponentLocation();
-    FRotator AimRotation = GetBaseAimRotation();
-    FVector Forward = AimRotation.Vector();
+    // 발사 시작 위치와 방향 계산
+    const FVector Start = FPCamera->GetComponentLocation();
+    const FVector Direction = GetBaseAimRotation().Vector();
 
-    float AttackRange = 2000.f;
-    FVector End = Start + (Forward * AttackRange);
+    // 단일 라인 트레이스 실행
+    return FireSingleTrace(Start, Direction);
+}
+
+bool APDPlayerCharacter::FireShotgun()
+{
+    if (!HasAuthority())
+    {
+        return false;
+    }
+
+    // 발사 쿨다운 검사
+    const float CurrentTime = GetWorld()->GetTimeSeconds();
+
+    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
+    {
+        return false;
+    }
+
+    LastFireTime = CurrentTime;
+
+    // 발사 시작 위치와 기본 방향
+    const FVector Start = FPCamera->GetComponentLocation();
+    const FVector Forward = GetBaseAimRotation().Vector();
+
+    // 산탄총 설정
+    const int32 PelletCount = 8;
+    const float SpreadAngle = 10.f;
+
+    // 산탄총 탄환 발사
+    for (int32 i = 0; i < PelletCount; ++i)
+    {
+        const FVector RandomDirection = FMath::VRandCone(Forward, FMath::DegreesToRadians(SpreadAngle));
+        FireSingleTrace(Start, RandomDirection);
+    }
+
+    return true;
+}
+
+bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Direction)
+{
+    const float AttackRange = 2000.f;
+    const FVector End = Start + (Direction * AttackRange);
 
     FHitResult HitResult;
-
     FCollisionQueryParams Params;
     Params.AddIgnoredActor(this);
 
-    // Line Trace
-    bool bHit = GetWorld()->LineTraceSingleByChannel(
+    const bool bHit = GetWorld()->LineTraceSingleByChannel(
         HitResult,
         Start,
         End,
@@ -697,7 +737,6 @@ bool APDPlayerCharacter::FireOnce()
         return true;
     }
 
-    // 피격 대상 확인
     AActor* HitActor = HitResult.GetActor();
 
     if (!HitActor || !HitActor->ActorHasTag(FName("Monster")))
@@ -705,15 +744,14 @@ bool APDPlayerCharacter::FireOnce()
         return true;
     }
 
-    float Damage = 20.f;
-    AController* InstigatorController = GetController();
+    const float Damage = 20.f;
 
     UGameplayStatics::ApplyPointDamage(
         HitActor,
         Damage,
-        Forward,
+        Direction,
         HitResult,
-        InstigatorController,
+        GetController(),
         this,
         nullptr
     );
@@ -762,19 +800,20 @@ void APDPlayerCharacter::Server_Attack_Implementation()
             true
         );
     }
-    // 나머지 무기: 단발
+    // 산탄총: 여러 발의 산탄을 한 번에 발사
+    else if (EquippedWeaponType == EWeaponType::Shotgun)
+    {
+        if (FireShotgun())
+        {
+            Multicast_PlayPrimaryFireMontage();
+        }
+    }
+    // 권총: 단발
     else
     {
         if (FireOnce())
         {
-            if (EquippedSlot == EWeaponSlot::Primary)
-            {
-                Multicast_PlayPrimaryFireMontage();
-            }
-            else if (EquippedSlot == EWeaponSlot::Secondary)
-            {
-                Multicast_PlaySecondaryFireMontage();
-            }
+            Multicast_PlaySecondaryFireMontage();
         }
     }
 }

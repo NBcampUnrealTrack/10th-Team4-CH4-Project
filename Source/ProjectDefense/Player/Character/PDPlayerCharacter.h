@@ -82,6 +82,10 @@ protected:
 
 	bool FireOnce();
 
+	bool FireShotgun();
+
+	bool FireSingleTrace(const FVector& Start, const FVector& Direction);
+
 	void HandleAutoFire();
 
 	UFUNCTION(Server, Reliable)
