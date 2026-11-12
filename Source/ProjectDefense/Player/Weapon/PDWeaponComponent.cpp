@@ -48,6 +48,12 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
         return;
     }
 
+    // 이미 동일한 무기가 장착되어 있다면 종료
+    if (PDPlayerState->GetEquippedWeaponSlot() == Slot && CurrentWeaponId == WeaponId && IsValid(CurrentWeaponActor))
+    {
+        return;
+    }
+
     // 인벤토리 소유 여부 확인
     UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
 
@@ -68,9 +74,12 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
 
     // 슬롯과 무기 종류 검증
     const bool bIsValidWeaponType =
-        (Slot == EWeaponSlot::Primary && WeaponData.WeaponType != EWeaponType::None && WeaponData.WeaponType != EWeaponType::Pistol)
+        (Slot == EWeaponSlot::Primary &&
+            WeaponData.WeaponType != EWeaponType::None &&
+            WeaponData.WeaponType != EWeaponType::Pistol)
         ||
-        (Slot == EWeaponSlot::Secondary && WeaponData.WeaponType == EWeaponType::Pistol);
+        (Slot == EWeaponSlot::Secondary &&
+            WeaponData.WeaponType == EWeaponType::Pistol);
 
     if (!bIsValidWeaponType)
     {
@@ -79,27 +88,28 @@ void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
     }
 
     // 무기 생성 및 장착
-    if (SpawnWeaponClass(WeaponData.WeaponActor, WeaponData.WeaponType))
-    {
-        PDPlayerState->SetEquippedWeaponSlot(Slot);
-    }
-}
-
-void UPDWeaponComponent::UnequipCurrentWeapon()
-{
-	// 서버에서만 작동
-    if (!GetOwner() || !GetOwner()->HasAuthority())
+    if (!SpawnWeaponClass(WeaponData.WeaponActor, WeaponData.WeaponType))
     {
         return;
     }
 
-    if (CurrentWeaponActor)
+    // 무기 데이터 및 런타임 상태 적용
+    ApplyWeaponData(WeaponId, WeaponData);
+
+    // PlayerState의 장착 슬롯 갱신
+    PDPlayerState->SetEquippedWeaponSlot(Slot);
+}
+
+void UPDWeaponComponent::DestroyCurrentWeapon()
+{
+    if (IsValid(CurrentWeaponActor))
     {
         CurrentWeaponActor->Destroy();
-        CurrentWeaponActor = nullptr;
     }
 
+    CurrentWeaponActor = nullptr;
     CurrentWeaponType = EWeaponType::None;
+    CurrentWeaponId = NAME_None;
 }
 
 bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
@@ -125,6 +135,15 @@ bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName N
         return false;
     }
 
+    // 인벤토리 소유 여부 확인
+    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
+
+    if (!Inventory || !Inventory->HasWeapon(NewWeaponId))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Weapon] Player does not own weapon: %s"), *NewWeaponId.ToString());
+        return false;
+    }
+
     // 무기 데이터 조회
     FWeaponData WeaponData;
 
@@ -138,8 +157,9 @@ bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName N
         return false;
     }
 
-    // 현재 주무기를 장착 중이라면 새 무기 생성
-    if (PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary)
+    const bool bIsPrimaryEquipped = PDPlayerState->GetEquippedWeaponSlot() == EWeaponSlot::Primary;
+
+    if (bIsPrimaryEquipped)
     {
         if (!SpawnWeaponClass(WeaponData.WeaponActor, NewWeaponType))
         {
@@ -148,7 +168,15 @@ bool UPDWeaponComponent::ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName N
     }
 
     // PlayerState의 주무기 정보 갱신
-    PDPlayerState->SetPrimaryWeapon(NewWeaponType, NewWeaponId);
+    if (!PDPlayerState->SetPrimaryWeapon(NewWeaponType, NewWeaponId))
+    {
+        return false;
+    }
+
+    if (bIsPrimaryEquipped)
+    {
+        ApplyWeaponData(NewWeaponId, WeaponData);
+    }
 
     return true;
 }
@@ -161,6 +189,75 @@ void UPDWeaponComponent::SetWeaponDataTable(UDataTable* InDataTable)
     }
 
     WeaponDataTable = InDataTable;
+}
+
+bool UPDWeaponComponent::ConsumeAmmo(int32 Amount)
+{
+    // 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return false;
+    }
+
+    // 소비량 및 현재 무기 검증
+    if (Amount <= 0 || CurrentWeaponId.IsNone() || !IsValid(CurrentWeaponActor))
+    {
+        return false;
+    }
+
+    // 현재 무기의 런타임 데이터 조회
+    FWeaponRuntimeData* RuntimeData = WeaponRuntimeDataMap.Find(CurrentWeaponId);
+
+    if (!RuntimeData)
+    {
+        return false;
+    }
+
+    // 탄약 부족 확인
+    if (RuntimeData->CurrentMagazineSize < Amount)
+    {
+        return false;
+    }
+
+    // 탄약 감소
+    RuntimeData->CurrentMagazineSize -= Amount;
+
+    return true;
+}
+
+int32 UPDWeaponComponent::GetCurrentMagazineSize() const
+{
+    if (CurrentWeaponId.IsNone() || !IsValid(CurrentWeaponActor))
+    {
+        return 0;
+    }
+
+    const FWeaponRuntimeData* RuntimeData = WeaponRuntimeDataMap.Find(CurrentWeaponId);
+
+    if (!RuntimeData)
+    {
+        return 0;
+    }
+
+    return RuntimeData->CurrentMagazineSize;
+}
+
+int32 UPDWeaponComponent::GetMaxMagazineSize() const
+{
+    if (CurrentWeaponId.IsNone() || !IsValid(CurrentWeaponActor))
+    {
+        return 0;
+    }
+
+    return EquippedWeaponData.MaxMagazineSize;
+}
+
+bool UPDWeaponComponent::CanReload() const
+{
+    const int32 CurrentAmmo = GetCurrentMagazineSize();
+    const int32 MaxAmmo = GetMaxMagazineSize();
+
+    return MaxAmmo > 0 && CurrentAmmo < MaxAmmo;
 }
 
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
@@ -192,16 +289,25 @@ bool UPDWeaponComponent::SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, 
 
     USkeletalMeshComponent* CharacterMesh = OwnerCharacter->GetMesh();
 
-    if (!CharacterMesh)
+    if (!CharacterMesh || !CharacterMesh->DoesSocketExist(TEXT("WeaponSocket")))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[Weapon] WeaponSocket does not exist."));
+        return false;
+    }
+
+    UWorld* World = GetWorld();
+
+    if (!World)
     {
         return false;
     }
 
+    // 무기 생성
     FActorSpawnParameters SpawnParams;
     SpawnParams.Owner = GetOwner();
     SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-    AWeaponBase* NewWeapon = GetWorld()->SpawnActor<AWeaponBase>(
+    AWeaponBase* NewWeapon = World->SpawnActor<AWeaponBase>(
         WeaponClass,
         CharacterMesh->GetSocketTransform(TEXT("WeaponSocket")),
         SpawnParams
@@ -229,7 +335,7 @@ bool UPDWeaponComponent::SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, 
     NewWeapon->SetActorEnableCollision(false);
 
     // 기존 무기 해제
-    UnequipCurrentWeapon();
+    DestroyCurrentWeapon();
 
     // 현재 무기 정보 갱신
     CurrentWeaponActor = NewWeapon;
@@ -267,4 +373,22 @@ bool UPDWeaponComponent::GetWeaponData(FName WeaponId, FWeaponData& OutWeaponDat
     OutWeaponData = *FoundData;
 
     return true;
+}
+
+void UPDWeaponComponent::ApplyWeaponData(FName WeaponId, const FWeaponData& WeaponData)
+{
+    // 현재 장착한 무기의 성능 데이터 저장
+    EquippedWeaponData = WeaponData;
+
+    // 해당 무기의 런타임 데이터가 없다면 최초 생성
+    if (!WeaponRuntimeDataMap.Contains(WeaponId))
+    {
+        FWeaponRuntimeData NewRuntimeData;
+        NewRuntimeData.CurrentMagazineSize = WeaponData.MaxMagazineSize;
+
+        WeaponRuntimeDataMap.Add(WeaponId, NewRuntimeData);
+    }
+
+    // 현재 장착한 무기 ID 갱신
+    CurrentWeaponId = WeaponId;
 }

@@ -21,14 +21,23 @@ public:
     // 주무기 혹은 보조무기 장착
     void EquipWeapon(EWeaponSlot Slot);
 
-    // 현재 장착 중인 무기 해제
-    void UnequipCurrentWeapon();
-
     // 주무기 교체
     bool ReplacePrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 
     // 무기 데이터 테이블 설정
     void SetWeaponDataTable(UDataTable* InDataTable);
+
+    // 현재 탄약 소비
+    bool ConsumeAmmo(int32 Amount = 1);
+
+    // 현재 탄약 확인
+    int32 GetCurrentMagazineSize() const;
+
+    // 최대 탄약 확인
+    int32 GetMaxMagazineSize() const;
+
+    // 재장전 가능 여부 확인
+    bool CanReload() const;
 
 protected:
     APDPlayerState* GetPDPlayerState() const;
@@ -36,10 +45,20 @@ protected:
     // 무기 액터 생성 및 장착
     bool SpawnWeaponClass(TSubclassOf<AWeaponBase> WeaponClass, EWeaponType WeaponType);
 
+    // 기존 무기 액터 제거
+    void DestroyCurrentWeapon();
+
     // 무기 데이터 조회
     bool GetWeaponData(FName WeaponId, FWeaponData& OutWeaponData) const;
 
+    // 장착할 무기의 데이터 및 런타임 상태 적용
+    void ApplyWeaponData(FName WeaponId, const FWeaponData& WeaponData);
+
 protected:
+    // 현재 장착한 무기 ID
+    UPROPERTY()
+    FName CurrentWeaponId = NAME_None;
+
     // 현재 장착된 무기 액터
     UPROPERTY()
     TObjectPtr<AWeaponBase> CurrentWeaponActor;
@@ -51,4 +70,12 @@ protected:
     // 무기 데이터 테이블
     UPROPERTY()
     TObjectPtr<UDataTable> WeaponDataTable;
+
+    // 현재 장착한 무기의 고정 성능 데이터
+    UPROPERTY()
+    FWeaponData EquippedWeaponData;
+
+    // 무기별 런타임 데이터
+    UPROPERTY()
+    TMap<FName, FWeaponRuntimeData> WeaponRuntimeDataMap;
 };
