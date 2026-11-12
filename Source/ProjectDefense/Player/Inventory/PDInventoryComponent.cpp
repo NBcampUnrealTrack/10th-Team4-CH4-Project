@@ -28,6 +28,8 @@ bool UPDInventoryComponent::AddWeapon(FName WeaponId)
 
     OwnedWeaponIds.Add(WeaponId);
 
+    OnInventoryChanged.Broadcast();
+
     return true;
 }
 
@@ -44,12 +46,31 @@ bool UPDInventoryComponent::RemoveWeapon(FName WeaponId)
         return false;
     }
 
-    return OwnedWeaponIds.Remove(WeaponId) > 0;
+    const int32 RemovedCount = OwnedWeaponIds.Remove(WeaponId);
+
+    if (RemovedCount <= 0)
+    {
+        return false;
+    }
+
+    OnInventoryChanged.Broadcast();
+
+    return true;
 }
 
 bool UPDInventoryComponent::HasWeapon(FName WeaponId) const
 {
+    if (WeaponId.IsNone())
+    {
+        return false;
+    }
+
     return OwnedWeaponIds.Contains(WeaponId);
+}
+
+void UPDInventoryComponent::OnRep_OwnedWeaponIds()
+{
+    OnInventoryChanged.Broadcast();
 }
 
 void UPDInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
