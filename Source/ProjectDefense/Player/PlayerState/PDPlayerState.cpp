@@ -223,11 +223,11 @@ void APDPlayerState::OnRep_IsDead()
 }
 
 // 무기
-void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
+bool APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId)
 {
 	if (!HasAuthority())
 	{
-		return;
+		return false;
 	}
 
 	// 주무기 슬롯에 허용된 종류인지 확인
@@ -239,7 +239,7 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 	
 	if (!bIsValidWeaponType)
 	{
-		return;
+		return false;
 	}
 
 	// 무기가 없는 상태라면 ID도 초기화
@@ -248,15 +248,24 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 		NewWeaponId = NAME_None;
 	}
 	// 무기가 있다면 유효한 ID가 필요
-	else if (NewWeaponId.IsNone())
+	else
 	{
-		return;
+		if (NewWeaponId.IsNone())
+		{
+			return false;
+		}
+
+		// 인벤토리에 해당 무기가 있는지 확인
+		if (!InventoryComponent || !InventoryComponent->HasWeapon(NewWeaponId))
+		{
+			return false;
+		}
 	}
 
 	// 변경이 없다면 종료
 	if (PrimaryWeapon == NewWeaponType && PrimaryWeaponId == NewWeaponId)
 	{
-		return;
+		return true;
 	}
 
 	PrimaryWeapon = NewWeaponType;
@@ -264,6 +273,8 @@ void APDPlayerState::SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeapon
 
 	// 무기 변경 알림
 	OnWeaponChanged.Broadcast();
+
+	return true;
 }
 
 void APDPlayerState::OnRep_PrimaryWeapon()
@@ -285,10 +296,28 @@ void APDPlayerState::SetEquippedWeaponSlot(EWeaponSlot NewSlot)
 		return;
 	}
 
-	// 주무기가 없으면 주무기 슬롯 장착 불가
-	if (NewSlot == EWeaponSlot::Primary && PrimaryWeapon == EWeaponType::None)
+	// 인벤토리 유효성 확인
+	if (!InventoryComponent)
 	{
 		return;
+	}
+
+	// 슬롯별 무기 소유 여부 확인
+	if (NewSlot == EWeaponSlot::Primary)
+	{
+		// 주무기가 없거나 소유하지 않은 경우
+		if (PrimaryWeapon == EWeaponType::None || !InventoryComponent->HasWeapon(PrimaryWeaponId))
+		{
+			return;
+		}
+	}
+	else if (NewSlot == EWeaponSlot::Secondary)
+	{
+		// 보조무기가 없거나 소유하지 않은 경우
+		if (SecondaryWeapon == EWeaponType::None || !InventoryComponent->HasWeapon(SecondaryWeaponId))
+		{
+			return;
+		}
 	}
 
 	// 이미 장착된 슬롯이라면 종료

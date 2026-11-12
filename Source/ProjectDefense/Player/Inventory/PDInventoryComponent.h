@@ -40,6 +40,6 @@ protected:
 
 protected:
     // 보유 무기 목록
-    UPROPERTY(Replicated)
+    UPROPERTY(ReplicatedUsing = OnRep_OwnedWeaponIds)
     TArray<FName> OwnedWeaponIds;
 };

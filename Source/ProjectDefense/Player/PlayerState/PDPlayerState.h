@@ -114,7 +114,7 @@ public:
 	FOnPlayerDeathChanged OnDeathChanged;
 
 	// 무기
-	void SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
+	bool SetPrimaryWeapon(EWeaponType NewWeaponType, FName NewWeaponId);
 
 	void SetEquippedWeaponSlot(EWeaponSlot NewSlot);
 
