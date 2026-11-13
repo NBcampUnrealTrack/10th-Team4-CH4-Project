@@ -63,7 +63,7 @@ struct FWeaponData : public FTableRowBase
 	TSubclassOf<AWeaponBase> WeaponActor = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 Damage = 0;
+	float Damage = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float Range = 0.f;

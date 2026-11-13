@@ -124,6 +124,56 @@ bool APDPlayerCharacter::CanPlayerAct() const
     return PS && !PS->IsDead();
 }
 
+bool APDPlayerCharacter::CanUseCombatInput() const
+{
+    if (!CanPlayerAct())
+    {
+        return false;
+    }
+
+    const APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    if (PC && (PC->IsShopOpen() || PC->IsPauseMenuOpen()))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+void APDPlayerCharacter::StopFiring()
+{
+    if (IsLocallyControlled())
+    {
+        Server_StopAttack();
+    }
+}
+
+bool APDPlayerCharacter::CanFire() const
+{
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return false;
+    }
+
+    const float CurrentFireInterval = WeaponComponent->GetCurrentFireInterval();
+
+    if (CurrentFireInterval <= 0.0f)
+    {
+        return false;
+    }
+
+    const float CurrentTime = GetWorld()->GetTimeSeconds();
+
+    // 연사 속도 제한
+    if (LastFireTime >= 0.0f && CurrentTime - LastFireTime < CurrentFireInterval)
+    {
+        return false;
+    }
+
+    return true;
+}
+
 void APDPlayerCharacter::Multicast_PlayHitReact_Implementation()
 {
     APDPlayerState* PS = GetPlayerState<APDPlayerState>();
@@ -512,15 +562,7 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
-    if (!CanPlayerAct())
-    {
-        return;
-    }
-
-    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
-
-    // PauseMenu가 열려 있으면 입력 무시
-    if (PC && PC->IsPauseMenuOpen())
+    if (!CanUseCombatInput())
     {
         return;
     }
@@ -535,15 +577,7 @@ void APDPlayerCharacter::StopAttack()
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 {
-    if (!CanPlayerAct())
-    {
-        return;
-    }
-
-    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
-
-    // Pause Menu가 열려 있으면 입력 무시
-    if (PC && PC->IsPauseMenuOpen())
+    if (!CanUseCombatInput())
     {
         return;
     }
@@ -553,15 +587,7 @@ void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 
 void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 {
-    if (!CanPlayerAct())
-    {
-        return;
-    }
-
-    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
-
-    // Pause Menu가 열려 있으면 입력 무시
-    if (PC && PC->IsPauseMenuOpen())
+    if (!CanUseCombatInput())
     {
         return;
     }
@@ -646,20 +672,12 @@ void APDPlayerCharacter::HandleAutoFire()
 
 bool APDPlayerCharacter::FireOnce()
 {
-    if (!HasAuthority())
+    if (!CanFire())
     {
         return false;
     }
 
-    // 발사 쿨다운 검사
-    const float CurrentTime = GetWorld()->GetTimeSeconds();
-
-    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
-    {
-        return false;
-    }
-
-    LastFireTime = CurrentTime;
+    LastFireTime = GetWorld()->GetTimeSeconds();
 
     // 발사 시작 위치와 방향 계산
     const FVector Start = FPCamera->GetComponentLocation();
@@ -671,30 +689,22 @@ bool APDPlayerCharacter::FireOnce()
 
 bool APDPlayerCharacter::FireShotgun()
 {
-    if (!HasAuthority())
+    if (!CanFire())
     {
         return false;
     }
 
-    // 발사 쿨다운 검사
-    const float CurrentTime = GetWorld()->GetTimeSeconds();
-
-    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
-    {
-        return false;
-    }
-
-    LastFireTime = CurrentTime;
+    LastFireTime = GetWorld()->GetTimeSeconds();
 
     // 발사 시작 위치와 기본 방향
     const FVector Start = FPCamera->GetComponentLocation();
     const FVector Forward = GetBaseAimRotation().Vector();
 
     // 산탄총 설정
-    const int32 PelletCount = 8;
+    const int32 PelletCount = WeaponComponent->GetCurrentPellet();
     const float SpreadAngle = 10.f;
 
-    // 산탄총 탄환 발사
+    // 산탄 발사
     for (int32 i = 0; i < PelletCount; ++i)
     {
         const FVector RandomDirection = FMath::VRandCone(Forward, FMath::DegreesToRadians(SpreadAngle));
@@ -706,7 +716,19 @@ bool APDPlayerCharacter::FireShotgun()
 
 bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Direction)
 {
-    const float AttackRange = 2000.f;
+    if (!WeaponComponent)
+    {
+        return false;
+    }
+
+    const float AttackRange = WeaponComponent->GetCurrentRange();
+    const float Damage = WeaponComponent->GetCurrentDamage();
+
+    if (AttackRange <= 0.0f || Damage <= 0.0f)
+    {
+        return false;
+    }
+
     const FVector End = Start + (Direction * AttackRange);
 
     FHitResult HitResult;
@@ -744,8 +766,6 @@ bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Di
         return true;
     }
 
-    const float Damage = 20.f;
-
     UGameplayStatics::ApplyPointDamage(
         HitActor,
         Damage,
@@ -780,12 +800,18 @@ void APDPlayerCharacter::Server_Attack_Implementation()
         ? PDPlayerState->GetPrimaryWeapon()
         : PDPlayerState->GetSecondaryWeapon();
 
+    const float CurrentFireInterval = WeaponComponent->GetCurrentFireInterval();
+
+    if (CurrentFireInterval <= 0.0f)
+    {
+        return;
+    }
+
     // 돌격소총: 연사
     if (EquippedWeaponType == EWeaponType::AssaultRifle)
     {
         bIsFiring = true;
 
-        // 첫 발은 즉시 발사
         if (FireOnce())
         {
             Multicast_PlayPrimaryFireMontage();
@@ -796,7 +822,7 @@ void APDPlayerCharacter::Server_Attack_Implementation()
             FireTimerHandle,
             this,
             &APDPlayerCharacter::HandleAutoFire,
-            FireInterval,
+            CurrentFireInterval,
             true
         );
     }
@@ -808,7 +834,7 @@ void APDPlayerCharacter::Server_Attack_Implementation()
             Multicast_PlayPrimaryFireMontage();
         }
     }
-    // 권총: 단발
+    // 권총 및 기타 단발 무기
     else
     {
         if (FireOnce())
@@ -856,6 +882,7 @@ void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
 
     bIsFiring = false;
     GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+    LastFireTime = -1.0f;
 
     if (!WeaponComponent)
     {

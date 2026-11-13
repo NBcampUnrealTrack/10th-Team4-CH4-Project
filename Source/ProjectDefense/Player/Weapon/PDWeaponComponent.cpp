@@ -260,6 +260,31 @@ bool UPDWeaponComponent::CanReload() const
     return MaxAmmo > 0 && CurrentAmmo < MaxAmmo;
 }
 
+float UPDWeaponComponent::GetCurrentDamage() const
+{
+    return EquippedWeaponData.Damage;
+}
+
+float UPDWeaponComponent::GetCurrentRange() const
+{
+    return EquippedWeaponData.Range;
+}
+
+float UPDWeaponComponent::GetCurrentFireInterval() const
+{
+    return EquippedWeaponData.FireRate > 0.0f ? 1.0f / EquippedWeaponData.FireRate : 0.0f;
+}
+
+int32 UPDWeaponComponent::GetCurrentPellet() const
+{
+    return EquippedWeaponData.Pellet;
+}
+
+float UPDWeaponComponent::GetCurrentReloadTime() const
+{
+    return EquippedWeaponData.ReloadTime;
+}
+
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
 {
     APawn* OwnerPawn = Cast<APawn>(GetOwner());

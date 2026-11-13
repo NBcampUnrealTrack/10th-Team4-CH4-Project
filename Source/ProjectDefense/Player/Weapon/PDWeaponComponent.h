@@ -1,4 +1,4 @@
-﻿#pragma once
+﻿    #pragma once
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
@@ -38,6 +38,19 @@ public:
 
     // 재장전 가능 여부 확인
     bool CanReload() const;
+
+    // 현재 장착 무기 데이터 조회
+    const FWeaponData& GetEquippedWeaponData() const
+    {
+        return EquippedWeaponData;
+    }
+
+    // 무기별 능력치
+    float GetCurrentDamage() const;
+    float GetCurrentRange() const;
+    float GetCurrentFireInterval() const;
+    int32 GetCurrentPellet() const;
+    float GetCurrentReloadTime() const;
 
 protected:
     APDPlayerState* GetPDPlayerState() const;

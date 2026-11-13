@@ -31,6 +31,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Player|State")
 	bool CanPlayerAct() const;
 
+	bool CanUseCombatInput() const;
+
+	void StopFiring();
+
+	bool CanFire() const;
+
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayHitReact();
 
@@ -179,7 +185,6 @@ protected:
 	float SprintSpeed = 800.0f;
 
 	bool bIsFiring = false;
-	float FireInterval = 0.1f; // 연사 간격 (임시)
 	FTimerHandle FireTimerHandle;
 	float LastFireTime = -1.0f;
 };

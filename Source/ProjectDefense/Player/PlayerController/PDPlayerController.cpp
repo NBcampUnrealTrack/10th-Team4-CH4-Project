@@ -183,6 +183,11 @@ void APDPlayerController::ToggleShop()
 	}
 	else
 	{
+		if (APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(GetPawn()))
+		{
+			PlayerCharacter->StopFiring();
+		}
+
 		ShopPresenter->OpenShop();
 	}
 }
@@ -222,6 +227,11 @@ void APDPlayerController::TogglePauseMenu()
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Failed to create PauseMenuWidget"));
 		return;
+	}
+
+	if (APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(GetPawn()))
+	{
+		PlayerCharacter->StopFiring();
 	}
 
 	PauseMenuWidget->AddToViewport();
