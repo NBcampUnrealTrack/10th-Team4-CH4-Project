@@ -925,6 +925,7 @@ void APDPlayerCharacter::Server_UseHealPotion_Implementation()
         return;
     }
 
+    // 회복약 데이터를 저장하는 테이블이 없어서 임시로 사용
     const FName HealPotionId = FName(TEXT("H01"));
     const int32 HealAmount = 1;
     const float HealValue = 30.0f;
