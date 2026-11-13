@@ -88,6 +88,10 @@ protected:
 
 	void UseHealPotion(const FInputActionValue& Value);
 
+	void Reload(const FInputActionValue& Value);
+
+	void FinishReload();
+
 	bool FireOnce();
 
 	bool FireShotgun();
@@ -95,6 +99,9 @@ protected:
 	bool FireSingleTrace(const FVector& Start, const FVector& Direction);
 
 	void HandleAutoFire();
+
+	UFUNCTION(Server, Reliable)
+	void Server_Reload();
 
 	UFUNCTION(Server, Reliable)
 	void Server_Attack();
@@ -171,6 +178,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> UseHealPotionAction;
 
+	// 재장전
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> ReloadAction;
+
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> AttackAction;
@@ -193,7 +204,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
 	float SprintSpeed = 800.0f;
 
+	// 발사
 	bool bIsFiring = false;
 	FTimerHandle FireTimerHandle;
 	float LastFireTime = -1.0f;
+
+	// 재장전
+	bool bIsReloading = false;
+	FTimerHandle ReloadTimerHandle;
 };

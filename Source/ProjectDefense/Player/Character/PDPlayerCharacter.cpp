@@ -152,7 +152,7 @@ void APDPlayerCharacter::StopFiring()
 
 bool APDPlayerCharacter::CanFire() const
 {
-    if (!HasAuthority() || !WeaponComponent)
+    if (!HasAuthority() || !WeaponComponent || bIsReloading)
     {
         return false;
     }
@@ -535,6 +535,17 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
         );
     }
 
+    // 재장전 입력 바인딩
+    if (ReloadAction)
+    {
+        EnhancedInputComponent->BindAction(
+            ReloadAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::Reload
+        );
+    }
+
     // 회복약 사용 입력 바인딩
     if (UseHealPotionAction)
     {
@@ -655,6 +666,30 @@ void APDPlayerCharacter::UseHealPotion(const FInputActionValue& Value)
     }
 
     Server_UseHealPotion();
+}
+
+void APDPlayerCharacter::Reload(const FInputActionValue& Value)
+{
+    if (!CanUseCombatInput())
+    {
+        return;
+    }
+
+    Server_Reload();
+}
+
+void APDPlayerCharacter::FinishReload()
+{
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return;
+    }
+
+    // 실제 탄약 재장전
+    WeaponComponent->ReloadMagazine();
+
+    // 재장전 종료
+    bIsReloading = false;
 }
 
 void APDPlayerCharacter::HandleAutoFire()
@@ -813,6 +848,41 @@ bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Di
     return true;
 }
 
+void APDPlayerCharacter::Server_Reload_Implementation()
+{
+    if (!HasAuthority() || !IsAlive() || !WeaponComponent)
+    {
+        return;
+    }
+
+    // 이미 재장전 중이면 중복 실행 방지
+    if (bIsReloading)
+    {
+        return;
+    }
+
+    // 재장전 가능 여부 확인
+    if (!WeaponComponent->CanReload())
+    {
+        return;
+    }
+
+    // 연사 중이었다면 발사 중단
+    Server_StopAttack();
+
+    // 재장전 시작
+    bIsReloading = true;
+
+    // 무기의 재장전 시간만큼 대기
+    GetWorldTimerManager().SetTimer(
+        ReloadTimerHandle,
+        this,
+        &APDPlayerCharacter::FinishReload,
+        WeaponComponent->GetCurrentReloadTime(),
+        false
+    );
+}
+
 void APDPlayerCharacter::Server_Attack_Implementation()
 {
     if (!HasAuthority() || bIsFiring)
@@ -956,7 +1026,7 @@ void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
 {
     APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
 
-    if (!HasAuthority() || !PDPlayerState || PDPlayerState->IsDead())
+    if (!HasAuthority() || !PDPlayerState || PDPlayerState->IsDead() || bIsReloading)
     {
         return;
     }

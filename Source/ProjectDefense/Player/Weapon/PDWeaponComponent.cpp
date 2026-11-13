@@ -242,6 +242,85 @@ bool UPDWeaponComponent::ConsumeAmmo(int32 Amount)
     return true;
 }
 
+bool UPDWeaponComponent::ReloadMagazine()
+{
+    // 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return false;
+    }
+
+    // 현재 무기 확인
+    if (CurrentWeaponId.IsNone() || !IsValid(CurrentWeaponActor))
+    {
+        return false;
+    }
+
+    // 잘못된 탄약 ID 확인
+    const FName AmmoId = EquippedWeaponData.AmmoId;
+
+    if (AmmoId.IsNone())
+    {
+        return false;
+    }
+
+    // 현재 무기의 런타임 데이터 조회
+    FWeaponRuntimeData* RuntimeData = WeaponRuntimeDataMap.Find(CurrentWeaponId);
+
+    if (!RuntimeData)
+    {
+        return false;
+    }
+
+    // 탄창에 필요한 탄약 계산
+    const int32 NeededAmmo = EquippedWeaponData.MaxMagazineSize - RuntimeData->CurrentMagazineSize;
+
+    if (NeededAmmo <= 0)
+    {
+        return false;
+    }
+
+    // PlayerState 및 인벤토리 확인
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!PDPlayerState)
+    {
+        return false;
+    }
+
+    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
+
+    if (!Inventory)
+    {
+        return false;
+    }
+
+    int32 ReloadAmmo = NeededAmmo;
+
+    // 실제 재장전할 탄약 계산
+    if (AmmoId != FName(TEXT("B00")))
+    {
+        const int32 ReserveAmmo = Inventory->GetAmmoCount(AmmoId);
+
+        ReloadAmmo = FMath::Min(NeededAmmo, ReserveAmmo);
+
+        // 인벤토리에서 예비 탄약 차감
+        if (!Inventory->UseAmmo(AmmoId, ReloadAmmo))
+        {
+            return false;
+        }
+    }
+
+    // 현재 탄창에 탄약 추가
+    RuntimeData->CurrentMagazineSize += ReloadAmmo;
+    CurrentMagazineSize = RuntimeData->CurrentMagazineSize;
+
+    // HUD 갱신 알림
+    OnMagazineAmmoChanged.Broadcast();
+
+    return true;
+}
+
 int32 UPDWeaponComponent::GetCurrentMagazineSize() const
 {
     return CurrentMagazineSize;
@@ -262,7 +341,41 @@ bool UPDWeaponComponent::CanReload() const
     const int32 CurrentAmmo = GetCurrentMagazineSize();
     const int32 MaxAmmo = GetMaxMagazineSize();
 
-    return MaxAmmo > 0 && CurrentAmmo < MaxAmmo;
+    // 탄창이 가득 찼거나 유효하지 않은 무기라면 재장전 불가
+    if (MaxAmmo <= 0 || CurrentAmmo >= MaxAmmo)
+    {
+        return false;
+    }
+
+    const FName AmmoId = EquippedWeaponData.AmmoId;
+
+    if (AmmoId.IsNone())
+    {
+        return false;
+    }
+
+    // 권총은 무한 탄약이므로 예비 탄약 확인 없이 재장전 가능
+    if (AmmoId == FName(TEXT("B00")))
+    {
+        return true;
+    }
+
+    // 일반 무기는 예비 탄약이 있어야 재장전 가능
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!PDPlayerState)
+    {
+        return false;
+    }
+
+    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
+
+    if (!Inventory)
+    {
+        return false;
+    }
+
+    return Inventory->GetAmmoCount(AmmoId) > 0;
 }
 
 float UPDWeaponComponent::GetCurrentDamage() const

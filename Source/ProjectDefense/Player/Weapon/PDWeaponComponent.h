@@ -1,4 +1,4 @@
-﻿    #pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
@@ -33,6 +33,9 @@ public:
 
     // 현재 탄약 소비
     bool ConsumeAmmo(int32 Amount = 1);
+
+    // 현재 무기 재장전
+    bool ReloadMagazine();
 
     // 현재 장착한 무기의 탄약 ID
     FName GetCurrentAmmoId() const { return CurrentAmmoId; }
