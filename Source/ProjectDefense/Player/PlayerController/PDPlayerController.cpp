@@ -621,5 +621,55 @@ bool APDPlayerController::PurchaseConsumeItem(const FShopItemData& ItemData)
 
 bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
 {
+	if (!HasAuthority())
+	{
+		return false;
+	}
+
+	// 상품 데이터 검증
+	if (ItemData.ItemId.IsNone() || ItemData.Amount <= 0 || ItemData.Price < 0)
+	{
+		return false;
+	}
+
+	if (ItemData.ItemId == FName(TEXT("B00")))
+	{
+		return false;
+	}
+
+	APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+	if (!IsValid(PS))
+	{
+		return false;
+	}
+
+	UPDInventoryComponent* Inventory = PS->GetInventoryComponent();
+
+	if (!IsValid(Inventory))
+	{
+		return false;
+	}
+
+	// 골드 확인
+	if (PS->GetGold() < ItemData.Price)
+	{
+		return false;
+	}
+
+	// 탄약 추가
+	if (!Inventory->AddAmmo(ItemData.ItemId, ItemData.Amount))
+	{
+		return false;
+	}
+
+	// 골드 차감
+	if (!PS->TrySpendGold(ItemData.Price))
+	{
+		// 골드 차감 실패 시 탄약 추가 취소
+		Inventory->UseAmmo(ItemData.ItemId, ItemData.Amount);
+		return false;
+	}
+
 	return true;
 }
