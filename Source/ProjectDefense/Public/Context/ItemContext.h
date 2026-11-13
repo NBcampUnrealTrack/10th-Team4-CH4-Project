@@ -79,6 +79,9 @@ struct FWeaponData : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float ReloadTime = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FName AmmoId = NAME_None;
 };
 
 // 무기별 런타임 데이터

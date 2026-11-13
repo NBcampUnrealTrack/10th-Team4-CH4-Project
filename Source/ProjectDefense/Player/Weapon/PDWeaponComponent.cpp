@@ -1,4 +1,5 @@
-﻿#include "PDWeaponComponent.h"
+﻿
+#include "PDWeaponComponent.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Inventory/PDInventoryComponent.h"
 #include "GameFramework/Pawn.h"
@@ -6,9 +7,19 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Actor/Weapon/WeaponBase.h"
 #include "Engine/DataTable.h"
+#include "Net/UnrealNetwork.h"
 
 UPDWeaponComponent::UPDWeaponComponent()
 {
+    SetIsReplicatedByDefault(true);
+}
+
+void UPDWeaponComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+    DOREPLIFETIME_CONDITION(UPDWeaponComponent, CurrentMagazineSize, COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(UPDWeaponComponent, CurrentAmmoId, COND_OwnerOnly);
 }
 
 void UPDWeaponComponent::EquipWeapon(EWeaponSlot Slot)
@@ -222,24 +233,18 @@ bool UPDWeaponComponent::ConsumeAmmo(int32 Amount)
     // 탄약 감소
     RuntimeData->CurrentMagazineSize -= Amount;
 
+    // 현재 탄창 수치 갱신
+    CurrentMagazineSize = RuntimeData->CurrentMagazineSize;
+
+    // 서버 UI 갱신 알림
+    OnMagazineAmmoChanged.Broadcast();
+
     return true;
 }
 
 int32 UPDWeaponComponent::GetCurrentMagazineSize() const
 {
-    if (CurrentWeaponId.IsNone() || !IsValid(CurrentWeaponActor))
-    {
-        return 0;
-    }
-
-    const FWeaponRuntimeData* RuntimeData = WeaponRuntimeDataMap.Find(CurrentWeaponId);
-
-    if (!RuntimeData)
-    {
-        return 0;
-    }
-
-    return RuntimeData->CurrentMagazineSize;
+    return CurrentMagazineSize;
 }
 
 int32 UPDWeaponComponent::GetMaxMagazineSize() const
@@ -272,7 +277,7 @@ float UPDWeaponComponent::GetCurrentRange() const
 
 float UPDWeaponComponent::GetCurrentFireInterval() const
 {
-    return EquippedWeaponData.FireRate > 0.0f ? 1.0f / EquippedWeaponData.FireRate : 0.0f;
+    return EquippedWeaponData.FireRate > 0.0f ? 60.0f / EquippedWeaponData.FireRate : 0.0f;
 }
 
 int32 UPDWeaponComponent::GetCurrentPellet() const
@@ -283,6 +288,60 @@ int32 UPDWeaponComponent::GetCurrentPellet() const
 float UPDWeaponComponent::GetCurrentReloadTime() const
 {
     return EquippedWeaponData.ReloadTime;
+}
+
+bool UPDWeaponComponent::AddInitialReserveAmmo(FName WeaponId)
+{
+    // 서버에서만 작동
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return false;
+    }
+
+    // 무기 데이터 조회
+    FWeaponData WeaponData;
+
+    if (!GetWeaponData(WeaponId, WeaponData))
+    {
+        return false;
+    }
+
+    // 탄약 ID 확인
+    if (WeaponData.AmmoId.IsNone())
+    {
+        return false;
+    }
+
+    // 권총 탄약은 무한
+    if (WeaponData.AmmoId == FName(TEXT("B00")))
+    {
+        return true;
+    }
+
+    // 탄창 크기 확인
+    const int32 ReserveAmmoAmount = WeaponData.MaxMagazineSize * 2;
+
+    if (ReserveAmmoAmount <= 0)
+    {
+        return false;
+    }
+
+    APDPlayerState* PDPlayerState = GetPDPlayerState();
+
+    if (!IsValid(PDPlayerState))
+    {
+        return false;
+    }
+
+    UPDInventoryComponent* Inventory = PDPlayerState->GetInventoryComponent();
+
+    if (!IsValid(Inventory))
+    {
+        return false;
+    }
+
+    // 예비 탄약 지급
+    return Inventory->AddAmmo(WeaponData.AmmoId, ReserveAmmoAmount);
 }
 
 APDPlayerState* UPDWeaponComponent::GetPDPlayerState() const
@@ -405,6 +464,9 @@ void UPDWeaponComponent::ApplyWeaponData(FName WeaponId, const FWeaponData& Weap
     // 현재 장착한 무기의 성능 데이터 저장
     EquippedWeaponData = WeaponData;
 
+    // 현재 장착한 무기의 탄약 ID 갱신
+    CurrentAmmoId = WeaponData.AmmoId;
+
     // 해당 무기의 런타임 데이터가 없다면 최초 생성
     if (!WeaponRuntimeDataMap.Contains(WeaponId))
     {
@@ -416,4 +478,30 @@ void UPDWeaponComponent::ApplyWeaponData(FName WeaponId, const FWeaponData& Weap
 
     // 현재 장착한 무기 ID 갱신
     CurrentWeaponId = WeaponId;
+
+    // 현재 장착한 무기의 탄창 수치 갱신
+    const FWeaponRuntimeData* RuntimeData = WeaponRuntimeDataMap.Find(WeaponId);
+
+    if (RuntimeData)
+    {
+        CurrentMagazineSize = RuntimeData->CurrentMagazineSize;
+    }
+    else
+    {
+        CurrentMagazineSize = 0;
+    }
+
+    // 서버 UI 갱신 알림
+    OnMagazineAmmoChanged.Broadcast();
+}
+
+void UPDWeaponComponent::OnRep_CurrentMagazineSize()
+{
+    // 클라이언트 UI 갱신 알림
+    OnMagazineAmmoChanged.Broadcast();
+}
+
+void UPDWeaponComponent::OnRep_CurrentAmmoId()
+{
+    OnMagazineAmmoChanged.Broadcast();
 }

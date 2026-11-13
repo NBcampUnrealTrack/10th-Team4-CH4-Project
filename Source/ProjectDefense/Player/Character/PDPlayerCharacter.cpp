@@ -699,6 +699,12 @@ bool APDPlayerCharacter::FireOnce()
         return false;
     }
 
+    // 탄약 소비
+    if (!WeaponComponent->ConsumeAmmo(1))
+    {
+        return false;
+    }
+
     LastFireTime = GetWorld()->GetTimeSeconds();
 
     // 발사 시작 위치와 방향 계산
@@ -712,6 +718,12 @@ bool APDPlayerCharacter::FireOnce()
 bool APDPlayerCharacter::FireShotgun()
 {
     if (!CanFire())
+    {
+        return false;
+    }
+
+    // 탄약 소비: 산탄 개수와 관계없이 1발만 소비
+    if (!WeaponComponent->ConsumeAmmo(1))
     {
         return false;
     }

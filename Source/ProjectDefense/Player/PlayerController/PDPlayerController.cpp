@@ -561,10 +561,14 @@ bool APDPlayerController::PurchaseWeapon(const FShopItemData& ItemData)
 	// 주무기 교체
 	if (!WeaponComponent->ReplacePrimaryWeapon(ItemData.WeaponType, ItemData.ItemId))
 	{
-		// 현재는 교체 실패 시 환불 처리가 필요함
-		// 골드 환불 함수 확인 후 추가
 		Inventory->RemoveWeapon(ItemData.ItemId);
 		return false;
+	}
+
+	// 최초 구매시	 예비 탄약 지급
+	if (!WeaponComponent->AddInitialReserveAmmo(ItemData.ItemId))
+	{
+		UE_LOG(LogTemp, Warning,TEXT("[Weapon] Failed to add initial reserve ammo: %s"), *ItemData.ItemId.ToString());
 	}
 
 	return true;
