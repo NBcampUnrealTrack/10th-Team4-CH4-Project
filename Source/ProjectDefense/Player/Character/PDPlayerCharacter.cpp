@@ -10,10 +10,12 @@
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponComponent.h"
 #include "Player/Inventory/PDInventoryComponent.h"
+#include "Core/GameStateBase/PDGameStateBase.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Net/UnrealNetwork.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
 {
@@ -328,6 +330,15 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
     }
 }
 
+void APDPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+    DOREPLIFETIME(APDPlayerCharacter, bIsReloading);
+    DOREPLIFETIME(APDPlayerCharacter, ReloadStartServerTime);
+    DOREPLIFETIME(APDPlayerCharacter, ReloadDuration);
+}
+
 void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
 {
     APDPlayerState* PS = GetPlayerState<APDPlayerState>();
@@ -387,6 +398,19 @@ void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
     }
 
     AnimInstance->Montage_Play(SecondaryFireMontage);
+}
+
+float APDPlayerCharacter::GetReloadProgress() const
+{
+    if (!bIsReloading || ReloadDuration <= 0.0f)
+    {
+        return 0.0f;
+    }
+
+    const float CurrentServerTime = GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    const float ElapsedTime = CurrentServerTime - ReloadStartServerTime;
+
+    return FMath::Clamp(ElapsedTime / ReloadDuration, 0.0f, 1.0f);
 }
 
 bool APDPlayerCharacter::IsAlive()
@@ -690,6 +714,8 @@ void APDPlayerCharacter::FinishReload()
 
     // 재장전 종료
     bIsReloading = false;
+    ReloadStartServerTime = 0.0f;
+    ReloadDuration = 0.0f;
 }
 
 void APDPlayerCharacter::HandleAutoFire()
@@ -872,13 +898,15 @@ void APDPlayerCharacter::Server_Reload_Implementation()
 
     // 재장전 시작
     bIsReloading = true;
+    ReloadStartServerTime = GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    ReloadDuration = WeaponComponent->GetCurrentReloadTime();
 
     // 무기의 재장전 시간만큼 대기
     GetWorldTimerManager().SetTimer(
         ReloadTimerHandle,
         this,
         &APDPlayerCharacter::FinishReload,
-        WeaponComponent->GetCurrentReloadTime(),
+        ReloadDuration,
         false
     );
 }

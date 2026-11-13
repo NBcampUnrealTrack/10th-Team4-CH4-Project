@@ -37,6 +37,8 @@ public:
 
 	bool CanFire() const;
 
+	bool IsReloading() const { return bIsReloading; }
+
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayHitReact();
 
@@ -56,6 +58,8 @@ public:
 	void Multicast_PlayDeathMontage(int32 MontageIndex);
 
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
+
+	float GetReloadProgress() const;
 
 public:
 	// IAliveStateInterface을(를) 통해 상속됨
@@ -126,6 +130,8 @@ protected:
 
 	UFUNCTION()
 	void OnPlayerDeathStateChanged(bool bIsDead);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
@@ -206,10 +212,20 @@ protected:
 
 	// 발사
 	bool bIsFiring = false;
+
 	FTimerHandle FireTimerHandle;
+
 	float LastFireTime = -1.0f;
 
 	// 재장전
+	UPROPERTY(Replicated)
 	bool bIsReloading = false;
+
+	UPROPERTY(Replicated)
+	float ReloadStartServerTime = 0.0f;
+
+	UPROPERTY(Replicated)
+	float ReloadDuration = 0.0f;
+
 	FTimerHandle ReloadTimerHandle;
 };

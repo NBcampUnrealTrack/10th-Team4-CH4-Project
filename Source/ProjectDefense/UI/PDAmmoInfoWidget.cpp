@@ -1,6 +1,7 @@
 ﻿#include "UI/PDAmmoInfoWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
+#include "Player/Character/PDPlayerCharacter.h"
 #include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Inventory/PDInventoryComponent.h"
@@ -10,7 +11,7 @@ void UPDAmmoInfoWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // 재장전 바 미구현
+    // 재장전 바는 초기에 숨김
     if (ProgressBar_Reload)
     {
         ProgressBar_Reload->SetVisibility(ESlateVisibility::Collapsed);
@@ -48,8 +49,29 @@ void UPDAmmoInfoWidget::NativeDestruct()
     PDPlayerState = nullptr;
     PDInventory = nullptr;
     PDWeaponComponent = nullptr;
+    PDPlayerCharacter = nullptr;
 
     Super::NativeDestruct();
+}
+
+void UPDAmmoInfoWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+    Super::NativeTick(MyGeometry, InDeltaTime);
+
+    if (!IsValid(PDPlayerCharacter) || !ProgressBar_Reload)
+    {
+        return;
+    }
+
+    if (PDPlayerCharacter->IsReloading())
+    {
+        ProgressBar_Reload->SetVisibility(ESlateVisibility::Visible);
+        ProgressBar_Reload->SetPercent(PDPlayerCharacter->GetReloadProgress());
+    }
+    else
+    {
+        ProgressBar_Reload->SetVisibility(ESlateVisibility::Collapsed);
+    }
 }
 
 void UPDAmmoInfoWidget::InitializePlayerState()
@@ -79,6 +101,7 @@ void UPDAmmoInfoWidget::InitializePlayerState()
 
     if (IsValid(PlayerPawn))
     {
+        PDPlayerCharacter = Cast<APDPlayerCharacter>(PlayerPawn);
         PDWeaponComponent = PlayerPawn->FindComponentByClass<UPDWeaponComponent>();
     }
 

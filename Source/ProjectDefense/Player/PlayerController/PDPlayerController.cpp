@@ -183,10 +183,15 @@ void APDPlayerController::ToggleShop()
 	}
 	else
 	{
-		if (APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(GetPawn()))
+		APDPlayerCharacter* PlayerCharacter = Cast<APDPlayerCharacter>(GetPawn());
+
+		// 재장전 중에는 상점 열기 차단
+		if (!IsValid(PlayerCharacter) || PlayerCharacter->IsReloading())
 		{
-			PlayerCharacter->StopFiring();
+			return;
 		}
+
+		PlayerCharacter->StopFiring();
 
 		ShopPresenter->OpenShop();
 	}

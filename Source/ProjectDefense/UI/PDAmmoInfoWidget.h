@@ -7,6 +7,7 @@
 class UTextBlock;
 class UProgressBar;
 class APDPlayerState;
+class APDPlayerCharacter;
 class UPDInventoryComponent;
 class UPDWeaponComponent;
 
@@ -18,6 +19,7 @@ class PROJECTDEFENSE_API UPDAmmoInfoWidget : public UUserWidget
 protected:
     virtual void NativeConstruct() override;
     virtual void NativeDestruct() override;
+    virtual void NativeTick(const FGeometry& MyGeometry,float InDeltaTime) override;
 
 private:
     void InitializePlayerState();
@@ -51,4 +53,7 @@ private:
 
     UPROPERTY()
     TObjectPtr<UPDWeaponComponent> PDWeaponComponent;
+
+    UPROPERTY()
+    TObjectPtr<APDPlayerCharacter> PDPlayerCharacter;
 };

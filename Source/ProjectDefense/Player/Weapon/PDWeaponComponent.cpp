@@ -302,6 +302,11 @@ bool UPDWeaponComponent::ReloadMagazine()
     {
         const int32 ReserveAmmo = Inventory->GetAmmoCount(AmmoId);
 
+        if (ReserveAmmo <= 0)
+        {
+            return false;
+        }
+
         ReloadAmmo = FMath::Min(NeededAmmo, ReserveAmmo);
 
         // 인벤토리에서 예비 탄약 차감
