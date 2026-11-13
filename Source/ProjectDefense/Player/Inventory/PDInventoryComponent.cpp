@@ -159,12 +159,128 @@ int32 UPDInventoryComponent::GetConsumeItemCount(FName ItemId) const
     return 0;
 }
 
+bool UPDInventoryComponent::AddAmmo(FName AmmoId, int32 Amount)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return false;
+    }
+
+    if (AmmoId.IsNone() || Amount <= 0)
+    {
+        return false;
+    }
+
+    // 권총 탄약은 무한
+    if (AmmoId == FName(TEXT("B00")))
+    {
+        return true;
+    }
+
+    // 기존 탄약 보유 여부 확인
+    for (FInventoryItemStack& Ammo : AmmoItems)
+    {
+        if (Ammo.ItemId == AmmoId)
+        {
+            Ammo.Amount += Amount;
+            OnInventoryChanged.Broadcast();
+            return true;
+        }
+    }
+
+    // 새 탄약 추가
+    FInventoryItemStack NewAmmo;
+    NewAmmo.ItemId = AmmoId;
+    NewAmmo.Amount = Amount;
+
+    AmmoItems.Add(NewAmmo);
+
+    OnInventoryChanged.Broadcast();
+
+    return true;
+}
+
+bool UPDInventoryComponent::UseAmmo(FName AmmoId, int32 Amount)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return false;
+    }
+
+    if (AmmoId.IsNone() || Amount <= 0)
+    {
+        return false;
+    }
+
+    // 권총 탄약은 무한
+    if (AmmoId == FName(TEXT("B00")))
+    {
+        return true;
+    }
+
+    for (int32 i = 0; i < AmmoItems.Num(); ++i)
+    {
+        FInventoryItemStack& Ammo = AmmoItems[i];
+
+        if (Ammo.ItemId == AmmoId)
+        {
+            if (Ammo.Amount < Amount)
+            {
+                return false;
+            }
+
+            Ammo.Amount -= Amount;
+
+            // 수량이 0이면 배열에서 제거
+            if (Ammo.Amount <= 0)
+            {
+                AmmoItems.RemoveAt(i);
+            }
+
+            OnInventoryChanged.Broadcast();
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+int32 UPDInventoryComponent::GetAmmoCount(FName AmmoId) const
+{
+    if (AmmoId.IsNone())
+    {
+        return 0;
+    }
+
+    // 권총 탄약은 무한
+    if (AmmoId == FName(TEXT("B00")))
+    {
+        return INT32_MAX;
+    }
+
+    for (const FInventoryItemStack& Ammo : AmmoItems)
+    {
+        if (Ammo.ItemId == AmmoId)
+        {
+            return Ammo.Amount;
+        }
+    }
+
+    return 0;
+}
+
 void UPDInventoryComponent::OnRep_OwnedWeaponIds()
 {
     OnInventoryChanged.Broadcast();
 }
 
 void UPDInventoryComponent::OnRep_ConsumeItems()
+{
+    OnInventoryChanged.Broadcast();
+}
+
+void UPDInventoryComponent::OnRep_AmmoItems()
 {
     OnInventoryChanged.Broadcast();
 }
@@ -176,4 +292,5 @@ void UPDInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
     // 인벤토리 아이템은 소유자에게만 복제
     DOREPLIFETIME_CONDITION(UPDInventoryComponent, OwnedWeaponIds, COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UPDInventoryComponent, ConsumeItems, COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(UPDInventoryComponent, AmmoItems, COND_OwnerOnly);
 }
