@@ -7,11 +7,13 @@
 #include "Net/UnrealNetwork.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Components/CapsuleComponent.h"
 #include "Core/GameModeBase/PDGameModeBase.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/OverlapResult.h"
 #include "Kismet/GameplayStatics.h"
+#include "Monster/MonsterData.h"
 #include "Monster/AiController/PDAiController.h"
 #include "Perception/AISenseConfig_Damage.h"
 #include "Perception/AISense_Damage.h"
@@ -25,19 +27,40 @@ APDMonsterCharacter::APDMonsterCharacter()
 	DestroyDelay = 5.0f;
 
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
-	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.0f, 0.0f, 100.0f);
-	StatComponent->CreateNewFloatStat(EStatKey::Defense, 0.0f, 0.0f, 100.0f);
-	StatComponent->CreateNewFloatStat(EStatKey::Attack, 10.0f, 0.0f, 100.0f);
-
 	StatComponent->SetIsReplicated(true);
-
+	
 	//TODO: 공톹 부분이니 Const Header같은거 만들어서 거기에 넣는다.
 	Tags.Add("Monster");
 
-	DropMinCoin = 10;
-	DropMaxCoin = 100;
-	
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+}
+
+void APDMonsterCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	StatComponent->ClearAllStats();
+		
+	FMonsterData* MonsterDataTable 
+		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::APDMonsterCharacter");	
+		
+	StatComponent->CreateNewFloatStat(
+		EStatKey::Attack
+		, MonsterDataTable->Attack
+		, 0.0f
+		, FLT_MAX);
+		
+	StatComponent->CreateNewFloatStat(
+		EStatKey::Defense
+		, MonsterDataTable->Defense
+		, 0.0f
+		, FLT_MAX);
+		
+	StatComponent->CreateNewFloatStat(
+		EStatKey::Hp
+		, MonsterDataTable->Hp
+		, 0.0f
+		, MonsterDataTable->Hp);
 }
 
 void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
@@ -46,12 +69,6 @@ void APDMonsterCharacter::GetLifetimeReplicatedProps(TArray<class FLifetimePrope
 
 	DOREPLIFETIME(APDMonsterCharacter, MonsterState);
 	DOREPLIFETIME(APDMonsterCharacter, StatComponent);
-}
-
-// Called every frame
-void APDMonsterCharacter::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
 }
 
 // Called to bind functionality to input
@@ -63,6 +80,14 @@ void APDMonsterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 void APDMonsterCharacter::SetMonsterState(EMonsterState NewState)
 {
 	MonsterState = NewState;
+	
+	if (EMonsterState::Death == MonsterState)
+	{
+		UCapsuleComponent* Capsule = GetCapsuleComponent();
+		JASSERT(IsValid(Capsule), "CapsuleComponent is null");
+
+		Capsule->SetCollisionProfileName(TEXT("DeadMonster"));
+	}
 }
 
 EMonsterState APDMonsterCharacter::GetMonsterState() const
@@ -72,7 +97,10 @@ EMonsterState APDMonsterCharacter::GetMonsterState() const
 
 int APDMonsterCharacter::RollDropCoin() const
 {
-	return FMath::RandRange(DropMinCoin, DropMaxCoin);
+	FMonsterData* MonsterData 
+		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::RollDropCoin");
+	
+	return FMath::RandRange(MonsterData->MinCoin, MonsterData->MaxCoin);
 }
 
 void APDMonsterCharacter::TryToDestroy()
@@ -139,7 +167,7 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 
 		if (NewHp <= 0.0f)
 		{
-			MonsterState = EMonsterState::Death;
+			SetMonsterState(EMonsterState::Death);
 
 			GetWorld()->GetTimerManager().SetTimer(
 				DestroyTimerHandle

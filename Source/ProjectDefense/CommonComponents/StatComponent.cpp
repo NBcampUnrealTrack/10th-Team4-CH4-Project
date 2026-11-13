@@ -273,3 +273,9 @@ bool UStatComponent::TryGetValue(EStatKey StatKey, FStatFloatValue** OutValue)
 	*OutValue = nullptr;
 	return false;
 }
+
+void UStatComponent::ClearAllStats()
+{
+	StatIntValues.Empty();
+	StatFloatValues.Empty();
+}
