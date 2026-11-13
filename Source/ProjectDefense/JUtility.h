@@ -97,7 +97,7 @@ if(!Condition) \
 }
 
 #define JASSERT_NULLPTR(Condition, Format, ...) \
-if(!Condition) \
+if(!(Condition)) \
 { \
     JError(Format, ##__VA_ARGS__); \
     return nullptr;\
