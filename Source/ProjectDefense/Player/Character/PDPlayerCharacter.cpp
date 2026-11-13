@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
+#include "Actor/Weapon/WeaponBase.h"
 #include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponComponent.h"
@@ -766,6 +767,12 @@ bool APDPlayerCharacter::FireOnce()
         return false;
     }
 
+    // 총구 화염 및 발사음
+    if (AWeaponBase* CurrentWeapon = WeaponComponent->GetCurrentWeaponActor())
+    {
+        CurrentWeapon->DoFire();
+    }
+
     LastFireTime = GetWorld()->GetTimeSeconds();
 
     // 발사 시작 위치와 방향 계산
@@ -787,6 +794,12 @@ bool APDPlayerCharacter::FireShotgun()
     if (!WeaponComponent->ConsumeAmmo(1))
     {
         return false;
+    }
+
+    // 총구 화염 및 발사음
+    if (AWeaponBase* CurrentWeapon = WeaponComponent->GetCurrentWeaponActor())
+    {
+        CurrentWeapon->DoFire();
     }
 
     LastFireTime = GetWorld()->GetTimeSeconds();

@@ -66,6 +66,9 @@ public:
     UPROPERTY(BlueprintAssignable)
     FOnMagazineAmmoChanged OnMagazineAmmoChanged;
 
+    // 현재 장착한 무기 액터
+    AWeaponBase* GetCurrentWeaponActor() const { return CurrentWeaponActor; }
+
 protected:
     APDPlayerState* GetPDPlayerState() const;
 
