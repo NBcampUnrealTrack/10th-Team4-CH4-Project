@@ -9,6 +9,7 @@
 #include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponComponent.h"
+#include "Player/Inventory/PDInventoryComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Controller.h"
@@ -533,6 +534,17 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             &APDPlayerCharacter::EquipSecondary
         );
     }
+
+    // 회복약 사용 입력 바인딩
+    if (UseHealPotionAction)
+    {
+        EnhancedInputComponent->BindAction(
+            UseHealPotionAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::UseHealPotion
+        );
+    }
 }
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
@@ -633,6 +645,16 @@ void APDPlayerCharacter::StopSprint(const FInputActionValue& Value)
     }
 
     Server_SetSprinting(false);
+}
+
+void APDPlayerCharacter::UseHealPotion(const FInputActionValue& Value)
+{
+    if (!CanUseCombatInput())
+    {
+        return;
+    }
+
+    Server_UseHealPotion();
 }
 
 void APDPlayerCharacter::HandleAutoFire()
@@ -869,6 +891,52 @@ void APDPlayerCharacter::Server_SetSprinting_Implementation(bool bIsSprinting)
     {
         Movement->MaxWalkSpeed = bIsSprinting ? SprintSpeed : NormalSpeed;
     }
+}
+
+void APDPlayerCharacter::Server_UseHealPotion_Implementation()
+{
+    if (!HasAuthority())
+    {
+        return;
+    }
+
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS || PS->IsDead())
+    {
+        return;
+    }
+
+    // 체력 확인
+    const float CurrentHealth = PS->GetCurrentHealth();
+    const float MaxHealth = PS->GetMaxHealth();
+
+    // 체력이 가득 찼다면 사용 불가
+    if (CurrentHealth >= MaxHealth)
+    {
+        return;
+    }
+
+    // 인벤토리 확인
+    UPDInventoryComponent* Inventory = PS->GetInventoryComponent();
+
+    if (!IsValid(Inventory))
+    {
+        return;
+    }
+
+    const FName HealPotionId = FName(TEXT("H01"));
+    const int32 HealAmount = 1;
+    const float HealValue = 30.0f;
+
+    // 회복약 소비
+    if (!Inventory->UseConsumeItem(HealPotionId, HealAmount))
+    {
+        return;
+    }
+
+    // 체력 회복
+    PS->SetCurrentHealth(CurrentHealth + HealValue);
 }
 
 void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)

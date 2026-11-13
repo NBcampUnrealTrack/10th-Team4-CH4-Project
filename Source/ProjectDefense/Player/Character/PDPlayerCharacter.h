@@ -86,6 +86,8 @@ protected:
 
 	void StopSprint(const FInputActionValue& Value);
 
+	void UseHealPotion(const FInputActionValue& Value);
+
 	bool FireOnce();
 
 	bool FireShotgun();
@@ -102,6 +104,9 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_SetSprinting(bool bIsSprinting);
+
+	UFUNCTION(Server, Reliable)
+	void Server_UseHealPotion();
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
@@ -161,6 +166,10 @@ protected:
 	// 달리기
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> SprintAction;
+
+	// 회복약 사용
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> UseHealPotionAction;
 
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
