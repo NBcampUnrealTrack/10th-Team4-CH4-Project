@@ -6,13 +6,17 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "Math/RotationMatrix.h"
+#include "Actor/Weapon/WeaponBase.h"
 #include "Player/PlayerController/PDPlayerController.h"
 #include "Player/PlayerState/PDPlayerState.h"
 #include "Player/Weapon/PDWeaponComponent.h"
+#include "Player/Inventory/PDInventoryComponent.h"
+#include "Core/GameStateBase/PDGameStateBase.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Net/UnrealNetwork.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
 {
@@ -122,6 +126,56 @@ bool APDPlayerCharacter::CanPlayerAct() const
     const APDPlayerState* PS = GetPlayerState<APDPlayerState>();
 
     return PS && !PS->IsDead();
+}
+
+bool APDPlayerCharacter::CanUseCombatInput() const
+{
+    if (!CanPlayerAct())
+    {
+        return false;
+    }
+
+    const APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    if (PC && (PC->IsShopOpen() || PC->IsPauseMenuOpen()))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+void APDPlayerCharacter::StopFiring()
+{
+    if (IsLocallyControlled())
+    {
+        Server_StopAttack();
+    }
+}
+
+bool APDPlayerCharacter::CanFire() const
+{
+    if (!HasAuthority() || !WeaponComponent || bIsReloading)
+    {
+        return false;
+    }
+
+    const float CurrentFireInterval = WeaponComponent->GetCurrentFireInterval();
+
+    if (CurrentFireInterval <= 0.0f)
+    {
+        return false;
+    }
+
+    const float CurrentTime = GetWorld()->GetTimeSeconds();
+
+    // 연사 속도 제한
+    if (LastFireTime >= 0.0f && CurrentTime - LastFireTime < CurrentFireInterval)
+    {
+        return false;
+    }
+
+    return true;
 }
 
 void APDPlayerCharacter::Multicast_PlayHitReact_Implementation()
@@ -277,6 +331,15 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
     }
 }
 
+void APDPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+    DOREPLIFETIME(APDPlayerCharacter, bIsReloading);
+    DOREPLIFETIME(APDPlayerCharacter, ReloadStartServerTime);
+    DOREPLIFETIME(APDPlayerCharacter, ReloadDuration);
+}
+
 void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
 {
     APDPlayerState* PS = GetPlayerState<APDPlayerState>();
@@ -336,6 +399,19 @@ void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
     }
 
     AnimInstance->Montage_Play(SecondaryFireMontage);
+}
+
+float APDPlayerCharacter::GetReloadProgress() const
+{
+    if (!bIsReloading || ReloadDuration <= 0.0f)
+    {
+        return 0.0f;
+    }
+
+    const float CurrentServerTime = GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    const float ElapsedTime = CurrentServerTime - ReloadStartServerTime;
+
+    return FMath::Clamp(ElapsedTime / ReloadDuration, 0.0f, 1.0f);
 }
 
 bool APDPlayerCharacter::IsAlive()
@@ -483,6 +559,28 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             &APDPlayerCharacter::EquipSecondary
         );
     }
+
+    // 재장전 입력 바인딩
+    if (ReloadAction)
+    {
+        EnhancedInputComponent->BindAction(
+            ReloadAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::Reload
+        );
+    }
+
+    // 회복약 사용 입력 바인딩
+    if (UseHealPotionAction)
+    {
+        EnhancedInputComponent->BindAction(
+            UseHealPotionAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::UseHealPotion
+        );
+    }
 }
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
@@ -512,15 +610,7 @@ void APDPlayerCharacter::Look(const FInputActionValue& Value)
 
 void APDPlayerCharacter::Attack(const FInputActionValue& Value)
 {
-    if (!CanPlayerAct())
-    {
-        return;
-    }
-
-    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
-
-    // PauseMenu가 열려 있으면 입력 무시
-    if (PC && PC->IsPauseMenuOpen())
+    if (!CanUseCombatInput())
     {
         return;
     }
@@ -535,15 +625,7 @@ void APDPlayerCharacter::StopAttack()
 
 void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 {
-    if (!CanPlayerAct())
-    {
-        return;
-    }
-
-    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
-
-    // Pause Menu가 열려 있으면 입력 무시
-    if (PC && PC->IsPauseMenuOpen())
+    if (!CanUseCombatInput())
     {
         return;
     }
@@ -553,15 +635,7 @@ void APDPlayerCharacter::EquipPrimary(const FInputActionValue& Value)
 
 void APDPlayerCharacter::EquipSecondary(const FInputActionValue& Value)
 {
-    if (!CanPlayerAct())
-    {
-        return;
-    }
-
-    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
-
-    // Pause Menu가 열려 있으면 입력 무시
-    if (PC && PC->IsPauseMenuOpen())
+    if (!CanUseCombatInput())
     {
         return;
     }
@@ -609,6 +683,42 @@ void APDPlayerCharacter::StopSprint(const FInputActionValue& Value)
     Server_SetSprinting(false);
 }
 
+void APDPlayerCharacter::UseHealPotion(const FInputActionValue& Value)
+{
+    if (!CanUseCombatInput())
+    {
+        return;
+    }
+
+    Server_UseHealPotion();
+}
+
+void APDPlayerCharacter::Reload(const FInputActionValue& Value)
+{
+    if (!CanUseCombatInput())
+    {
+        return;
+    }
+
+    Server_Reload();
+}
+
+void APDPlayerCharacter::FinishReload()
+{
+    if (!HasAuthority() || !WeaponComponent)
+    {
+        return;
+    }
+
+    // 실제 탄약 재장전
+    WeaponComponent->ReloadMagazine();
+
+    // 재장전 종료
+    bIsReloading = false;
+    ReloadStartServerTime = 0.0f;
+    ReloadDuration = 0.0f;
+}
+
 void APDPlayerCharacter::HandleAutoFire()
 {
     if (!HasAuthority() || !bIsFiring)
@@ -646,20 +756,24 @@ void APDPlayerCharacter::HandleAutoFire()
 
 bool APDPlayerCharacter::FireOnce()
 {
-    if (!HasAuthority())
+    if (!CanFire())
     {
         return false;
     }
 
-    // 발사 쿨다운 검사
-    const float CurrentTime = GetWorld()->GetTimeSeconds();
-
-    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
+    // 탄약 소비
+    if (!WeaponComponent->ConsumeAmmo(1))
     {
         return false;
     }
 
-    LastFireTime = CurrentTime;
+    // 총구 화염 및 발사음
+    if (AWeaponBase* CurrentWeapon = WeaponComponent->GetCurrentWeaponActor())
+    {
+        CurrentWeapon->DoFire();
+    }
+
+    LastFireTime = GetWorld()->GetTimeSeconds();
 
     // 발사 시작 위치와 방향 계산
     const FVector Start = FPCamera->GetComponentLocation();
@@ -671,30 +785,34 @@ bool APDPlayerCharacter::FireOnce()
 
 bool APDPlayerCharacter::FireShotgun()
 {
-    if (!HasAuthority())
+    if (!CanFire())
     {
         return false;
     }
 
-    // 발사 쿨다운 검사
-    const float CurrentTime = GetWorld()->GetTimeSeconds();
-
-    if (LastFireTime >= 0.f && CurrentTime - LastFireTime < FireInterval)
+    // 탄약 소비: 산탄 개수와 관계없이 1발만 소비
+    if (!WeaponComponent->ConsumeAmmo(1))
     {
         return false;
     }
 
-    LastFireTime = CurrentTime;
+    // 총구 화염 및 발사음
+    if (AWeaponBase* CurrentWeapon = WeaponComponent->GetCurrentWeaponActor())
+    {
+        CurrentWeapon->DoFire();
+    }
+
+    LastFireTime = GetWorld()->GetTimeSeconds();
 
     // 발사 시작 위치와 기본 방향
     const FVector Start = FPCamera->GetComponentLocation();
     const FVector Forward = GetBaseAimRotation().Vector();
 
     // 산탄총 설정
-    const int32 PelletCount = 8;
+    const int32 PelletCount = WeaponComponent->GetCurrentPellet();
     const float SpreadAngle = 10.f;
 
-    // 산탄총 탄환 발사
+    // 산탄 발사
     for (int32 i = 0; i < PelletCount; ++i)
     {
         const FVector RandomDirection = FMath::VRandCone(Forward, FMath::DegreesToRadians(SpreadAngle));
@@ -706,7 +824,19 @@ bool APDPlayerCharacter::FireShotgun()
 
 bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Direction)
 {
-    const float AttackRange = 2000.f;
+    if (!WeaponComponent)
+    {
+        return false;
+    }
+
+    const float AttackRange = WeaponComponent->GetCurrentRange();
+    const float Damage = WeaponComponent->GetCurrentDamage();
+
+    if (AttackRange <= 0.0f || Damage <= 0.0f)
+    {
+        return false;
+    }
+
     const FVector End = Start + (Direction * AttackRange);
 
     FHitResult HitResult;
@@ -744,8 +874,6 @@ bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Di
         return true;
     }
 
-    const float Damage = 20.f;
-
     UGameplayStatics::ApplyPointDamage(
         HitActor,
         Damage,
@@ -757,6 +885,43 @@ bool APDPlayerCharacter::FireSingleTrace(const FVector& Start, const FVector& Di
     );
 
     return true;
+}
+
+void APDPlayerCharacter::Server_Reload_Implementation()
+{
+    if (!HasAuthority() || !IsAlive() || !WeaponComponent)
+    {
+        return;
+    }
+
+    // 이미 재장전 중이면 중복 실행 방지
+    if (bIsReloading)
+    {
+        return;
+    }
+
+    // 재장전 가능 여부 확인
+    if (!WeaponComponent->CanReload())
+    {
+        return;
+    }
+
+    // 연사 중이었다면 발사 중단
+    Server_StopAttack();
+
+    // 재장전 시작
+    bIsReloading = true;
+    ReloadStartServerTime = GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    ReloadDuration = WeaponComponent->GetCurrentReloadTime();
+
+    // 무기의 재장전 시간만큼 대기
+    GetWorldTimerManager().SetTimer(
+        ReloadTimerHandle,
+        this,
+        &APDPlayerCharacter::FinishReload,
+        ReloadDuration,
+        false
+    );
 }
 
 void APDPlayerCharacter::Server_Attack_Implementation()
@@ -780,12 +945,18 @@ void APDPlayerCharacter::Server_Attack_Implementation()
         ? PDPlayerState->GetPrimaryWeapon()
         : PDPlayerState->GetSecondaryWeapon();
 
+    const float CurrentFireInterval = WeaponComponent->GetCurrentFireInterval();
+
+    if (CurrentFireInterval <= 0.0f)
+    {
+        return;
+    }
+
     // 돌격소총: 연사
     if (EquippedWeaponType == EWeaponType::AssaultRifle)
     {
         bIsFiring = true;
 
-        // 첫 발은 즉시 발사
         if (FireOnce())
         {
             Multicast_PlayPrimaryFireMontage();
@@ -796,7 +967,7 @@ void APDPlayerCharacter::Server_Attack_Implementation()
             FireTimerHandle,
             this,
             &APDPlayerCharacter::HandleAutoFire,
-            FireInterval,
+            CurrentFireInterval,
             true
         );
     }
@@ -808,7 +979,7 @@ void APDPlayerCharacter::Server_Attack_Implementation()
             Multicast_PlayPrimaryFireMontage();
         }
     }
-    // 권총: 단발
+    // 권총 및 기타 단발 무기
     else
     {
         if (FireOnce())
@@ -845,17 +1016,65 @@ void APDPlayerCharacter::Server_SetSprinting_Implementation(bool bIsSprinting)
     }
 }
 
+void APDPlayerCharacter::Server_UseHealPotion_Implementation()
+{
+    if (!HasAuthority())
+    {
+        return;
+    }
+
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (!PS || PS->IsDead())
+    {
+        return;
+    }
+
+    // 체력 확인
+    const float CurrentHealth = PS->GetCurrentHealth();
+    const float MaxHealth = PS->GetMaxHealth();
+
+    // 체력이 가득 찼다면 사용 불가
+    if (CurrentHealth >= MaxHealth)
+    {
+        return;
+    }
+
+    // 인벤토리 확인
+    UPDInventoryComponent* Inventory = PS->GetInventoryComponent();
+
+    if (!IsValid(Inventory))
+    {
+        return;
+    }
+
+    // 회복약 데이터를 저장하는 테이블이 없어서 임시로 사용
+    const FName HealPotionId = FName(TEXT("H01"));
+    const int32 HealAmount = 1;
+    const float HealValue = 30.0f;
+
+    // 회복약 소비
+    if (!Inventory->UseConsumeItem(HealPotionId, HealAmount))
+    {
+        return;
+    }
+
+    // 체력 회복
+    PS->SetCurrentHealth(CurrentHealth + HealValue);
+}
+
 void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
 {
     APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
 
-    if (!HasAuthority() || !PDPlayerState || PDPlayerState->IsDead())
+    if (!HasAuthority() || !PDPlayerState || PDPlayerState->IsDead() || bIsReloading)
     {
         return;
     }
 
     bIsFiring = false;
     GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+    LastFireTime = -1.0f;
 
     if (!WeaponComponent)
     {

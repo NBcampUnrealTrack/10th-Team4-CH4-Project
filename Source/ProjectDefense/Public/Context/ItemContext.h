@@ -53,29 +53,46 @@ struct FWeaponData : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	FWeaponData() {};
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FName ItemId = NAME_None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FName ItemId;
+	EWeaponType WeaponType = EWeaponType::None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 Damage;
+	TSubclassOf<AWeaponBase> WeaponActor = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float Range;
+	float Damage = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float FireRate;
+	float Range = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 Pellet;
+	float FireRate = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 MagazineSize;
+	int32 Pellet = 1;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float ReloadTime;
+	int32 MaxMagazineSize = 0;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float ReloadTime = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FName AmmoId = NAME_None;
+};
+
+// 무기별 런타임 데이터
+USTRUCT(BlueprintType)
+struct FWeaponRuntimeData
+{
+	GENERATED_BODY()
+
+	// 현재 탄창에 남은 탄약
+	UPROPERTY()
+	int32 CurrentMagazineSize = 0;
 };
 
 /**

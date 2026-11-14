@@ -31,6 +31,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Player|State")
 	bool CanPlayerAct() const;
 
+	bool CanUseCombatInput() const;
+
+	void StopFiring();
+
+	bool CanFire() const;
+
+	bool IsReloading() const { return bIsReloading; }
+
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayHitReact();
 
@@ -50,6 +58,8 @@ public:
 	void Multicast_PlayDeathMontage(int32 MontageIndex);
 
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
+
+	float GetReloadProgress() const;
 
 public:
 	// IAliveStateInterface을(를) 통해 상속됨
@@ -80,6 +90,12 @@ protected:
 
 	void StopSprint(const FInputActionValue& Value);
 
+	void UseHealPotion(const FInputActionValue& Value);
+
+	void Reload(const FInputActionValue& Value);
+
+	void FinishReload();
+
 	bool FireOnce();
 
 	bool FireShotgun();
@@ -89,6 +105,9 @@ protected:
 	void HandleAutoFire();
 
 	UFUNCTION(Server, Reliable)
+	void Server_Reload();
+
+	UFUNCTION(Server, Reliable)
 	void Server_Attack();
 
 	UFUNCTION(Server, Reliable)
@@ -96,6 +115,9 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_SetSprinting(bool bIsSprinting);
+
+	UFUNCTION(Server, Reliable)
+	void Server_UseHealPotion();
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
@@ -108,6 +130,8 @@ protected:
 
 	UFUNCTION()
 	void OnPlayerDeathStateChanged(bool bIsDead);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
@@ -156,6 +180,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> SprintAction;
 
+	// 회복약 사용
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> UseHealPotionAction;
+
+	// 재장전
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> ReloadAction;
+
 	// 공격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> AttackAction;
@@ -178,8 +210,22 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Movement")
 	float SprintSpeed = 800.0f;
 
+	// 발사
 	bool bIsFiring = false;
-	float FireInterval = 0.1f; // 연사 간격 (임시)
+
 	FTimerHandle FireTimerHandle;
+
 	float LastFireTime = -1.0f;
+
+	// 재장전
+	UPROPERTY(Replicated)
+	bool bIsReloading = false;
+
+	UPROPERTY(Replicated)
+	float ReloadStartServerTime = 0.0f;
+
+	UPROPERTY(Replicated)
+	float ReloadDuration = 0.0f;
+
+	FTimerHandle ReloadTimerHandle;
 };

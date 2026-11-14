@@ -7,6 +7,19 @@
 // 인벤토리 변경 알림
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryChanged);
 
+// 스택 데이터
+USTRUCT(BlueprintType)
+struct FInventoryItemStack
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    FName ItemId = NAME_None;
+
+    UPROPERTY()
+    int32 Amount = 0;
+};
+
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class PROJECTDEFENSE_API UPDInventoryComponent : public UActorComponent
 {
@@ -15,17 +28,21 @@ class PROJECTDEFENSE_API UPDInventoryComponent : public UActorComponent
 public:
     UPDInventoryComponent();
 
-    // 무기 추가
+    // 무기
     bool AddWeapon(FName WeaponId);
-
-    // 무기 제거
     bool RemoveWeapon(FName WeaponId);
-
-    // 무기 보유 여부 확인
     bool HasWeapon(FName WeaponId) const;
-
-    // 보유 무기 목록 반환
     const TArray<FName>& GetOwnedWeaponIds() const { return OwnedWeaponIds; }
+
+    // 소모품
+    bool AddConsumeItem(FName ItemId, int32 Amount);
+    bool UseConsumeItem(FName ItemId, int32 Amount);
+    int32 GetConsumeItemCount(FName ItemId) const;
+
+    // 탄약
+    bool AddAmmo(FName AmmoId, int32 Amount);
+    bool UseAmmo(FName AmmoId, int32 Amount);
+    int32 GetAmmoCount(FName AmmoId) const;
 
     // 인벤토리 변경 알림
     UPROPERTY(BlueprintAssignable, Category = "Inventory")
@@ -34,12 +51,25 @@ public:
 protected:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
-    // 인벤토리 복제 알림
     UFUNCTION()
     void OnRep_OwnedWeaponIds();
 
+    UFUNCTION()
+    void OnRep_ConsumeItems();
+
+    UFUNCTION()
+    void OnRep_AmmoItems();
+
 protected:
     // 보유 무기 목록
-    UPROPERTY(Replicated)
+    UPROPERTY(ReplicatedUsing = OnRep_OwnedWeaponIds)
     TArray<FName> OwnedWeaponIds;
+
+    // 보유 소모품 목록
+    UPROPERTY(ReplicatedUsing = OnRep_ConsumeItems)
+    TArray<FInventoryItemStack> ConsumeItems;
+
+    // 보유 탄약 목록
+    UPROPERTY(ReplicatedUsing = OnRep_AmmoItems)
+    TArray<FInventoryItemStack> AmmoItems;
 };

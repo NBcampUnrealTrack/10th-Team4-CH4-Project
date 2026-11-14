@@ -11,6 +11,7 @@ class UShopPresenter;
 class UUserWidget;
 class UInputAction;
 class UDataTable;
+struct FShopItemData;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
@@ -22,17 +23,22 @@ public:
 
 	FOnPlayerStateReady OnPlayerStateReady;
 
+	bool IsShopOpen() const;
 	bool IsPauseMenuOpen() const;
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void SetupInputComponent() override;
 	virtual void OnRep_PlayerState() override;
+	virtual void OnPossess(APawn* InPawn) override;
 
 	void NotifyPlayerStateReady();
 
 	void ToggleShop();
-
 	void TogglePauseMenu();
+
+	void HandleItemClicked(FName ItemId);
+	void HandleGameResultChanged();
 
 	UFUNCTION(BlueprintCallable, Category = "Player|UI")
 	void ClosePauseMenu();
@@ -40,16 +46,19 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "Player|UI")
 	void CopyInviteCodeToClipboard();
 
-	void HandleItemClicked(FName ItemId);
-
 	UFUNCTION(Server, Reliable)
 	void Server_TryPurchaseItem(FName ItemId);
 
-	virtual void OnPossess(APawn* InPawn) override;
+	// 무기 상품 검증
+	bool ValidateWeaponItem(const FShopItemData& ItemData) const;
 
-	void HandleGameResultChanged();
+	// 상품 구매 처리
+	bool PurchaseWeapon(const FShopItemData& ItemData);
+	bool PurchaseConsumeItem(const FShopItemData& ItemData);
+	bool PurchaseBulletItem(const FShopItemData& ItemData);
 
 protected:
+	// 입력
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputMappingContext> InputMappingContext;
 
@@ -59,6 +68,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> TogglePauseMenuAction;
 
+	// 무기
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Weapon")
+	TObjectPtr<UDataTable> WeaponDataTable;
+
 	// HUD
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
 	TSubclassOf<UUserWidget> PlayerHUDClass;
@@ -66,7 +79,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UUserWidget> PlayerHUD;
 
-	// Shop
+	// 상점
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Shop")
 	TSubclassOf<UShopPresenter> ShopPresenterClass;
 
@@ -76,13 +89,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Player|Shop")
 	TObjectPtr<UDataTable> ShopItemDataTable;
 
-	// Pause Menu
+	// ESC 화면
 	UPROPERTY(EditDefaultsOnly, Category = "Player|UI")
 	TSubclassOf<UUserWidget> PauseMenuWidgetClass;
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> PauseMenuWidget;
 
+	// 결과 화면
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
 	TSubclassOf<UUserWidget> ResultScreenWidgetClass;
 

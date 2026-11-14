@@ -27,8 +27,8 @@ public:
 	// Sets default values for this character's properties
 	APDMonsterCharacter();
 
+	virtual void BeginPlay() override;
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
@@ -54,6 +54,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
 	int DropMaxCoin;
 
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
+	FDataTableRowHandle MonsterDataTableRowHandle; 
+	
 	FTimerHandle DestroyTimerHandle;
 	bool IsPendingDestroy = false;
 
