@@ -369,6 +369,12 @@ void APDPlayerController::HandleGameResultChanged()
 		return;
 	}
 
+	// 결과 화면 표시 전 상점 닫기
+	if (IsShopOpen())
+	{
+		ShopPresenter->CloseShop();
+	}
+
 	if (!ResultScreenWidgetClass)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("ResultScreenWidgetClass is nullptr"));
