@@ -36,16 +36,6 @@ APDPlayerCharacter::APDPlayerCharacter()
 	FPCamera->SetupAttachment(GetCapsuleComponent());
 	FPCamera->bUsePawnControlRotation = true;
 
-	// 1인칭 손 Mesh
-	FPHands = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPHands"));
-	FPHands->SetupAttachment(FPCamera);
-	FPHands->SetOnlyOwnerSee(true);
-	FPHands->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	FPHands->SetCastShadow(false);
-
-	// 전신 Mesh 숨김
-	GetMesh()->SetOwnerNoSee(true);
-
     // 무기 컴포넌트 초기화
     WeaponComponent = CreateDefaultSubobject<UPDWeaponComponent>(TEXT("WeaponComponent"));
 }

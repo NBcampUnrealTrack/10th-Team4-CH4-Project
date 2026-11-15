@@ -159,10 +159,6 @@ protected:
 	// 1인칭 카메라
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Camera")
 	TObjectPtr<UCameraComponent> FPCamera;
-
-	// 1인칭 손 Mesh
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Mesh")
-	TObjectPtr<USkeletalMeshComponent> FPHands;
 	
 	// WASD 이동
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
