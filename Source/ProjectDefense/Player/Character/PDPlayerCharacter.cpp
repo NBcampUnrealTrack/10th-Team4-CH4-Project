@@ -44,14 +44,23 @@ void APDPlayerCharacter::BeginPlay()
 {
     Super::BeginPlay();
 
+    TArray<USkeletalMeshComponent*> MeshComponents;
+    GetComponents<USkeletalMeshComponent>(MeshComponents);
+
+    for (USkeletalMeshComponent* Component : MeshComponents)
+    {
+        if (Component && Component->GetFName() == FName(TEXT("Head")))
+        {
+            HeadMesh = Component;
+            break;
+        }
+    }
+
     if (HasAuthority())
     {
         if (APDPlayerState* PS = GetPlayerState<APDPlayerState>())
         {
-            PS->OnDeathChanged.AddUniqueDynamic(
-                this,
-                &APDPlayerCharacter::OnPlayerDeathStateChanged
-            );
+            PS->OnDeathChanged.AddUniqueDynamic(this, &APDPlayerCharacter::OnPlayerDeathStateChanged);
         }
     }
 }
@@ -292,11 +301,19 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
     {
         bIsFiring = false;
         GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+
+        // 소유 클라이언트에서 머리 표시
+        Client_ShowHeadOnDeath();
     }
 
     // 이동 중지
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->DisableMovement();
+
+    // 캐릭터 회전 고정
+    bUseControllerRotationYaw = false;
+    bUseControllerRotationPitch = false;
+    bUseControllerRotationRoll = false;
 
     // 충돌 비활성화
     GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -384,6 +401,14 @@ float APDPlayerCharacter::GetReloadProgress() const
     const float ElapsedTime = CurrentServerTime - ReloadStartServerTime;
 
     return FMath::Clamp(ElapsedTime / ReloadDuration, 0.0f, 1.0f);
+}
+
+void APDPlayerCharacter::Client_ShowHeadOnDeath_Implementation()
+{
+    if (HeadMesh)
+    {
+        HeadMesh->SetOwnerNoSee(false);
+    }
 }
 
 bool APDPlayerCharacter::IsAlive()

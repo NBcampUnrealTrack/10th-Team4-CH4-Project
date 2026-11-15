@@ -64,6 +64,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Player|Animation")
 	int32 GetDeathMontageIndex() const { return DeathMontageIndex; }
 
+	UFUNCTION(Client, Reliable)
+	void Client_ShowHeadOnDeath();
+
 public:
 	// IAliveStateInterface을(를) 통해 상속됨
 	virtual bool IsAlive() override;
@@ -159,6 +162,10 @@ protected:
 	// 1인칭 카메라
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Camera")
 	TObjectPtr<UCameraComponent> FPCamera;
+
+	// 머리 Mesh
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Mesh")
+	TObjectPtr<USkeletalMeshComponent> HeadMesh;
 	
 	// WASD 이동
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
