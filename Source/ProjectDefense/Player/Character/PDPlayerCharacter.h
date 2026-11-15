@@ -39,6 +39,9 @@ public:
 
 	bool IsReloading() const { return bIsReloading; }
 
+	UFUNCTION(BlueprintPure, Category = "Player|Animation")
+	bool IsPlayerDead() const;
+
 	UFUNCTION(NetMulticast, Unreliable)
 	void Multicast_PlayHitReact();
 
@@ -54,12 +57,12 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlaySecondaryFireMontage();
 
-	UFUNCTION(NetMulticast, Reliable)
-	void Multicast_PlayDeathMontage(int32 MontageIndex);
-
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
 
 	float GetReloadProgress() const;
+
+	UFUNCTION(BlueprintPure, Category = "Player|Animation")
+	int32 GetDeathMontageIndex() const { return DeathMontageIndex; }
 
 public:
 	// IAliveStateInterface을(를) 통해 상속됨
@@ -152,9 +155,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> SecondaryHitReactMontage;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
-	TArray<TObjectPtr<UAnimMontage>> DeathMontages;
-
 protected:
 	// 1인칭 카메라
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Camera")
@@ -228,4 +228,8 @@ protected:
 	float ReloadDuration = 0.0f;
 
 	FTimerHandle ReloadTimerHandle;
+
+	// 사망 애니메이션 인덱스
+	UPROPERTY(Replicated)
+	int32 DeathMontageIndex = INDEX_NONE;
 };

@@ -110,6 +110,7 @@ float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
 
     if (PS->GetCurrentHealth() <= 0.f)
     {
+        DeathMontageIndex = FMath::RandRange(0, 2);
         PS->SetIsDead(true);
     }
     else
@@ -176,6 +177,13 @@ bool APDPlayerCharacter::CanFire() const
     }
 
     return true;
+}
+
+bool APDPlayerCharacter::IsPlayerDead() const
+{
+    const APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    return PS && PS->IsDead();
 }
 
 void APDPlayerCharacter::Multicast_PlayHitReact_Implementation()
@@ -246,27 +254,6 @@ void APDPlayerCharacter::Multicast_PlayEquipSecondaryMontage_Implementation()
     AnimInstance->Montage_Play(EquipSecondaryMontage);
 }
 
-void APDPlayerCharacter::Multicast_PlayDeathMontage_Implementation(int32 MontageIndex)
-{
-    if (!DeathMontages.IsValidIndex(MontageIndex) || !GetMesh())
-    {
-        return;
-    }
-
-    UAnimMontage* SelectedMontage = DeathMontages[MontageIndex];
-
-    if (!SelectedMontage)
-    {
-        return;
-    }
-
-    if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
-    {
-        AnimInstance->StopAllMontages(0.1f);
-        AnimInstance->Montage_Play(SelectedMontage);
-    }
-}
-
 void APDPlayerCharacter::HandleEquipPrimaryNotify()
 {
     // 서버에서만 작동
@@ -323,12 +310,6 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
 
     // 충돌 비활성화
     GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-    if (HasAuthority() && !DeathMontages.IsEmpty())
-    {
-        const int32 RandomIndex = FMath::RandRange(0, DeathMontages.Num() - 1);
-        Multicast_PlayDeathMontage(RandomIndex);
-    }
 }
 
 void APDPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -338,6 +319,7 @@ void APDPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APDPlayerCharacter, bIsReloading);
     DOREPLIFETIME(APDPlayerCharacter, ReloadStartServerTime);
     DOREPLIFETIME(APDPlayerCharacter, ReloadDuration);
+    DOREPLIFETIME(APDPlayerCharacter, DeathMontageIndex);
 }
 
 void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
