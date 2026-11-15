@@ -57,6 +57,9 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_PlaySecondaryFireMontage();
 
+	UFUNCTION(NetMulticast, Reliable)
+	void Multicast_PlayReloadMontage(EWeaponType WeaponType);
+
 	UPDWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
 
 	float GetReloadProgress() const;
@@ -140,23 +143,36 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
+	// 무기 장착
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> EquipPrimaryMontage;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> EquipSecondaryMontage;
 
+	// 발사
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TArray<TObjectPtr<UAnimMontage>> PrimaryFireMontages;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> SecondaryFireMontage;
 
+	// 피격
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> PrimaryHitReactMontage;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
 	TObjectPtr<UAnimMontage> SecondaryHitReactMontage;
+
+	// 재장전
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> PistolReloadMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> AssaultRifleReloadMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
+	TObjectPtr<UAnimMontage> ShotgunReloadMontage;
 
 protected:
 	// 1인칭 카메라

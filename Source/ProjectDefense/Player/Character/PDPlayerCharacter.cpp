@@ -390,6 +390,41 @@ void APDPlayerCharacter::Multicast_PlaySecondaryFireMontage_Implementation()
     AnimInstance->Montage_Play(SecondaryFireMontage);
 }
 
+void APDPlayerCharacter::Multicast_PlayReloadMontage_Implementation(EWeaponType WeaponType)
+{
+    UAnimMontage* ReloadMontage = nullptr;
+
+    // 무기 종류에 맞는 재장전 몽타쥬 선택
+    switch (WeaponType)
+    {
+    case EWeaponType::Pistol:
+        ReloadMontage = PistolReloadMontage;
+        break;
+
+    case EWeaponType::AssaultRifle:
+        ReloadMontage = AssaultRifleReloadMontage;
+        break;
+
+    case EWeaponType::Shotgun:
+        ReloadMontage = ShotgunReloadMontage;
+        break;
+
+    default:
+        break;
+    }
+
+    if (!ReloadMontage || !GetMesh())
+    {
+        return;
+    }
+
+    // 몽타쥬 재생
+    if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+    {
+        AnimInstance->Montage_Play(ReloadMontage);
+    }
+}
+
 float APDPlayerCharacter::GetReloadProgress() const
 {
     if (!bIsReloading || ReloadDuration <= 0.0f)
@@ -914,6 +949,21 @@ void APDPlayerCharacter::Server_Reload_Implementation()
 
     // 연사 중이었다면 발사 중단
     Server_StopAttack();
+
+    // 현재 장착한 무기 종류 확인
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+    if (!PS)
+    {
+        return;
+    }
+
+    EWeaponType EquippedWeaponType =
+        PS->GetEquippedWeaponSlot() == EWeaponSlot::Primary
+        ? PS->GetPrimaryWeapon()
+        : PS->GetSecondaryWeapon();
+
+    // 재장전 몽타쥬 재생
+    Multicast_PlayReloadMontage(EquippedWeaponType);
 
     // 재장전 시작
     bIsReloading = true;
