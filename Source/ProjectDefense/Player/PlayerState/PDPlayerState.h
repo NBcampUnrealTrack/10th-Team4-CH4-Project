@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerState.h"
 #include "Player/Weapon/PDWeaponTypes.h"
+#include "CommonComponents/StatKey.h"
 #include "PDPlayerState.generated.h"
 
 // 체력 변경 알림
@@ -31,6 +32,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 );
 
 class UPDInventoryComponent;
+class UStatComponent;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerState : public APlayerState
@@ -47,9 +49,6 @@ protected:
 
 	// RepNotify
 	UFUNCTION()
-	void OnRep_CurrentHealth();
-
-	UFUNCTION()
 	void OnRep_Gold();
 
 	UFUNCTION()
@@ -63,6 +62,9 @@ protected:
 
 	virtual void OnRep_PlayerName() override;
 
+	UFUNCTION()
+	void HandleFloatStatChanged(EStatKey StatKey, float NewValue);
+
 public:
 	// 이름
 	void SetPlayerName(const FString& NewPlayerName);
@@ -74,10 +76,10 @@ public:
 	void SetCurrentHealth(float NewHealth);
 
 	UFUNCTION(BlueprintPure, Category = "Player|Health")
-	float GetCurrentHealth() const { return CurrentHealth; }
+	float GetCurrentHealth() const;
 
 	UFUNCTION(BlueprintPure, Category = "Player|Health")
-	float GetMaxHealth() const { return MaxHealth; }
+	float GetMaxHealth() const;
 
 	UPROPERTY(BlueprintAssignable, Category = "Player|Health")
 	FOnPlayerHealthChanged OnHealthChanged;
@@ -137,18 +139,15 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Inventory")
 	TObjectPtr<UPDInventoryComponent> InventoryComponent;
 
+	// 스탯 컴포넌트
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Stat")
+	TObjectPtr<UStatComponent> StatComponent;
+
 	// 사망 상태
 	UPROPERTY(ReplicatedUsing = OnRep_IsDead, VisibleAnywhere, BlueprintReadOnly, Category = "Player|State")
 	bool bIsDead = false;
 
 private:
-	// 체력
-	UPROPERTY(ReplicatedUsing = OnRep_CurrentHealth, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
-	float CurrentHealth = 100.f;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Health", meta = (AllowPrivateAccess = "true"))
-	float MaxHealth = 100.f;
-
 	// 골드
 	UPROPERTY(ReplicatedUsing = OnRep_Gold, VisibleInstanceOnly, BlueprintReadOnly, Category = "Player|Gold", meta = (AllowPrivateAccess = "true"))
 	int32 Gold = 0;

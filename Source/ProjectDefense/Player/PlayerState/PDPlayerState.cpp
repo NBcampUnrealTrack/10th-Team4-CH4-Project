@@ -1,5 +1,7 @@
 ﻿#include "PDPlayerState.h"
 #include "Net/UnrealNetwork.h"
+#include "CommonComponents/StatKey.h"
+#include "CommonComponents/StatComponent.h"
 #include "Player/Inventory/PDInventoryComponent.h"
 
 APDPlayerState::APDPlayerState()
@@ -7,31 +9,34 @@ APDPlayerState::APDPlayerState()
 	bReplicates = true;
 
 	InventoryComponent = CreateDefaultSubobject<UPDInventoryComponent>(TEXT("InventoryComponent"));
+	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
+
+	// 초기 체력 설정
+	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.f, 0.f, 100.f);
 }
 
 void APDPlayerState::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 서버에서만 작동
+	if (!IsValid(StatComponent))
+	{
+		return;
+	}
+
+	StatComponent->OnFloatStatChanged.AddUObject(this, &APDPlayerState::HandleFloatStatChanged);
+
 	if (!HasAuthority())
 	{
 		return;
 	}
 
-	// 초기 체력 설정
-	SetCurrentHealth(MaxHealth);
-
-	// 기본 무기 지급
 	InitializeDefaultInventory();
 }
 
 void APDPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	// 체력
-	DOREPLIFETIME(APDPlayerState, CurrentHealth);
 
 	// 골드: 소유자에게만 복제
 	DOREPLIFETIME_CONDITION(APDPlayerState, Gold, COND_OwnerOnly);
@@ -72,34 +77,60 @@ void APDPlayerState::OnRep_PlayerName()
 	OnPlayerNameChanged.Broadcast();
 }
 
+void APDPlayerState::HandleFloatStatChanged(EStatKey StatKey, float NewValue)
+{
+	if (StatKey != EStatKey::Hp)
+	{
+		return;
+	}
+
+	OnHealthChanged.Broadcast(NewValue, GetMaxHealth());
+}
+
 // 체력
 void APDPlayerState::SetCurrentHealth(float NewHealth)
 {
 	// 서버에서만 체력 변경 가능
-	if (!HasAuthority())
+	if (!HasAuthority() || !IsValid(StatComponent))
 	{
 		return;
 	}
 	
-	// 체력 범위 제한
-	NewHealth = FMath::Clamp(NewHealth, 0.f, MaxHealth);
-
-	// 체력 변경 없을 경우 종료
-	if (FMath::IsNearlyEqual(CurrentHealth, NewHealth))
-	{
-		return;
-	}
-
-	CurrentHealth = NewHealth;
-
-	// 체력 변경 알림
-	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth);
+	StatComponent->SetFloatStatValue(EStatKey::Hp, NewHealth);
 }
 
-void APDPlayerState::OnRep_CurrentHealth()
+float APDPlayerState::GetCurrentHealth() const
 {
-	// 체력 변경 알림
-	OnHealthChanged.Broadcast(CurrentHealth, MaxHealth);
+	if (!IsValid(StatComponent))
+	{
+		return 0.f;
+	}
+
+	if (!StatComponent->HasStat(EStatKey::Hp))
+	{
+		UE_LOG(LogTemp,Warning, TEXT("[Health] Hp not found. Authority: %d"),HasAuthority());
+
+		return 0.f;
+	}
+
+	return StatComponent->GetFloatStatValue(EStatKey::Hp);
+}
+
+float APDPlayerState::GetMaxHealth() const
+{
+	if (!IsValid(StatComponent))
+	{
+		return 0.f;
+	}
+
+	if (!StatComponent->HasStat(EStatKey::Hp))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Health] Max Hp not found. Authority: %d"), HasAuthority());
+
+		return 0.f;
+	}
+
+	return StatComponent->GetFloatMaxStatValue(EStatKey::Hp);
 }
 
 // 골드

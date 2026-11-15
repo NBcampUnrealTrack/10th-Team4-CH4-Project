@@ -1,4 +1,4 @@
-#include "StatComponent.h"
+﻿#include "StatComponent.h"
 
 #include "JUtility.h"
 #include "StatFloatValue.h"
@@ -12,7 +12,7 @@ UStatComponent::UStatComponent()
 {
 	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
 	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
 
 	SetIsReplicatedByDefault(true);
 }
@@ -64,7 +64,14 @@ void UStatComponent::SetFloatStatValue(EStatKey StatKey, float NewValue)
 		return;
 	}
 
+	const float OldValue = OutValue->GetValue();
+
 	OutValue->SetValue(NewValue);
+
+	if (!FMath::IsNearlyEqual(OldValue, OutValue->GetValue()))
+	{
+		OnFloatStatChanged.Broadcast(StatKey, OutValue->GetValue());
+	}
 }
 
 int32 UStatComponent::AddIntStatValue(EStatKey StatKey, int32 NewValue)
@@ -278,4 +285,12 @@ void UStatComponent::ClearAllStats()
 {
 	StatIntValues.Empty();
 	StatFloatValues.Empty();
+}
+
+void UStatComponent::OnRep_StatFloatValues()
+{
+	for (const FStatFloatValue& Stat : StatFloatValues)
+	{
+		OnFloatStatChanged.Broadcast(Stat.GetStatKey(), Stat.GetValue());
+	}
 }
