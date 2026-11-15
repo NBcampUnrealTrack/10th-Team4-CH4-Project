@@ -409,6 +409,15 @@ void APDPlayerCharacter::Client_ShowHeadOnDeath_Implementation()
     {
         HeadMesh->SetOwnerNoSee(false);
     }
+
+    if (FPCamera && GetMesh())
+    {
+        FPCamera->AttachToComponent(
+            GetMesh(),
+            FAttachmentTransformRules::KeepWorldTransform,
+            FName(TEXT("DeathCameraSocket"))
+        );
+    }
 }
 
 bool APDPlayerCharacter::IsAlive()
