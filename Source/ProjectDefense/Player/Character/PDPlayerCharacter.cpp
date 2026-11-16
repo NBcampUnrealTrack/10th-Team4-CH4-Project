@@ -76,10 +76,10 @@ void APDPlayerCharacter::OnRep_PlayerState()
 
     if (APDPlayerState* PS = GetPlayerState<APDPlayerState>())
     {
-        PS->OnDeathChanged.AddUniqueDynamic(
-            this,
-            &APDPlayerCharacter::OnPlayerDeathStateChanged
-        );
+        PS->OnDeathChanged.AddUniqueDynamic(this, &APDPlayerCharacter::OnPlayerDeathStateChanged);
+        PS->OnWeaponChanged.AddUniqueDynamic(this, &APDPlayerCharacter::HandleWeaponChanged);
+
+        UpdateCameraForEquippedWeapon();
 
         if (PS->IsDead())
         {
@@ -305,6 +305,39 @@ void APDPlayerCharacter::HandleEquipSecondaryNotify()
     WeaponComponent->EquipWeapon(EWeaponSlot::Secondary);
 }
 
+void APDPlayerCharacter::HandleWeaponChanged()
+{
+    UpdateCameraForEquippedWeapon();
+}
+
+void APDPlayerCharacter::UpdateCameraForEquippedWeapon()
+{
+    if (!IsLocallyControlled() || !IsValid(FPCamera))
+    {
+        return;
+    }
+
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+    if (!PS || PS->IsDead())
+    {
+        return;
+    }
+
+    // 사망한 상태에서는 카메라 위치 변경 안 함
+    if (FPCamera->GetAttachParent() != GetCapsuleComponent())
+    {
+        return;
+    }
+
+    // 장착 슬롯에 따라 카메라 위치 변경
+    const FVector NewCameraLocation =
+        PS->GetEquippedWeaponSlot() == EWeaponSlot::Primary
+        ? PrimaryCameraLocation
+        : SecondaryCameraLocation;
+
+    FPCamera->SetRelativeLocation(NewCameraLocation);
+}
+
 void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
 {
     if (!bIsDead)
@@ -493,10 +526,10 @@ void APDPlayerCharacter::PossessedBy(AController* NewController)
         return;
     }
 
-    PDPlayerState->OnDeathChanged.AddUniqueDynamic(
-        this,
-        &APDPlayerCharacter::OnPlayerDeathStateChanged
-    );
+    PDPlayerState->OnDeathChanged.AddUniqueDynamic(this, &APDPlayerCharacter::OnPlayerDeathStateChanged);
+    PDPlayerState->OnWeaponChanged.AddUniqueDynamic(this, &APDPlayerCharacter::HandleWeaponChanged);
+
+    UpdateCameraForEquippedWeapon();
 
     if (PDPlayerState->IsDead())
     {
