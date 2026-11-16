@@ -3,6 +3,7 @@
 
 #include "Actor/Bunker/Bunker.h"
 
+#include "JUtility.h"
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -10,6 +11,7 @@
 #include "Core/GameModeBase/PDGameModeBase.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Subsystems/ImportantObjectsCache.h"
 
 ABunker::ABunker()
 {
@@ -26,7 +28,7 @@ ABunker::ABunker()
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
 	StatComponent->SetIsReplicated(true);
 	StatComponent->CreateNewFloatStat(EStatKey::Hp, BunkerHp, 0, BunkerHp);
-	StatComponent->CreateNewFloatStat(EStatKey::Defense, BunkerDefense, 0, 999999);
+	StatComponent->CreateNewFloatStat(EStatKey::Defense, BunkerDefense, 0, BunkerDefense);
 
 	SetNetUpdateFrequency(10);
 }
@@ -63,10 +65,67 @@ EBunkerState ABunker::GetBunkerState() const
 	return BunkerState;
 }
 
+void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
+{
+	if (BunkerStatType == EBunkerStatType::None) return;
+
+	if (BunkerStatType == EBunkerStatType::Hp) {
+		StatComponent->SetFloatMaxStatValue(
+			EStatKey::Hp, 
+			StatComponent->GetFloatMaxStatValue(EStatKey::Hp) + Amount
+		);
+
+		StatComponent->AddFloatStatValue(
+			EStatKey::Hp, 
+			Amount
+		);
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::Defense) {
+		StatComponent->SetFloatMaxStatValue(
+			EStatKey::Defense,
+			StatComponent->GetFloatMaxStatValue(EStatKey::Defense) + Amount
+		);
+
+		StatComponent->AddFloatStatValue(
+			EStatKey::Defense,
+			Amount
+		);
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::Repair) {
+		StatComponent->AddFloatStatValue(
+			EStatKey::Hp,
+			Amount
+		);
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::Mortar) {
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::MortarAmmo) {
+
+		return;
+	}
+}
+
 void ABunker::BeginPlay()
 {
 	Super::BeginPlay();
 
+	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in ABunker::BeginPlay");
+
+	ImportantObjectsCache->SetBunker(this);
+	
 	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
@@ -135,5 +194,15 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 	}
 
 	return DamageAmount;
+}
+
+void ABunker::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	
+	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in ABunker::EndPlay");
+	
+	ImportantObjectsCache->SetBunker(nullptr);
 }
 

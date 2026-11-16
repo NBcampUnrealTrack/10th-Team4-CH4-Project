@@ -73,6 +73,7 @@ void UShopWidget::RefreshShopItemList()
 	FName OnHandWeaponIds = PDPS->GetPrimaryWeaponId();
 	WeaponGridBox->ClearChildren();
 	ConsumeGridBox->ClearChildren();
+	BunkerStatGridBox->ClearChildren();
 
 	for (const FShopItemData* ShopItemData : AllShopItemData) {
 		if (!ShopItemData) continue;
@@ -90,6 +91,18 @@ void UShopWidget::RefreshShopItemList()
 			int32 Row = Index / 3;
 			int32 Col = Index % 3;
 			UUniformGridSlot* ItemSlot = WeaponGridBox->AddChildToUniformGrid(
+				NewItemWidget,
+				Row,
+				Col
+			);
+			ItemSlot->SetHorizontalAlignment(HAlign_Center);
+			ItemSlot->SetVerticalAlignment(VAlign_Center);
+		}
+		else if (ShopItemData->ItemType == EShopItemType::Stat) {
+			int32 Index = BunkerStatGridBox->GetChildrenCount();
+			int32 Row = Index / 3;
+			int32 Col = Index % 3;
+			UUniformGridSlot* ItemSlot = BunkerStatGridBox->AddChildToUniformGrid(
 				NewItemWidget,
 				Row,
 				Col

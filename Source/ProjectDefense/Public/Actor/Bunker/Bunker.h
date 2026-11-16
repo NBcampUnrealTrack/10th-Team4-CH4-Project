@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interaction/AliveStateInterface.h"
+#include "Context/ItemContext.h"
 #include "Bunker.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FOnDamaged)
@@ -47,6 +48,8 @@ public:
 
 	EBunkerState GetBunkerState() const;
 
+	void ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount);
+
 public:
 	FOnDamaged OnDamaged;
 	FOnFixed OnFixed;
@@ -57,6 +60,8 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const;
 
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+	
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 protected:
 
 	UPROPERTY(EditAnywhere)
