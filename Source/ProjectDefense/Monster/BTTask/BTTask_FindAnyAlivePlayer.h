@@ -13,4 +13,8 @@ class PROJECTDEFENSE_API UBTTask_FindAnyAlivePlayer : public UBTTaskNode
 	
 public:
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
+	
+protected:
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	FBlackboardKeySelector TargetKey;
 };
