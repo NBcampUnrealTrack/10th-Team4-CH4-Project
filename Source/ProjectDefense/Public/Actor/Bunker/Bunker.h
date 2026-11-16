@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interaction/AliveStateInterface.h"
+#include "Context/ItemContext.h"
 #include "Bunker.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FOnDamaged)
@@ -46,6 +47,8 @@ public:
 	void SetBunkerDefense(float InBunkerDefense);
 
 	EBunkerState GetBunkerState() const;
+
+	void ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount);
 
 public:
 	FOnDamaged OnDamaged;

@@ -33,6 +33,9 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UUniformGridPanel> ConsumeGridBox;
 
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UUniformGridPanel> BunkerStatGridBox;
+
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UItemWidget> ItemWidgetClass;
 
