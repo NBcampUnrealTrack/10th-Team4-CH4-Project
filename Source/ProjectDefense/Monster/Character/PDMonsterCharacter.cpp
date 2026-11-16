@@ -20,6 +20,7 @@
 #include "Core/MonsterSpawner/MonsterSpawner.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "BrainComponent.h"
+#include "Subsystems/ImportantObjectsCache.h"
 
 // Sets default values
 APDMonsterCharacter::APDMonsterCharacter()
@@ -44,6 +45,11 @@ APDMonsterCharacter::APDMonsterCharacter()
 void APDMonsterCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	
+	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in APDMonsterCharacter::BeginPlay");
+	
+	ImportantObjectsCache->AddSpawnedMonster(this);
 	
 	StatComponent->ClearAllStats();
 		
@@ -205,6 +211,16 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 	}
 
 	return RealDamage;
+}
+
+void APDMonsterCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	
+	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null");
+	
+	ImportantObjectsCache->RemoveSpawnedMonster(this);
 }
 
 void APDMonsterCharacter::InitializeForPool(AMonsterSpawner* Spawner)

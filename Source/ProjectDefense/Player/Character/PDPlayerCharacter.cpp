@@ -13,10 +13,12 @@
 #include "Player/Inventory/PDInventoryComponent.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
 #include "DrawDebugHelpers.h"
+#include "JUtility.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
+#include "Subsystems/ImportantObjectsCache.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
 {
@@ -43,6 +45,9 @@ APDPlayerCharacter::APDPlayerCharacter()
 void APDPlayerCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    
+    UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+    ImportantObjectsCache->AddSpawnedPlayerCharacter(this);
 
     TArray<USkeletalMeshComponent*> MeshComponents;
     GetComponents<USkeletalMeshComponent>(MeshComponents);
@@ -119,6 +124,16 @@ float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
     }
 
     return ActualDamage;
+}
+
+void APDPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    Super::EndPlay(EndPlayReason);
+    
+    UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+    JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in APDPlayerCharacter::EndPlay");
+    
+    ImportantObjectsCache->RemoveSpawnedPlayerCharacter(this);
 }
 
 bool APDPlayerCharacter::CanPlayerAct() const
