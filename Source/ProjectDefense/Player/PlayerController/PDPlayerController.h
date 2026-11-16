@@ -56,6 +56,7 @@ protected:
 	bool PurchaseWeapon(const FShopItemData& ItemData);
 	bool PurchaseConsumeItem(const FShopItemData& ItemData);
 	bool PurchaseBulletItem(const FShopItemData& ItemData);
+	bool PurchaseStatItem(const FShopItemData& ItemData);
 
 protected:
 	// 입력

@@ -67,6 +67,11 @@ EBunkerState ABunker::GetBunkerState() const
 
 void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
 {
+	if (!IsValid(StatComponent))
+	{
+		return;
+	}
+
 	if (BunkerStatType == EBunkerStatType::None) return;
 
 	if (BunkerStatType == EBunkerStatType::Hp) {
