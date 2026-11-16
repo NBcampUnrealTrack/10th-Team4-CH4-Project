@@ -3,6 +3,7 @@
 
 #include "Actor/Bunker/Bunker.h"
 
+#include "JUtility.h"
 #include "Components/SceneComponent.h"
 #include "Components/BoxComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -10,6 +11,7 @@
 #include "Core/GameModeBase/PDGameModeBase.h"
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
+#include "Subsystems/ImportantObjectsCache.h"
 
 ABunker::ABunker()
 {
@@ -67,6 +69,11 @@ void ABunker::BeginPlay()
 {
 	Super::BeginPlay();
 
+	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in ABunker::BeginPlay");
+
+	ImportantObjectsCache->SetBunker(this);
+	
 	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
@@ -135,5 +142,15 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 	}
 
 	return DamageAmount;
+}
+
+void ABunker::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	
+	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in ABunker::EndPlay");
+	
+	ImportantObjectsCache->SetBunker(nullptr);
 }
 
