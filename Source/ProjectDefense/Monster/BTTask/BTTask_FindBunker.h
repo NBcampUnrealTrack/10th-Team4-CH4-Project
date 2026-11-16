@@ -4,20 +4,16 @@
 
 #include "CoreMinimal.h"
 #include "BehaviorTree/Tasks/BTTask_BlackboardBase.h"
-#include "BTTask_FindClosestActor.generated.h"
+#include "BTTask_FindBunker.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class PROJECTDEFENSE_API UBTTask_FindClosestActor : public UBTTask_BlackboardBase
+class PROJECTDEFENSE_API UBTTask_FindBunker : public UBTTask_BlackboardBase
 {
 	GENERATED_BODY()
 	
 public:
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
-	
-protected:
-	UPROPERTY(EditAnywhere, Category = "Blackboard")
-	TSubclassOf<AActor> TargetActorClass;
 };

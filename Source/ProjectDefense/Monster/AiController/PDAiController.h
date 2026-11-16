@@ -14,7 +14,7 @@ class PROJECTDEFENSE_API APDAiController : public AAIController
 	
 public:
 	inline static const FName TargetValueName = TEXT("AttackTarget");
-	
+	inline static const FName AttackRangeValueName = TEXT("AttackRange");
 public:
 	APDAiController();
 	

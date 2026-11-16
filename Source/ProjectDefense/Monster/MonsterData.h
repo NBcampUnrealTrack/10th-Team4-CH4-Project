@@ -25,6 +25,9 @@ public:
 	float Defense;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Monster|Data")
+	float AttackRange;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Monster|Data")
 	int MinCoin;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Monster|Data")
