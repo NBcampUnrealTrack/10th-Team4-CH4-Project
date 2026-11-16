@@ -32,6 +32,7 @@ public:
 		const FHitResult& SweepResult
 	);
 	
+	void SetWakeTime(float NewWakeTime);
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -49,6 +50,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="===Projectile===")
 	TArray<FName> TargetTags;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="===Projectile===")
+	float WakeTime;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="===Projectile===")
 	TObjectPtr<AController> CausedController;

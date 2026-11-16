@@ -4,6 +4,7 @@
 #include "ProjectilePool.h"
 
 #include "ProjectilePoolConfig.h"
+#include "Projectiles/ProjectileBase.h"
 
 TObjectPtr<UDataTable> UProjectilePoolSubsystem::LoadPoolConfigTable()
 {
@@ -18,4 +19,14 @@ TObjectPtr<UDataTable> UProjectilePoolSubsystem::LoadPoolConfigTable()
 		, "Failed to load PoolConfigTable");
 	
 	return LoadedTable;	
+}
+
+void UProjectilePoolSubsystem::PostGet(AActor* PopedActor)
+{
+	Super::PostGet(PopedActor);
+	
+	AProjectileBase* Projectile = Cast<AProjectileBase>(PopedActor);
+	JASSERT(IsValid(Projectile), "PopedActor is not a valid AProjectileBase");
+	
+	Projectile->SetWakeTime(GetWorld()->GetTimeSeconds());
 }

@@ -10,7 +10,8 @@ UCLASS()
 class PROJECTDEFENSE_API UProjectilePoolSubsystem : public UPoolSubsystem
 {
 	GENERATED_BODY()
-	
+
 public:
 	virtual TObjectPtr<UDataTable> LoadPoolConfigTable() override;
+	virtual void PostGet(AActor* PopedActor) override;
 };

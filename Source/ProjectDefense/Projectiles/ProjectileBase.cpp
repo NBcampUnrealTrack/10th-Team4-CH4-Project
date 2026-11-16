@@ -11,8 +11,8 @@
 // Sets default values
 AProjectileBase::AProjectileBase()
 {
-	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 }
 
 void AProjectileBase::SetAttackInfo(AController* InInstigator, AActor* InOwner)
@@ -36,6 +36,13 @@ void AProjectileBase::Tick(float DeltaTime)
 	
 	FVector NewLocation = GetActorLocation() + (GetActorForwardVector() * Speed * DeltaTime);
 	SetActorLocation(NewLocation);
+	
+	JLog("NewLocation = %s", *NewLocation.ToString());
+	
+	if (GetWorld()->GetTimeSeconds() - WakeTime >= LifeTime)
+	{
+		ProjectilePoolSubsystem->Return(this);
+	}
 }
 
 void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -57,5 +64,10 @@ void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor
 			break;
 		}
 	}
+}
+
+void AProjectileBase::SetWakeTime(float NewWakeTime)
+{
+	WakeTime = NewWakeTime;
 }
 

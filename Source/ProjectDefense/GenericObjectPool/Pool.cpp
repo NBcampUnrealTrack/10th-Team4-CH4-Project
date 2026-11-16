@@ -34,6 +34,8 @@ void UPoolSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			AActor* Actor = CreateNewOne(Row);
 			
+			HideActor(Actor);
+			
 			Pools[Row->ActorClass.Get()].Add(Actor);
 		}
 	}
@@ -49,6 +51,7 @@ AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass)
 	AActor* FoundActor = nullptr;
 	if (PoolArray.Num() > 0)
 	{
+		JLog("Pool with key %s has %d actors available", *InClass->GetName(), PoolArray.Num());
 		FoundActor = PoolArray.Pop();
 	}
 	else
@@ -86,23 +89,25 @@ AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass)
 		
 		FoundActor = CreateNewOne(Info);
 	}
-	
+
 	ShowActor(FoundActor);
+	PostGet(FoundActor);	
 	
 	return FoundActor;
 }
 
 void UPoolSubsystem::Return(AActor* Old)
 {
-	JASSERT(IsValid(Old)
+ 	JASSERT(IsValid(Old)
 		, "Old is invalid");
 	
 	JASSERT(Pools[Old->GetClass()].Contains(Old) == false
 		, "Old is already in the pool");
 
+	Pools[Old->GetClass()].Push(Old);	
+
 	HideActor(Old);
-	
-	Pools[Old->GetClass()].Add(Old);	
+	PostReturn(Old);
 }
 
 AActor* UPoolSubsystem::CreateNewOne(const FPoolConfigData* Info)

@@ -55,5 +55,5 @@ void UOnProjectileSpawnNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSeq
 	FVector ProjectilePosition = SpawnTransform.GetLocation();
 	
 	Projectile->SetAttackInfo(OwnerController, OwnerPawn);
-	Projectile->SetActorTransform(FTransform(ProjectileRotator, ProjectilePosition));
+	Projectile->SetActorLocationAndRotation(ProjectilePosition, ProjectileRotator);
 }
