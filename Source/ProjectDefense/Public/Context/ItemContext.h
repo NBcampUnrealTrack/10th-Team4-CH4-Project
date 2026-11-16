@@ -10,9 +10,21 @@
 UENUM(BlueprintType)
 enum class EShopItemType : uint8
 {
+	Stat,
 	Weapon,
 	Consume,
 	Bullet
+};
+
+UENUM(BlueprintType)
+enum class EBunkerStatType : uint8
+{
+	None,
+	Hp,
+	Defense,
+	Repair,
+	Mortar,
+	MortarAmmo,
 };
 
 USTRUCT(BlueprintType)
@@ -45,6 +57,9 @@ struct FShopItemData : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<AWeaponBase> WeaponeActor = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	EBunkerStatType BunkerStatType = EBunkerStatType::None;
 
 };
 
