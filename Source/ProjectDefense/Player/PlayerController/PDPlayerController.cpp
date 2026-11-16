@@ -37,8 +37,8 @@ void APDPlayerController::BeginPlay()
 
 	if (PlayerCameraManager)
 	{
-		// 아래쪽 시야 제한
-		PlayerCameraManager->ViewPitchMin = -50.0f;
+		// 시야 제한
+		PlayerCameraManager->ViewPitchMin = -40.0f;
 	}
 
 	if (!IsLocalController())
