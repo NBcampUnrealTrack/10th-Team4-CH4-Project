@@ -26,7 +26,7 @@ ABunker::ABunker()
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
 	StatComponent->SetIsReplicated(true);
 	StatComponent->CreateNewFloatStat(EStatKey::Hp, BunkerHp, 0, BunkerHp);
-	StatComponent->CreateNewFloatStat(EStatKey::Defense, BunkerDefense, 0, 999999);
+	StatComponent->CreateNewFloatStat(EStatKey::Defense, BunkerDefense, 0, BunkerDefense);
 
 	SetNetUpdateFrequency(10);
 }
@@ -61,6 +61,58 @@ void ABunker::SetBunkerDefense(float InBunkerDefense)
 EBunkerState ABunker::GetBunkerState() const
 {
 	return BunkerState;
+}
+
+void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
+{
+	if (BunkerStatType == EBunkerStatType::None) return;
+
+	if (BunkerStatType == EBunkerStatType::Hp) {
+		StatComponent->SetFloatMaxStatValue(
+			EStatKey::Hp, 
+			StatComponent->GetFloatMaxStatValue(EStatKey::Hp) + Amount
+		);
+
+		StatComponent->AddFloatStatValue(
+			EStatKey::Hp, 
+			Amount
+		);
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::Defense) {
+		StatComponent->SetFloatMaxStatValue(
+			EStatKey::Defense,
+			StatComponent->GetFloatMaxStatValue(EStatKey::Defense) + Amount
+		);
+
+		StatComponent->AddFloatStatValue(
+			EStatKey::Defense,
+			Amount
+		);
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::Repair) {
+		StatComponent->AddFloatStatValue(
+			EStatKey::Hp,
+			Amount
+		);
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::Mortar) {
+
+		return;
+	}
+
+	if (BunkerStatType == EBunkerStatType::MortarAmmo) {
+
+		return;
+	}
 }
 
 void ABunker::BeginPlay()
