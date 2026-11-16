@@ -90,7 +90,7 @@ AActor* APool::CreateNewOne(const FPoolInfo& Info)
 	
 	GeneratedCountMap[Info.ActorClass.Get()]++;
 	
-	JASSERT_NULLPTR(AlreadyExists
+	JASSERT_NULLPTR(!AlreadyExists
 		, "Failed to spawn actor of class %s for pool %s"
 		, *Info.ActorClass->GetName()
 		, *Info.ActorClass->GetDisplayNameText().ToString());
