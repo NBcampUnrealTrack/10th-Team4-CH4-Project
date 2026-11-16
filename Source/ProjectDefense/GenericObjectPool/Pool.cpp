@@ -1,15 +1,45 @@
 #include "Pool.h"
 #include "JUtility.h"
+#include "PoolConfig.h"
+#include "PoolConfigData.h"
 
 
-// Sets default values
-APool::APool()
+void UPoolSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
-	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+	Super::Initialize(Collection);
+	
+	LoadedPoolConfigTable = LoadPoolConfigTable();
 }
 
-AActor* APool::Get(const TSubclassOf<AActor> InClass)
+void UPoolSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	
+	TArray<FPoolConfigData*> PoolConfigRows;
+	LoadedPoolConfigTable->GetAllRows<FPoolConfigData>(TEXT("PoolSubsystem"), PoolConfigRows);
+	
+	for (const FPoolConfigData* Row : PoolConfigRows)
+	{
+		JASSERT(IsValid(Row->ActorClass.Get())
+			, "ActorClass is not valid for pool %s"
+			, *Row->ActorClass->GetDisplayNameText().ToString());
+		
+		JASSERT(!Pools.Contains(Row->ActorClass.Get())
+			, "Duplicate pool entry for class %s"
+			, *Row->ActorClass->GetDisplayNameText().ToString());
+		
+		Pools.Add(Row->ActorClass.Get());
+		
+		for (int32 i = 0; i < Row->InitialSize; ++i)
+		{
+			AActor* Actor = CreateNewOne(Row);
+			
+			Pools[Row->ActorClass.Get()].Add(Actor);
+		}
+	}
+}
+
+AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass)
 {
 	JASSERT_NULLPTR(Pools.Contains(InClass.Get())
 		, "Pool with class %s does not exist"
@@ -25,10 +55,19 @@ AActor* APool::Get(const TSubclassOf<AActor> InClass)
 	{
 		JLog("Pool with key %s is empty, creating new actor", *InClass->GetName());
 		
-		const FPoolInfo* Info = PoolInfos.FindByPredicate([&](const FPoolInfo& PoolInfo)
+		TArray<FPoolConfigData*> PoolConfigRows;
+		LoadedPoolConfigTable->GetAllRows(TEXT("PoolSubsystem"), PoolConfigRows);
+		
+		
+		FPoolConfigData* Info = nullptr;
+		for (FPoolConfigData* Row : PoolConfigRows)
+		{
+			if (Row->ActorClass.Get() == InClass.Get())
 			{
-				return PoolInfo.ActorClass.Get() == InClass;
-			});
+				Info = Row;
+				break;
+			}
+		}
 		
 		JASSERT_NULLPTR(Info != nullptr
 			, "Pool with key %s does not exist"
@@ -45,7 +84,7 @@ AActor* APool::Get(const TSubclassOf<AActor> InClass)
 			, "Pool with key %s does not exist"
 			, *InClass->GetName());
 		
-		FoundActor = CreateNewOne(*Info);
+		FoundActor = CreateNewOne(Info);
 	}
 	
 	ShowActor(FoundActor);
@@ -53,7 +92,7 @@ AActor* APool::Get(const TSubclassOf<AActor> InClass)
 	return FoundActor;
 }
 
-void APool::Return(AActor* Old)
+void UPoolSubsystem::Return(AActor* Old)
 {
 	JASSERT(IsValid(Old)
 		, "Old is invalid");
@@ -66,80 +105,76 @@ void APool::Return(AActor* Old)
 	Pools[Old->GetClass()].Add(Old);	
 }
 
-AActor* APool::CreateNewOne(const FPoolInfo& Info)
+AActor* UPoolSubsystem::CreateNewOne(const FPoolConfigData* Info)
 {
-	JASSERT_NULLPTR(IsValid(Info.ActorClass)
+	JASSERT_NULLPTR(IsValid(Info->ActorClass)
 		, "ActorClass is not valid for pool %s"
-		, *Info.ActorClass->GetDisplayNameText().ToString());
+		, *Info->ActorClass->GetDisplayNameText().ToString());
 	
 	AActor* Actor = GetWorld()->SpawnActor<AActor>(
-		Info.ActorClass
+		Info->ActorClass
 		, FVector::ZeroVector
 		, FRotator::ZeroRotator);
 	
 	JASSERT_NULLPTR(IsValid(Actor)
 		, "Failed to spawn actor of class %s for pool %s"
-		, *Info.ActorClass->GetName(), *Info.ActorClass->GetDisplayNameText().ToString());
+		, *Info->ActorClass->GetName(), *Info->ActorClass->GetDisplayNameText().ToString());
 
 	bool AlreadyExists = false;
 	GeneratedMap.Emplace(Actor, &AlreadyExists);
-	if (!GeneratedCountMap.Contains(Info.ActorClass.Get()))
+	if (!GeneratedCountMap.Contains(Info->ActorClass.Get()))
 	{
-		GeneratedCountMap.Add(Info.ActorClass.Get(), 0);
+		GeneratedCountMap.Add(Info->ActorClass.Get(), 0);
 	}
 	
-	GeneratedCountMap[Info.ActorClass.Get()]++;
+	GeneratedCountMap[Info->ActorClass.Get()]++;
 	
 	JASSERT_NULLPTR(!AlreadyExists
 		, "Failed to spawn actor of class %s for pool %s"
-		, *Info.ActorClass->GetName()
-		, *Info.ActorClass->GetDisplayNameText().ToString());
+		, *Info->ActorClass->GetName()
+		, *Info->ActorClass->GetDisplayNameText().ToString());
 
 	return Actor;
 }
 
-void APool::HideActor(AActor* Actor)
+void UPoolSubsystem::HideActor(AActor* Actor)
 {
 	Actor->SetActorEnableCollision(false);
 	Actor->SetActorTickEnabled(false);
 	Actor->SetActorHiddenInGame(true);
 }
 
-void APool::ShowActor(AActor* Actor)
+void UPoolSubsystem::ShowActor(AActor* Actor)
 {
 	Actor->SetActorEnableCollision(true);
 	Actor->SetActorTickEnabled(true);
 	Actor->SetActorHiddenInGame(false);
 }
 
-void APool::PostGet(AActor* PopedActor)
+void UPoolSubsystem::PostGet(AActor* PopedActor)
 {
 	//nothing to do here, but can be overridden in derived classes
 }
 
-void APool::PostReturn(AActor* ReturnedActor)
+void UPoolSubsystem::PostReturn(AActor* ReturnedActor)
 {
 	//nothing to do here, but can be overridden in derived classes
 }
 
-// Called when the game starts or when spawned
-void APool::BeginPlay()
-{
-	Super::BeginPlay();
 
-	Pools.Empty();
-	GeneratedMap.Empty();
-	GeneratedCountMap.Empty();
+TObjectPtr<UDataTable> UPoolSubsystem::LoadPoolConfigTable()
+{
+	// SAMPLE CODE!!
+	// const UPoolConfig* PoolConfig = GetDefault<UPoolConfig>();
+	// JASSERT_NULLPTR(IsValid(PoolConfig->PoolConfigTable.Get())
+	// 	, "PoolConfigTable is not valid");
+	//
+	// auto LoadedPoolConfigTable = PoolConfig->PoolConfigTable.LoadSynchronous();
+	// JASSERT_NULLPTR(IsValid(LoadedPoolConfigTable)
+	// 	, "Failed to load PoolConfigTable");
+	//
+	// return LoadedPoolConfigTable;
 	
-	for (const FPoolInfo& Info : PoolInfos)
-	{
-		Pools.Add(Info.ActorClass.Get());
-		
-		for (int32 i = 0; i < Info.InitialSize; ++i)
-		{
-			AActor* Actor = CreateNewOne(Info);
-			
-			Pools[Info.ActorClass.Get()].Add(Actor);
-		}
-	}
+	
+	return nullptr;
 }

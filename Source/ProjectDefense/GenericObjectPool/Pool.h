@@ -7,34 +7,18 @@
 #include "GameFramework/Actor.h"
 #include "Pool.generated.h"
 
-class IPoolObject;
-
-USTRUCT(BlueprintType)
-struct FPoolInfo
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<AActor> ActorClass;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 InitialSize = 10;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	int32 MaxSize = 10000;
-};
-
+struct FPoolConfigData;
 template <typename T>
 concept ActorSubclass = std::derived_from<T, AActor>;
 
-UCLASS()
-class PROJECTDEFENSE_API APool : public AActor
+UCLASS(Abstract)
+class PROJECTDEFENSE_API UPoolSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this actor's properties
-	APool();
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	
 	AActor* Get(TSubclassOf<AActor> Class);
 	
@@ -52,20 +36,19 @@ public:
 	
 	void Return(AActor* Actor);
 	
-	AActor* CreateNewOne(const FPoolInfo& Info);
+	AActor* CreateNewOne(const FPoolConfigData* Info);
 	
 	void HideActor(AActor* Actor);
 	void ShowActor(AActor* Actor);
 	
 	virtual void PostGet(AActor* PopedActor);
 	virtual void PostReturn(AActor* ReturnedActor);
+	virtual TObjectPtr<UDataTable> LoadPoolConfigTable();
 	
-protected:
-	virtual void BeginPlay() override;
 	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "=== Pool ===")
-	TArray<FPoolInfo> PoolInfos;
+	TObjectPtr<UDataTable> LoadedPoolConfigTable;
 	
 	//TODO: 뭔가 GeneratedMap과 GeneratedCountMap이 따로 있는 것이 맘에 안듬
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "=== Pool ===")
