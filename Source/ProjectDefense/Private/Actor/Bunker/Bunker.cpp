@@ -85,6 +85,8 @@ void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
 			Amount
 		);
 
+		OnFixed.Broadcast();
+
 		return;
 	}
 
@@ -108,6 +110,7 @@ void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
 			Amount
 		);
 
+		OnFixed.Broadcast();
 		return;
 	}
 
