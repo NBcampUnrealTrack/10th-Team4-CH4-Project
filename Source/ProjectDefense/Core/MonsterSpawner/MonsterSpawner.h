@@ -4,9 +4,30 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Core/MonsterSpawner/WaveData.h"
+#include "Engine/DataTable.h"
 #include "MonsterSpawner.generated.h"
 
 class ATriggerBox;
+class APDMonsterCharacter;
+
+USTRUCT(BlueprintType)
+struct FMonsterPoolConfigData : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	// 몬스터 클래스 설정
+	UPROPERTY(EditAnywhere, Category = "Pool")
+	TSubclassOf<APDMonsterCharacter> MonsterClass;
+
+	// 몬스터 풀 배열에 미리 생성해둘 개수
+	UPROPERTY(EditAnywhere, Category = "Pool", meta = (ClampMin = "0"))
+	int32 InitialCount = 10;
+
+	// 풀이 부족할 시에 몇 칸씩 늘릴지
+	UPROPERTY(EditAnywhere, Category = "Pool", meta = (ClampMin = "1"))
+	int32 GrowthCount = 5;
+};
+
 
 UCLASS()
 class PROJECTDEFENSE_API AMonsterSpawner : public AActor
@@ -68,13 +89,12 @@ private:
 	// 몬스터 풀
 	TMap<UClass*, TArray<TWeakObjectPtr<APDMonsterCharacter>>> MonsterPool;
 
-	// 몬스터 풀 배열에 미리 생성해둘 개수
+	// 풀 설정 데이터 테이블
 	UPROPERTY(EditInstanceOnly, Category = "Spawn|Pool")
-	TMap<TSubclassOf<APDMonsterCharacter>, int32> PrewarmCounts;
+	TObjectPtr<UDataTable> MonsterPoolTable;
 
-	// 풀이 부족할 시에 몇 칸씩 늘릴지
-	UPROPERTY(EditInstanceOnly, Category = "Spawn|Pool")
-	int32 PoolGrowthCount = 10;
+	// 풀 설정을 빠르게 찾기 위해 map에 저장
+	TMap<UClass*, int32> PoolGrowthByClass;
 
 	// 스폰을 위한 타이머
 	FTimerHandle SpawnTimerHandle;
