@@ -158,7 +158,7 @@ void APDMonsterCharacter::SetAttackTarget(AActor* NewTarget)
 	{
 		return;
 	}
-	
+
 	AttackTarget = NewTarget;
 }
 
@@ -168,7 +168,7 @@ AActor* APDMonsterCharacter::GetAttackTarget() const
 }
 
 float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
-                                      class AController* EventInstigator, AActor* DamageCauser)
+	class AController* EventInstigator, AActor* DamageCauser)
 {
 	if (!HasAuthority())
 	{
@@ -231,11 +231,8 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 				, false
 			);
 
-			APlayerController* PC = Cast<APlayerController>(EventInstigator);
-			if (IsValid(PC))
-			{
-				GameMode->NotifyMonsterDied(this, PC);
-			}
+			APlayerController* Killer = Cast<APlayerController>(EventInstigator);
+			GameMode->NotifyMonsterDied(this, Killer);
 		}
 	}
 
