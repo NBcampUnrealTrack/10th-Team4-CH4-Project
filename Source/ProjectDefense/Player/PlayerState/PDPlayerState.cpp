@@ -145,12 +145,6 @@ void APDPlayerState::SetGold(int32 NewGold)
 	// 골드 범위 제한
 	NewGold = FMath::Max(0, NewGold);
 
-	// 골드 변경 없을 경우 종료
-	if (Gold == NewGold)
-	{
-		return;
-	}
-
 	Gold = NewGold;
 
 	// 골드 변경 알림
@@ -176,7 +170,7 @@ bool APDPlayerState::TrySpendGold(int32 Amount)
 		return false;
 	}
 
-	if (Amount <= 0)
+	if (Amount < 0)
 	{
 		return false;
 	}

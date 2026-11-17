@@ -57,8 +57,8 @@ void APDPlayerController::BeginPlay()
 
 	if (PlayerCameraManager)
 	{
-		// 아래쪽 시야 제한
-		PlayerCameraManager->ViewPitchMin = -50.0f;
+		// 시야 제한
+		PlayerCameraManager->ViewPitchMin = -40.0f;
 	}
 
 	if (!IsLocalController())
@@ -508,6 +508,10 @@ void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
 		bPurchaseSuccess = PurchaseBulletItem(*FoundItem);
 		break;
 
+	case EShopItemType::Stat:
+		bPurchaseSuccess = PurchaseStatItem(*FoundItem);
+		break;
+
 	default:
 		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Unknown Item Type"));
 		return;
@@ -664,17 +668,24 @@ bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
 {
 	if (!HasAuthority())
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseBulletItem] 실패: 서버 권한이 없음"));
 		return false;
 	}
 
 	// 상품 데이터 검증
 	if (ItemData.ItemId.IsNone() || ItemData.Amount <= 0 || ItemData.Price < 0)
 	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("[PurchaseBulletItem] 실패: 상품 데이터 오류 | ItemId: %s | Amount: %d | Price: %d"),
+			*ItemData.ItemId.ToString(), ItemData.Amount, ItemData.Price);
 		return false;
 	}
 
 	if (ItemData.ItemId == FName(TEXT("B00")))
 	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("[PurchaseBulletItem] 실패: 구매할 수 없는 탄약 ID | ItemId: %s"),
+			*ItemData.ItemId.ToString());
 		return false;
 	}
 
@@ -682,6 +693,7 @@ bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
 
 	if (!IsValid(PS))
 	{
+		UE_LOG(LogTemp, Error, TEXT("[PurchaseBulletItem] 실패: PlayerState가 유효하지 않음"));
 		return false;
 	}
 
@@ -689,28 +701,128 @@ bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
 
 	if (!IsValid(Inventory))
 	{
+		UE_LOG(LogTemp, Error, TEXT("[PurchaseBulletItem] 실패: InventoryComponent가 유효하지 않음"));
 		return false;
 	}
 
 	// 골드 확인
-	if (PS->GetGold() < ItemData.Price)
+	const int32 CurrentGold = PS->GetGold();
+
+	if (CurrentGold < ItemData.Price)
 	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("[PurchaseBulletItem] 실패: 골드 부족 | 보유 골드: %d | 필요 골드: %d"),
+			CurrentGold, ItemData.Price);
 		return false;
 	}
 
 	// 탄약 추가
 	if (!Inventory->AddAmmo(ItemData.ItemId, ItemData.Amount))
 	{
+		UE_LOG(LogTemp, Error,
+			TEXT("[PurchaseBulletItem] 실패: 탄약 추가 실패 | ItemId: %s | Amount: %d"),
+			*ItemData.ItemId.ToString(), ItemData.Amount);
 		return false;
 	}
 
 	// 골드 차감
 	if (!PS->TrySpendGold(ItemData.Price))
 	{
+		UE_LOG(LogTemp, Error,
+			TEXT("[PurchaseBulletItem] 실패: 골드 차감 실패 | ItemId: %s | Price: %d | 탄약 롤백 시도"),
+			*ItemData.ItemId.ToString(), ItemData.Price);
+
 		// 골드 차감 실패 시 탄약 추가 취소
-		Inventory->UseAmmo(ItemData.ItemId, ItemData.Amount);
+		if (!Inventory->UseAmmo(ItemData.ItemId, ItemData.Amount))
+		{
+			UE_LOG(LogTemp, Error,
+				TEXT("[PurchaseBulletItem] 심각한 오류: 탄약 롤백 실패 | ItemId: %s | Amount: %d"),
+				*ItemData.ItemId.ToString(), ItemData.Amount);
+		}
+
 		return false;
 	}
+
+	UE_LOG(LogTemp, Log,
+		TEXT("[PurchaseBulletItem] 구매 성공 | ItemId: %s | Amount: %d | Price: %d | 남은 골드: %d"),
+		*ItemData.ItemId.ToString(), ItemData.Amount, ItemData.Price, PS->GetGold());
+
+	return true;
+}
+
+bool APDPlayerController::PurchaseStatItem(const FShopItemData& ItemData)
+{
+	// 서버 권한 확인
+	if (!HasAuthority())
+	{
+		return false;
+	}
+
+	// 상품 데이터 검증
+	if (ItemData.ItemId.IsNone() ||
+		ItemData.Amount <= 0 ||
+		ItemData.Price < 0 ||
+		ItemData.BunkerStatType == EBunkerStatType::None)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 상품 데이터 오류"));
+		return false;
+	}
+
+	// 월드 서브시스템에서 벙커 참조 획득
+	UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+	if (!IsValid(Cache))
+	{
+		return false;
+	}
+
+	ABunker* Bunker = Cache->GetBunker();
+
+	if (!IsValid(Bunker))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 벙커가 유효하지 않음"));
+		return false;
+	}
+
+	if (ItemData.BunkerStatType == EBunkerStatType::Mortar ||
+		ItemData.BunkerStatType == EBunkerStatType::MortarAmmo)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 박격포 기능 미구현"));
+		return false;
+	}
+
+	// 벙커 상태 확인
+	if (Bunker->GetBunkerState() == EBunkerState::Destroyed)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 벙커가 파괴된 상태"));
+		return false;
+	}
+
+	// 골드 확인
+	APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+	if (!IsValid(PS))
+	{
+		return false;
+	}
+
+	if (PS->GetGold() < ItemData.Price)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 골드 부족"));
+		return false;
+	}
+
+	// 골드 차감
+	if (!PS->TrySpendGold(ItemData.Price))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[PurchaseStatItem] 실패: 골드 차감 실패"));
+		return false;
+	}
+
+	// 벙커 능력치 적용
+	Bunker->ApplyBunkerStat(ItemData.BunkerStatType, static_cast<float>(ItemData.Amount));
+
+	UE_LOG(LogTemp, Log, TEXT("[PurchaseStatItem] 구매 성공 | ItemId: %s | 남은 골드: %d"), *ItemData.ItemId.ToString(), PS->GetGold());
 
 	return true;
 }

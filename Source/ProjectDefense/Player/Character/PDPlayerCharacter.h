@@ -140,6 +140,11 @@ protected:
 	void HandleEquipSecondaryNotify();
 
 	UFUNCTION()
+	void HandleWeaponChanged();
+
+	void UpdateCameraForEquippedWeapon();
+
+	UFUNCTION()
 	void OnPlayerDeathStateChanged(bool bIsDead);
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -180,6 +185,13 @@ protected:
 	// 1인칭 카메라
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Camera")
 	TObjectPtr<UCameraComponent> FPCamera;
+
+	// 무기별 카메라 위치
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Camera")
+	FVector PrimaryCameraLocation = FVector(15.f, 20.f, 30.f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Camera")
+	FVector SecondaryCameraLocation = FVector(25.f, 10.f, 60.f);
 
 	// 머리 Mesh
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Mesh")
