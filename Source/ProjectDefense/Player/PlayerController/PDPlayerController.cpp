@@ -819,6 +819,27 @@ bool APDPlayerController::PurchaseStatItem(const FShopItemData& ItemData)
 		return false;
 	}
 
+	// 박격포 구매 제한
+	AMortar* InstalledMortar = Bunker->GetInstalledMortar();
+
+	if (ItemData.BunkerStatType == EBunkerStatType::Mortar)
+	{
+		if (IsValid(InstalledMortar))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 박격포가 이미 설치되어 있음"));
+			return false;
+		}
+	}
+
+	if (ItemData.BunkerStatType == EBunkerStatType::MortarAmmo)
+	{
+		if (!IsValid(InstalledMortar))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 박격포가 설치되어 있지 않음"));
+			return false;
+		}
+	}
+
 	// 골드 확인
 	APDPlayerState* PS = GetPlayerState<APDPlayerState>();
 

@@ -123,6 +123,11 @@ void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
 	}
 
 	if (BunkerStatType == EBunkerStatType::MortarAmmo) {
+		if (!IsValid(InstalledMortar))
+		{
+			return;
+		}
+
 		InstalledMortar->AddAmmo(Amount);
 
 		return;
