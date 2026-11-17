@@ -10,7 +10,7 @@ class APDMonsterCharacter;
 class ABunker;
 class APDPlayerCharacter;
 /**
- * 
+ *
  */
 UCLASS()
 class PROJECTDEFENSE_API UImportantObjectsCache : public UWorldSubsystem
@@ -22,19 +22,20 @@ public:
 	const TArray<TObjectPtr<APDPlayerCharacter>>& GetSpawnedPlayerCharacters() const;
 
 	void SetBunker(ABunker* InBunker);
+	UFUNCTION(BlueprintCallable)
 	ABunker* GetBunker() const;
 
 	void AddSpawnedMonster(APDMonsterCharacter* Monster);
 	void RemoveSpawnedMonster(APDMonsterCharacter* Monster);
 	const TArray<TObjectPtr<APDMonsterCharacter>>& GetSpawnedMonsters() const;
-	
+
 protected:
 	UPROPERTY()
 	TArray<TObjectPtr<APDPlayerCharacter>> SpawnedPlayerCharacters;
-	
+
 	UPROPERTY()
 	TObjectPtr<ABunker> Bunker;
-	
+
 	UPROPERTY()
 	TArray<TObjectPtr<APDMonsterCharacter>> SpawnedMonsters;
 };
