@@ -98,8 +98,18 @@ float UStatComponent::AddFloatStatValue(EStatKey StatKey, float NewValue)
 		return -UE_MAX_FLT;
 	}
 
+	const float OldValue = OutValue->GetValue();
+
 	OutValue->AddValue(NewValue);
-	return OutValue->GetValue();
+
+	const float CurrentValue = OutValue->GetValue();
+
+	if (!FMath::IsNearlyEqual(OldValue, CurrentValue))
+	{
+		OnFloatStatChanged.Broadcast(StatKey, CurrentValue);
+	}
+
+	return CurrentValue;
 }
 
 int32 UStatComponent::GetIntStatValue(EStatKey StatKey)
@@ -229,7 +239,17 @@ void UStatComponent::SetFloatMaxStatValue(EStatKey StatKey, float NewMaxValue)
 		return;
 	}
 
+	const float OldValue = OutValue->GetValue();
+	const float OldMaxValue = OutValue->GetMaxValue();
+
 	OutValue->SetMaxValue(NewMaxValue);
+
+	const float CurrentValue = OutValue->GetValue();
+
+	if (!FMath::IsNearlyEqual(OldMaxValue, OutValue->GetMaxValue()) || !FMath::IsNearlyEqual(OldValue, CurrentValue))
+	{
+		OnFloatStatChanged.Broadcast(StatKey, CurrentValue);
+	}
 }
 
 bool UStatComponent::HasStat(EStatKey StatKey) const
