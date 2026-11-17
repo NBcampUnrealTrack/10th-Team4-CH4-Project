@@ -17,7 +17,7 @@ UCLASS()
 class PROJECTDEFENSE_API APDPlayerController : public APlayerController
 {
 	GENERATED_BODY()
-	
+
 public:
 	APDPlayerController();
 
@@ -25,6 +25,9 @@ public:
 
 	bool IsShopOpen() const;
 	bool IsPauseMenuOpen() const;
+
+	UFUNCTION(Server, Reliable, BlueprintCallable)
+	void ServerRPCUseMortar();
 
 protected:
 	virtual void BeginPlay() override;
@@ -56,6 +59,7 @@ protected:
 	bool PurchaseWeapon(const FShopItemData& ItemData);
 	bool PurchaseConsumeItem(const FShopItemData& ItemData);
 	bool PurchaseBulletItem(const FShopItemData& ItemData);
+	bool PurchaseStatItem(const FShopItemData& ItemData);
 
 protected:
 	// 입력

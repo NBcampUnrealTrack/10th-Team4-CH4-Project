@@ -32,7 +32,7 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-	
+
 	void SetMonsterState(EMonsterState NewState);
 	EMonsterState GetMonsterState() const;
 	int RollDropCoin() const;
@@ -59,10 +59,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===|")
 	int DropMaxCoin;
 
-	
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "===Monster===")
-	FDataTableRowHandle MonsterDataTableRowHandle; 
-	
+	FDataTableRowHandle MonsterDataTableRowHandle;
+
 	FTimerHandle DestroyTimerHandle;
 	bool IsPendingDestroy = false;
 	
@@ -82,6 +82,8 @@ private:
 	void ApplyPoolState();
 
 private:
+	FName AliveCapsuleCollisionProfile = NAME_None;
+
 	TWeakObjectPtr<AMonsterSpawner> PoolSpawner;
 
 	UPROPERTY(ReplicatedUsing = OnRep_IsInPool)

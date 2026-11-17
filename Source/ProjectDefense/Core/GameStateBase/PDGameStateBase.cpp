@@ -13,6 +13,7 @@ void APDGameStateBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ThisClass, CurrentWave);
 	DOREPLIFETIME(ThisClass, RemainingMonsterCount);
 	DOREPLIFETIME(ThisClass, TotalMonsterCount);
+	DOREPLIFETIME(ThisClass, bIsMortarInstalled);
 }
 
 void APDGameStateBase::SetCurrentGameState(EGameState NewGameState)
@@ -132,6 +133,16 @@ void APDGameStateBase::SetRemainingMonsterCount(int32 NewRemainingMonsterCount)
 	OnRemainingMonsterCountChanged.Broadcast();
 }
 
+void APDGameStateBase::SetMortarInstall(bool InIsMortarInstalled)
+{
+	bIsMortarInstalled = InIsMortarInstalled;
+}
+
+bool APDGameStateBase::HasMortarInstalled() const
+{
+	return bIsMortarInstalled;
+}
+
 void APDGameStateBase::OnRep_CurrentGameState()
 {
 	OnCurrentGameStateChanged.Broadcast();
@@ -160,4 +171,9 @@ void APDGameStateBase::OnRep_TotalMonsterCount()
 void APDGameStateBase::OnRep_RemainingMonsterCount()
 {
 	OnRemainingMonsterCountChanged.Broadcast();
+}
+
+void APDGameStateBase::OnRep_MortarInstalled()
+{
+	OnMortarInstalled.Broadcast();
 }

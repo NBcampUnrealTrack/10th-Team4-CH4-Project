@@ -98,11 +98,11 @@ void UPDHealPotionWidget::RefreshHealPotionUI()
     // 회복약 보유 수량 표시
     if (Text_HealPotionCount)
     {
-        Text_HealPotionCount->SetText(FText::AsNumber(PotionCount));
+        Text_HealPotionCount->SetText(FText::Format(FText::FromString(TEXT("Left: {0}")), FText::AsNumber(PotionCount)));
     }
 
     // 사용 가능 여부에 따라 RenderOpacity 변경
-    SetRenderOpacity(bCanUse ? 1.0f : 0.35f);
+    SetRenderOpacity(bCanUse ? 1.0f : 0.f);
 }
 
 void UPDHealPotionWidget::OnHealthChanged(float CurrentHealth, float MaxHealth)

@@ -16,6 +16,9 @@
 #include "HAL/PlatformApplicationMisc.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
 #include "Core/GameInstance/PDGameInstance.h"
+#include "Subsystems/ImportantObjectsCache.h"
+#include "Actor/Bunker/Bunker.h"
+#include "Actor/Bunker/Mortar.h"
 
 APDPlayerController::APDPlayerController()
 {
@@ -29,6 +32,23 @@ bool APDPlayerController::IsShopOpen() const
 bool APDPlayerController::IsPauseMenuOpen() const
 {
 	return IsValid(PauseMenuWidget) && PauseMenuWidget->IsInViewport();
+}
+
+void APDPlayerController::ServerRPCUseMortar_Implementation()
+{
+	UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+	ABunker* Bunker = Cache ? Cache->GetBunker() : nullptr;
+	if (!IsValid(Bunker) || !Bunker->IsAlive())
+	{
+		return;
+	}
+
+	AMortar* Mortar = Bunker->GetInstalledMortar();
+	if (IsValid(Mortar))
+	{
+		Mortar->TryUseMortar();
+	}
 }
 
 void APDPlayerController::BeginPlay()
@@ -488,6 +508,10 @@ void APDPlayerController::Server_TryPurchaseItem_Implementation(FName ItemId)
 		bPurchaseSuccess = PurchaseBulletItem(*FoundItem);
 		break;
 
+	case EShopItemType::Stat:
+		bPurchaseSuccess = PurchaseStatItem(*FoundItem);
+		break;
+
 	default:
 		UE_LOG(LogTemp, Warning, TEXT("Server_TryPurchaseItem // Unknown Item Type"));
 		return;
@@ -585,7 +609,7 @@ bool APDPlayerController::PurchaseWeapon(const FShopItemData& ItemData)
 	// 최초 구매시	 예비 탄약 지급
 	if (!WeaponComponent->AddInitialReserveAmmo(ItemData.ItemId))
 	{
-		UE_LOG(LogTemp, Warning,TEXT("[Weapon] Failed to add initial reserve ammo: %s"), *ItemData.ItemId.ToString());
+		UE_LOG(LogTemp, Warning, TEXT("[Weapon] Failed to add initial reserve ammo: %s"), *ItemData.ItemId.ToString());
 	}
 
 	return true;
@@ -639,7 +663,6 @@ bool APDPlayerController::PurchaseConsumeItem(const FShopItemData& ItemData)
 
 	return true;
 }
-
 
 bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
 {
@@ -727,3 +750,72 @@ bool APDPlayerController::PurchaseBulletItem(const FShopItemData& ItemData)
 	return true;
 }
 
+bool APDPlayerController::PurchaseStatItem(const FShopItemData& ItemData)
+{
+	// 서버 권한 확인
+	if (!HasAuthority())
+	{
+		return false;
+	}
+
+	// 상품 데이터 검증
+	if (ItemData.ItemId.IsNone() ||
+		ItemData.Amount <= 0 ||
+		ItemData.Price < 0 ||
+		ItemData.BunkerStatType == EBunkerStatType::None)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 상품 데이터 오류"));
+		return false;
+	}
+
+	// 월드 서브시스템에서 벙커 참조 획득
+	UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+	if (!IsValid(Cache))
+	{
+		return false;
+	}
+
+	ABunker* Bunker = Cache->GetBunker();
+
+	if (!IsValid(Bunker))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 벙커가 유효하지 않음"));
+		return false;
+	}
+
+	// 벙커 상태 확인
+	if (Bunker->GetBunkerState() == EBunkerState::Destroyed)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 벙커가 파괴된 상태"));
+		return false;
+	}
+
+	// 골드 확인
+	APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+	if (!IsValid(PS))
+	{
+		return false;
+	}
+
+	if (PS->GetGold() < ItemData.Price)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 골드 부족"));
+		return false;
+	}
+
+	// 골드 차감
+	if (!PS->TrySpendGold(ItemData.Price))
+	{
+		UE_LOG(LogTemp, Error, TEXT("[PurchaseStatItem] 실패: 골드 차감 실패"));
+		return false;
+	}
+
+	// 벙커 능력치 적용
+	Bunker->ApplyBunkerStat(ItemData.BunkerStatType, static_cast<float>(ItemData.Amount));
+
+	UE_LOG(LogTemp, Log, TEXT("[PurchaseStatItem] 구매 성공 | ItemId: %s | 남은 골드: %d"), *ItemData.ItemId.ToString(), PS->GetGold());
+
+	return true;
+}

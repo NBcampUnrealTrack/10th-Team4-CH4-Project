@@ -12,12 +12,14 @@
 #include "CommonComponents/StatComponent.h"
 #include "CommonComponents/StatKey.h"
 #include "Subsystems/ImportantObjectsCache.h"
+#include "Actor/Bunker/Mortar.h"
 
 ABunker::ABunker()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
 	bReplicates = true;
+	bAlwaysRelevant = true;
 
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
 	SetRootComponent(Scene);
@@ -29,6 +31,9 @@ ABunker::ABunker()
 	StatComponent->SetIsReplicated(true);
 	StatComponent->CreateNewFloatStat(EStatKey::Hp, BunkerHp, 0, BunkerHp);
 	StatComponent->CreateNewFloatStat(EStatKey::Defense, BunkerDefense, 0, BunkerDefense);
+
+	MortarAttachPoint = CreateDefaultSubobject<USceneComponent>(TEXT("MortarAttachPoint"));
+	MortarAttachPoint->SetupAttachment(Scene);
 
 	SetNetUpdateFrequency(10);
 }
@@ -67,18 +72,25 @@ EBunkerState ABunker::GetBunkerState() const
 
 void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
 {
+	if (!IsValid(StatComponent))
+	{
+		return;
+	}
+
 	if (BunkerStatType == EBunkerStatType::None) return;
 
 	if (BunkerStatType == EBunkerStatType::Hp) {
 		StatComponent->SetFloatMaxStatValue(
-			EStatKey::Hp, 
+			EStatKey::Hp,
 			StatComponent->GetFloatMaxStatValue(EStatKey::Hp) + Amount
 		);
 
 		StatComponent->AddFloatStatValue(
-			EStatKey::Hp, 
+			EStatKey::Hp,
 			Amount
 		);
+
+		OnFixed.Broadcast();
 
 		return;
 	}
@@ -103,15 +115,18 @@ void ABunker::ApplyBunkerStat(EBunkerStatType BunkerStatType, float Amount)
 			Amount
 		);
 
+		OnFixed.Broadcast();
 		return;
 	}
 
 	if (BunkerStatType == EBunkerStatType::Mortar) {
+		InstallMortar();
 
 		return;
 	}
 
 	if (BunkerStatType == EBunkerStatType::MortarAmmo) {
+		InstalledMortar->AddAmmo(Amount);
 
 		return;
 	}
@@ -125,7 +140,7 @@ void ABunker::BeginPlay()
 	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in ABunker::BeginPlay");
 
 	ImportantObjectsCache->SetBunker(this);
-	
+
 	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
@@ -147,6 +162,34 @@ void ABunker::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 	PDGMB->NotifyBunkerReached();*/
 }
 
+void ABunker::InstallMortar()
+{
+	if (!HasAuthority() || !IsAlive() || IsValid(InstalledMortar.Get()) || !MortarClass)
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	AMortar* NewMortar = GetWorld()->SpawnActor<AMortar>(MortarClass, MortarAttachPoint->GetComponentTransform(), SpawnParams);
+
+	if (!IsValid(NewMortar))
+	{
+		return;
+	}
+
+	NewMortar->AttachToComponent(MortarAttachPoint, FAttachmentTransformRules::KeepWorldTransform);
+	InstalledMortar = NewMortar;
+	OnInstalledMortarChanged.Broadcast();
+}
+
+void ABunker::OnRep_InstalledMortar()
+{
+	OnInstalledMortarChanged.Broadcast();
+}
+
 bool ABunker::IsAlive()
 {
 	return BunkerState == EBunkerState::Preserved;
@@ -158,6 +201,7 @@ void ABunker::GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetim
 
 	DOREPLIFETIME(ABunker, StatComponent);
 	DOREPLIFETIME(ABunker, BunkerState);
+	DOREPLIFETIME(ABunker, InstalledMortar);
 }
 
 float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
@@ -199,10 +243,10 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 void ABunker::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
-	
+
 	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
 	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in ABunker::EndPlay");
-	
+
 	ImportantObjectsCache->SetBunker(nullptr);
 }
 

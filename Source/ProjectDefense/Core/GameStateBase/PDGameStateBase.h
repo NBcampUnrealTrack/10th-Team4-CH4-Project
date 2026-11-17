@@ -12,6 +12,7 @@ DECLARE_MULTICAST_DELEGATE(FOnCurrentWaveChanged);
 DECLARE_MULTICAST_DELEGATE(FOnTotalMonsterCountChanged);
 DECLARE_MULTICAST_DELEGATE(FOnRemainingMonsterCountChanged);
 DECLARE_MULTICAST_DELEGATE(FOnPlayerArrayChanged);
+DECLARE_MULTICAST_DELEGATE(FOnMortarInstalled);
 
 // 게임 진행 상태
 UENUM(BlueprintType)
@@ -60,6 +61,8 @@ public:
 	void SetRemainingTime(int32 NewRemainingTime);
 	void SetTotalMonsterCount(int32 NewTotalMonsterCount);
 	void SetRemainingMonsterCount(int32 NewRemainingMonsterCount);
+	void SetMortarInstall(bool InIsMortarInstalled);
+	bool HasMortarInstalled() const;
 
 	void AddCurrentWave();
 
@@ -79,6 +82,8 @@ protected:
 	void OnRep_TotalMonsterCount();
 	UFUNCTION()
 	void OnRep_RemainingMonsterCount();
+	UFUNCTION()
+	void OnRep_MortarInstalled();
 
 public:
 	FOnCurrentGameStateChanged OnCurrentGameStateChanged;
@@ -88,6 +93,7 @@ public:
 	FOnTotalMonsterCountChanged OnTotalMonsterCountChanged;
 	FOnRemainingMonsterCountChanged OnRemainingMonsterCountChanged;
 	FOnPlayerArrayChanged OnPlayerArrayChanged;
+	FOnMortarInstalled OnMortarInstalled;
 
 protected:
 	// 대기, 정비, 웨이브, 종료 등의 게임 상태
@@ -113,5 +119,9 @@ protected:
 	// 현재 웨이브의 남은 몬스터 수
 	UPROPERTY(ReplicatedUsing = OnRep_RemainingMonsterCount)
 	int32 RemainingMonsterCount = 0;
+
+	// 박격포 설치 여부
+	UPROPERTY(ReplicatedUsing = OnRep_MortarInstalled)
+	bool bIsMortarInstalled = false;
 
 };
