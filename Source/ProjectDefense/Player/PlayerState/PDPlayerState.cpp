@@ -12,7 +12,7 @@ APDPlayerState::APDPlayerState()
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
 
 	// 초기 체력 설정
-	StatComponent->CreateNewFloatStat(EStatKey::Hp, 10.0f, 0.f, 100.f);
+	StatComponent->CreateNewFloatStat(EStatKey::Hp, 100.0f, 0.f, 100.f);
 }
 
 void APDPlayerState::BeginPlay()
