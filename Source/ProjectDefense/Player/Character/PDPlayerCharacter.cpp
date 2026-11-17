@@ -345,6 +345,14 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
         return;
     }
 
+    // 재생 중인 몽타주 중단
+    UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+
+    if (AnimInstance)
+    {
+        AnimInstance->Montage_Stop(0.1f);
+    }
+
     if (HasAuthority())
     {
         bIsFiring = false;
