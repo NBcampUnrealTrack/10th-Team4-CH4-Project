@@ -9,6 +9,7 @@
 
 #include "UI/Shop/ItemWidget.h"
 #include "Player/PlayerState/PDPlayerState.h"
+#include "Core/GameStateBase/PDGameStateBase.h"
 
 void UShopWidget::DrawItemShopGrid(const UDataTable* InItemShopTable)
 {
@@ -36,12 +37,20 @@ void UShopWidget::NativeConstruct()
 	Super::NativeConstruct();
 
 	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
-	if (!IsValid(PDPS)) {
-		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // APDPlayerState is Null"));
-		return;
+	if (IsValid(PDPS)) {
+		PDPS->OnWeaponChanged.AddDynamic(this, &UShopWidget::RefreshShopItemList);
+	}
+	else {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::NativeConstruct // APDPlayerState is Null"));
 	}
 
-	PDPS->OnWeaponChanged.AddDynamic(this, &UShopWidget::RefreshShopItemList);
+	APDGameStateBase* PDGS = GetWorld()->GetGameState<APDGameStateBase>();
+	if (IsValid(PDGS)) {
+		MortarInstallHandle = PDGS->OnMortarInstalled.AddUObject(this, &UShopWidget::RefreshShopItemList);
+	}
+	else {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::NativeConstruct // APDGameStateBase is Null"));
+	}
 }
 
 void UShopWidget::NativeDestruct()
@@ -49,12 +58,22 @@ void UShopWidget::NativeDestruct()
 	Super::NativeDestruct();
 
 	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
-	if (!IsValid(PDPS)) {
-		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // APDPlayerState is Null"));
-		return;
+	if (IsValid(PDPS)) {
+		PDPS->OnWeaponChanged.RemoveDynamic(this, &UShopWidget::RefreshShopItemList);
+	}
+	else {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::NativeDestruct // APDPlayerState is Null"));
 	}
 
-	PDPS->OnWeaponChanged.RemoveDynamic(this, &UShopWidget::RefreshShopItemList);
+	APDGameStateBase* PDGS = GetWorld()->GetGameState<APDGameStateBase>();
+	if (IsValid(PDGS)) {
+		PDGS->OnMortarInstalled.Remove(MortarInstallHandle);
+	}
+	else {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::NativeDestruct // APDGameStateBase is Null"));
+	}
+
+	
 }
 
 void UShopWidget::Rep_OnItemWidgetClicked(FName ItemId)
@@ -66,9 +85,16 @@ void UShopWidget::RefreshShopItemList()
 {
 	APDPlayerState* PDPS = GetOwningPlayerState<APDPlayerState>();
 	if (!IsValid(PDPS)) {
-		UE_LOG(LogTemp, Error, TEXT("UShopWidget::DrawItemShopGrid // APDPlayerState is Null"));
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::RefreshShopItemList // APDPlayerState is Null"));
 		return;
 	}
+
+	APDGameStateBase* PDGS = GetWorld()->GetGameState<APDGameStateBase>();
+	if (!IsValid(PDGS)) {
+		UE_LOG(LogTemp, Error, TEXT("UShopWidget::RefreshShopItemList // APDGameStateBase is Null"));
+		return;
+	}
+
 
 	FName OnHandWeaponIds = PDPS->GetPrimaryWeaponId();
 	WeaponGridBox->ClearChildren();
@@ -81,6 +107,7 @@ void UShopWidget::RefreshShopItemList()
 		UItemWidget* NewItemWidget = CreateWidget<UItemWidget>(this, ItemWidgetClass);
 		NewItemWidget->SetShopItemData(*ShopItemData);
 		NewItemWidget->OnItemClicked.AddUObject(this, &UShopWidget::Rep_OnItemWidgetClicked);
+
 
 		if (ShopItemData->ItemType == EShopItemType::Weapon) {
 			if (ShopItemData->ItemId.IsEqual(OnHandWeaponIds)) {
@@ -99,6 +126,10 @@ void UShopWidget::RefreshShopItemList()
 			ItemSlot->SetVerticalAlignment(VAlign_Center);
 		}
 		else if (ShopItemData->ItemType == EShopItemType::Stat) {
+			if (ShopItemData->BunkerStatType == EBunkerStatType::Mortar && PDGS->HasMortarInstalled()) {
+				continue;
+			}
+
 			int32 Index = BunkerStatGridBox->GetChildrenCount();
 			int32 Row = Index / 3;
 			int32 Col = Index % 3;
@@ -124,34 +155,27 @@ void UShopWidget::RefreshShopItemList()
 		}
 	}
 
-	int32 WeaponRemainCount = 3 - (WeaponGridBox->GetChildrenCount() % 3);
+	MakeEmptySlot(WeaponGridBox);
+	MakeEmptySlot(ConsumeGridBox);
+	MakeEmptySlot(BunkerStatGridBox);
+}
 
-	if (WeaponRemainCount != 3)
+void UShopWidget::MakeEmptySlot(UUniformGridPanel* UniformGridPanel)
+{
+	if (!IsValid(UniformGridPanel)) return;
+
+	int32 UniformGridPanelRemainCount = 3 - (UniformGridPanel->GetChildrenCount() % 3);
+
+	if (UniformGridPanelRemainCount != 3)
 	{
-		for (int32 i = 0; i < WeaponRemainCount; ++i)
+		for (int32 i = 0; i < UniformGridPanelRemainCount; ++i)
 		{
 			USizeBox* EmptyWidget = NewObject<USizeBox>(this);
 
-			WeaponGridBox->AddChildToUniformGrid(
+			UniformGridPanel->AddChildToUniformGrid(
 				EmptyWidget,
-				WeaponGridBox->GetChildrenCount() / 3,
-				WeaponGridBox->GetChildrenCount() % 3
-			);
-		}
-	}
-
-	int32 ConsumeRemainCount = 3 - (ConsumeGridBox->GetChildrenCount() % 3);
-
-	if (ConsumeRemainCount != 3)
-	{
-		for (int32 i = 0; i < ConsumeRemainCount; ++i)
-		{
-			USizeBox* EmptyWidget = NewObject<USizeBox>(this);
-
-			ConsumeGridBox->AddChildToUniformGrid(
-				EmptyWidget,
-				ConsumeGridBox->GetChildrenCount() / 3,
-				ConsumeGridBox->GetChildrenCount() % 3
+				UniformGridPanel->GetChildrenCount() / 3,
+				UniformGridPanel->GetChildrenCount() % 3
 			);
 		}
 	}
