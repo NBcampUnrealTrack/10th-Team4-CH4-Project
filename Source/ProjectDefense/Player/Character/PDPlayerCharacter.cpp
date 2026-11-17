@@ -340,39 +340,60 @@ void APDPlayerCharacter::UpdateCameraForEquippedWeapon()
 
 void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
 {
+    // 부활
     if (!bIsDead)
     {
+        // 충돌 복구
+        GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+
+        // 이동 복구
+        GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+
+        // 캐릭터 회전 설정 복구
+        bUseControllerRotationYaw = true;
+        bUseControllerRotationPitch = false;
+        bUseControllerRotationRoll = false;
+        
+        // 소유 클라이언트 카메라 및 머리 상태 복구
+        if (HasAuthority())
+        {
+            Client_RestoreCameraOnRevive();
+        }
+
         return;
     }
-
-    // 재생 중인 몽타주 중단
-    UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-
-    if (AnimInstance)
+    // 사망
+    else
     {
-        AnimInstance->Montage_Stop(0.1f);
+        // 재생 중인 몽타주 중단
+        UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+
+        if (AnimInstance)
+        {
+            AnimInstance->Montage_Stop(0.1f);
+        }
+
+        if (HasAuthority())
+        {
+            bIsFiring = false;
+            GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
+
+            // 소유 클라이언트에서 머리 표시
+            Client_ShowHeadOnDeath();
+        }
+
+        // 이동 중지
+        GetCharacterMovement()->StopMovementImmediately();
+        GetCharacterMovement()->DisableMovement();
+
+        // 캐릭터 회전 고정
+        bUseControllerRotationYaw = false;
+        bUseControllerRotationPitch = false;
+        bUseControllerRotationRoll = false;
+
+        // 충돌 비활성화
+        GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     }
-
-    if (HasAuthority())
-    {
-        bIsFiring = false;
-        GetWorld()->GetTimerManager().ClearTimer(FireTimerHandle);
-
-        // 소유 클라이언트에서 머리 표시
-        Client_ShowHeadOnDeath();
-    }
-
-    // 이동 중지
-    GetCharacterMovement()->StopMovementImmediately();
-    GetCharacterMovement()->DisableMovement();
-
-    // 캐릭터 회전 고정
-    bUseControllerRotationYaw = false;
-    bUseControllerRotationPitch = false;
-    bUseControllerRotationRoll = false;
-
-    // 충돌 비활성화
-    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void APDPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -503,11 +524,24 @@ void APDPlayerCharacter::Client_ShowHeadOnDeath_Implementation()
 
     if (FPCamera && GetMesh())
     {
-        FPCamera->AttachToComponent(
-            GetMesh(),
-            FAttachmentTransformRules::KeepWorldTransform,
-            FName(TEXT("DeathCameraSocket"))
-        );
+        FPCamera->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform,FName(TEXT("DeathCameraSocket")));
+    }
+}
+
+void APDPlayerCharacter::Client_RestoreCameraOnRevive_Implementation()
+{
+    if (HeadMesh)
+    {
+        HeadMesh->SetOwnerNoSee(true);
+    }
+
+    // 카메라를 원래 위치로 복구
+    if (FPCamera && GetCapsuleComponent())
+    {
+        FPCamera->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepWorldTransform);
+
+        // 현재 장착 슬롯에 맞는 카메라 위치 적용
+        UpdateCameraForEquippedWeapon();
     }
 }
 

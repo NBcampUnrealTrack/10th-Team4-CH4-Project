@@ -72,6 +72,9 @@ public:
 	UFUNCTION(Client, Reliable)
 	void Client_ShowHeadOnDeath();
 
+	UFUNCTION(Client, Reliable)
+	void Client_RestoreCameraOnRevive();
+
 public:
 	// IAliveStateInterface을(를) 통해 상속됨
 	virtual bool IsAlive() override;
