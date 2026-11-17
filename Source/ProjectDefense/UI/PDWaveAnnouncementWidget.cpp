@@ -7,15 +7,9 @@ void UPDWaveAnnouncementWidget::NativeConstruct()
     Super::NativeConstruct();
 
     FWidgetAnimationDynamicEvent AnimationFinishedEvent;
-    AnimationFinishedEvent.BindUFunction(
-        this,
-        FName("HandleAnnouncementAnimationFinished")
-    );
+    AnimationFinishedEvent.BindUFunction(this, FName("HandleAnnouncementAnimationFinished"));
 
-    BindToAnimationFinished(
-        Anim_WaveAnnouncement,
-        AnimationFinishedEvent
-    );
+    BindToAnimationFinished(Anim_WaveAnnouncement,AnimationFinishedEvent);
 
     PDGameState = GetWorld()->GetGameState<APDGameStateBase>();
 
@@ -118,7 +112,7 @@ void UPDWaveAnnouncementWidget::ShowAnnouncement(const FText& Message)
     }
 
     Text_WaveAnnouncement->SetText(Message);
-
+    Text_WaveAnnouncement->SetVisibility(ESlateVisibility::HitTestInvisible);
     SetVisibility(ESlateVisibility::HitTestInvisible);
 
     if (bIsShowingAnnouncement)

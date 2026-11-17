@@ -92,6 +92,8 @@ void AMortar::AddAmmo(int32 Amount)
 	}
 
 	MortarState.AmmoCount += Amount;
+
+	OnMortarStateChanged.Broadcast();
 }
 
 void AMortar::MulticastRPCPlayShotFX_Implementation(FVector Location, FRotator Rotation, float ShotTurretYaw)
