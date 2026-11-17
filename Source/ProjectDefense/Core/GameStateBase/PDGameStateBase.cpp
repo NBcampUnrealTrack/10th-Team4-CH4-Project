@@ -135,7 +135,19 @@ void APDGameStateBase::SetRemainingMonsterCount(int32 NewRemainingMonsterCount)
 
 void APDGameStateBase::SetMortarInstall(bool InIsMortarInstalled)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	if (bIsMortarInstalled == InIsMortarInstalled)
+	{
+		return;
+	}
+
 	bIsMortarInstalled = InIsMortarInstalled;
+
+	OnMortarInstalled.Broadcast();
 }
 
 bool APDGameStateBase::HasMortarInstalled() const
