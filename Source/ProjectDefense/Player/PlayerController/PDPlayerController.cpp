@@ -12,6 +12,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/TextBlock.h"
 #include "UI/ShopPresenter.h"
+#include "UI/PDBunkerHealthWidget.h"
 #include "Context/ItemContext.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
@@ -79,6 +80,33 @@ void APDPlayerController::BeginPlay()
 		if (IsValid(PlayerHUD))
 		{
 			PlayerHUD->AddToViewport();
+
+			// 벙커 위젯
+			UPDBunkerHealthWidget* BunkerHealthWidget = Cast<UPDBunkerHealthWidget>(PlayerHUD->GetWidgetFromName(TEXT("BunkerHealthWidget")));
+
+			if (IsValid(BunkerHealthWidget))
+			{
+				// 벙커 캐시
+				UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+				if (IsValid(Cache))
+				{
+					ABunker* Bunker = Cache->GetBunker();
+
+					if (IsValid(Bunker))
+					{
+						BunkerHealthWidget->SetBunker(Bunker);
+					}
+					else
+					{
+						UE_LOG(LogTemp, Warning, TEXT("Bunker is nullptr"));
+					}
+				}
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("BunkerHealthWidget is nullptr"));
+			}
 		}
 	}
 	else
