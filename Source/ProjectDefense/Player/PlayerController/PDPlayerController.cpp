@@ -864,6 +864,21 @@ bool APDPlayerController::PurchaseStatItem(const FShopItemData& ItemData)
 	// 벙커 능력치 적용
 	Bunker->ApplyBunkerStat(ItemData.BunkerStatType, static_cast<float>(ItemData.Amount));
 
+	// 박격포 구매 후 실제 설치 여부 확인
+	if (ItemData.BunkerStatType == EBunkerStatType::Mortar)
+	{
+		if (IsValid(Bunker->GetInstalledMortar()))
+		{
+			APDGameStateBase* PDGS = GetWorld()->GetGameState<APDGameStateBase>();
+
+			if (IsValid(PDGS))
+			{
+				PDGS->SetMortarInstall(true);
+			}
+		}
+
+	}
+
 	UE_LOG(LogTemp, Log, TEXT("[PurchaseStatItem] 구매 성공 | ItemId: %s | 남은 골드: %d"), *ItemData.ItemId.ToString(), PS->GetGold());
 
 	return true;
