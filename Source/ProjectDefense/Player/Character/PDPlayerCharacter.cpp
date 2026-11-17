@@ -670,6 +670,17 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             &APDPlayerCharacter::UseHealPotion
         );
     }
+
+    // 박격포 발사 입력 바인딩
+    if (MortarAction)
+    {
+        EnhancedInputComponent->BindAction(
+            MortarAction,
+            ETriggerEvent::Started,
+            this,
+            &APDPlayerCharacter::UseMortar
+        );
+    }
 }
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
@@ -780,6 +791,23 @@ void APDPlayerCharacter::UseHealPotion(const FInputActionValue& Value)
     }
 
     Server_UseHealPotion();
+}
+
+void APDPlayerCharacter::UseMortar(const FInputActionValue& Value)
+{
+    if (!CanUseCombatInput())
+    {
+        return;
+    }
+
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    if (!IsValid(PC))
+    {
+        return;
+    }
+
+    PC->ServerRPCUseMortar();
 }
 
 void APDPlayerCharacter::Reload(const FInputActionValue& Value)

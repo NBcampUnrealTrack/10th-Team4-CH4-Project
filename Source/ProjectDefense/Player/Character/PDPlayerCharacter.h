@@ -103,6 +103,8 @@ protected:
 
 	void UseHealPotion(const FInputActionValue& Value);
 
+	void UseMortar(const FInputActionValue& Value);
+
 	void Reload(const FInputActionValue& Value);
 
 	void FinishReload();
@@ -232,6 +234,10 @@ protected:
 	// 보조무기 장착
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> EquipSecondaryAction;
+
+	// 박격포 발사
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> MortarAction;
 
 	// 무기 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
