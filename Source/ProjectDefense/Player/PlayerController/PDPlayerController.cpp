@@ -16,6 +16,9 @@
 #include "HAL/PlatformApplicationMisc.h"
 #include "Core/GameStateBase/PDGameStateBase.h"
 #include "Core/GameInstance/PDGameInstance.h"
+#include "Subsystems/ImportantObjectsCache.h"
+#include "Actor/Bunker/Bunker.h"
+#include "Actor/Bunker/Mortar.h"
 
 APDPlayerController::APDPlayerController()
 {
@@ -29,6 +32,23 @@ bool APDPlayerController::IsShopOpen() const
 bool APDPlayerController::IsPauseMenuOpen() const
 {
 	return IsValid(PauseMenuWidget) && PauseMenuWidget->IsInViewport();
+}
+
+void APDPlayerController::ServerRPCUseMortar_Implementation()
+{
+	UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+	ABunker* Bunker = Cache ? Cache->GetBunker() : nullptr;
+	if (!IsValid(Bunker) || !Bunker->IsAlive())
+	{
+		return;
+	}
+
+	AMortar* Mortar = Bunker->GetInstalledMortar();
+	if (IsValid(Mortar))
+	{
+		Mortar->TryUseMortar();
+	}
 }
 
 void APDPlayerController::BeginPlay()
@@ -585,7 +605,7 @@ bool APDPlayerController::PurchaseWeapon(const FShopItemData& ItemData)
 	// 최초 구매시	 예비 탄약 지급
 	if (!WeaponComponent->AddInitialReserveAmmo(ItemData.ItemId))
 	{
-		UE_LOG(LogTemp, Warning,TEXT("[Weapon] Failed to add initial reserve ammo: %s"), *ItemData.ItemId.ToString());
+		UE_LOG(LogTemp, Warning, TEXT("[Weapon] Failed to add initial reserve ammo: %s"), *ItemData.ItemId.ToString());
 	}
 
 	return true;

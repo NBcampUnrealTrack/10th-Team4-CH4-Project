@@ -32,7 +32,7 @@ APDMonsterCharacter::APDMonsterCharacter()
 
 	StatComponent = CreateDefaultSubobject<UStatComponent>(TEXT("StatComponent"));
 	StatComponent->SetIsReplicated(true);
-	
+
 	//TODO: 공톹 부분이니 Const Header같은거 만들어서 거기에 넣는다.
 	Tags.Add("Monster");
 
@@ -45,29 +45,31 @@ APDMonsterCharacter::APDMonsterCharacter()
 void APDMonsterCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	AliveCapsuleCollisionProfile = GetCapsuleComponent()->GetCollisionProfileName();
+
 	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
 	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null in APDMonsterCharacter::BeginPlay");
-	
+
 	ImportantObjectsCache->AddSpawnedMonster(this);
-	
+
 	StatComponent->ClearAllStats();
-		
-	FMonsterData* MonsterDataTable 
-		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::APDMonsterCharacter");	
-		
+
+	FMonsterData* MonsterDataTable
+		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::APDMonsterCharacter");
+
 	StatComponent->CreateNewFloatStat(
 		EStatKey::Attack
 		, MonsterDataTable->Attack
 		, 0.0f
 		, FLT_MAX);
-		
+
 	StatComponent->CreateNewFloatStat(
 		EStatKey::Defense
 		, MonsterDataTable->Defense
 		, 0.0f
 		, FLT_MAX);
-		
+
 	StatComponent->CreateNewFloatStat(
 		EStatKey::Hp
 		, MonsterDataTable->Hp
@@ -93,7 +95,7 @@ void APDMonsterCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 void APDMonsterCharacter::SetMonsterState(EMonsterState NewState)
 {
 	MonsterState = NewState;
-	
+
 	if (EMonsterState::Death == MonsterState)
 	{
 		UCapsuleComponent* Capsule = GetCapsuleComponent();
@@ -110,9 +112,9 @@ EMonsterState APDMonsterCharacter::GetMonsterState() const
 
 int APDMonsterCharacter::RollDropCoin() const
 {
-	FMonsterData* MonsterData 
+	FMonsterData* MonsterData
 		= MonsterDataTableRowHandle.GetRow<FMonsterData>("APDMonsterCharacter::RollDropCoin");
-	
+
 	return FMath::RandRange(MonsterData->MinCoin, MonsterData->MaxCoin);
 }
 
@@ -177,14 +179,21 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 
 		UAISenseConfig_Damage* DamageConfig = Cast<UAISenseConfig_Damage>(Config);
 
-		UAISense_Damage::ReportDamageEvent(
-			GetWorld()
-			, this
-			, EventInstigator
-			, RealDamage
-			, EventInstigator->GetPawn()->GetActorLocation()
-			, GetActorLocation()
-			, TEXT("ATTACK"));
+		APawn* AttackerPawn = IsValid(EventInstigator)
+			? EventInstigator->GetPawn()
+			: nullptr;
+
+		if (IsValid(AttackerPawn))
+		{
+			UAISense_Damage::ReportDamageEvent(
+				GetWorld()
+				, this
+				, EventInstigator
+				, RealDamage
+				, EventInstigator->GetPawn()->GetActorLocation()
+				, GetActorLocation()
+				, TEXT("ATTACK"));
+		}
 
 		APDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<APDGameModeBase>();
 		JASSERT_RETURN(IsValid(GameMode), -1.0f
@@ -216,10 +225,10 @@ float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent co
 void APDMonsterCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
-	
+
 	UImportantObjectsCache* ImportantObjectsCache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
 	JASSERT(ImportantObjectsCache, "ImportantObjectsCache is null");
-	
+
 	ImportantObjectsCache->RemoveSpawnedMonster(this);
 }
 
@@ -238,6 +247,8 @@ void APDMonsterCharacter::InitializeForPool(AMonsterSpawner* Spawner)
 
 void APDMonsterCharacter::PrepareForReuse(const FTransform& SpawnTransform)
 {
+	GetCapsuleComponent()->SetCollisionProfileName(AliveCapsuleCollisionProfile);
+
 	SetActorLocationAndRotation(SpawnTransform.GetLocation(), SpawnTransform.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 
 	MonsterState = EMonsterState::Idle;
@@ -255,22 +266,16 @@ void APDMonsterCharacter::ActivateFromPool()
 
 	SetActorTickEnabled(true);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-
-	if (!GetController())
-	{
-		// 사전 생성할 때 AutoPossessAI를 껐으므로 첫 사용 때 직접 생성
-		SpawnDefaultController();
-	}
-	else if (APDAiController* AI = GetController<APDAiController>())
-	{
-		if (UBrainComponent* Brain = AI->GetBrainComponent())
-		{
-			Brain->RestartLogic();
-		}
-	}
-
-	// RegisterMonster()가 끝난 뒤 호출되므로 초기 Overlap도 처리 가능
 	SetActorEnableCollision(true);
+
+	if (AController* OldController = GetController())
+	{
+		OldController->UnPossess();
+		OldController->Destroy();
+	}
+
+	SpawnDefaultController();
+
 	ForceNetUpdate();
 }
 

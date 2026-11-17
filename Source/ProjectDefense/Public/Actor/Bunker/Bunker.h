@@ -10,10 +10,12 @@
 
 DECLARE_MULTICAST_DELEGATE(FOnDamaged)
 DECLARE_MULTICAST_DELEGATE(FOnFixed)
+DECLARE_MULTICAST_DELEGATE(FOnInstalledMortarChanged);
 
 class USceneComponent;
 class UBoxComponent;
 class UStatComponent;
+class AMortar;
 
 UENUM(BlueprintType)
 enum class EBunkerState : uint8
@@ -60,12 +62,15 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const;
 
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
-	
+
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 protected:
 
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<USceneComponent> Scene;
+
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<USceneComponent> MortarAttachPoint;
 
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<UBoxComponent> Box;
@@ -89,5 +94,28 @@ protected:
 		UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
 		bool bFromSweep, const FHitResult& SweepResult);
+
+#pragma region Mortar
+	// 박격포 관련
+public:
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly)
+	void InstallMortar();
+
+	UFUNCTION(BlueprintCallable)
+	AMortar* GetInstalledMortar() const { return InstalledMortar.Get(); }
+
+	FOnInstalledMortarChanged OnInstalledMortarChanged;
+
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Bunker|Mortar")
+	TSubclassOf<AMortar> MortarClass;
+
+	UPROPERTY(ReplicatedUsing = OnRep_InstalledMortar)
+	TObjectPtr<AMortar> InstalledMortar = nullptr;
+
+	UFUNCTION()
+	void OnRep_InstalledMortar();
+
+#pragma endregion
 
 };
