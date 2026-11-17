@@ -133,6 +133,11 @@ void ABunker::BeginPlay()
 	
 	Box->OnComponentBeginOverlap.AddDynamic(this, &ABunker::OnOverlapBegin);
 
+	if (IsValid(StatComponent))
+	{
+		StatComponent->OnFloatStatChanged.AddUObject(this,&ABunker::HandleStatChanged);
+	}
+
 	//ToDo : 게임 모드에 자신을 추가 해라는 요청 보내기
 }
 
@@ -201,6 +206,16 @@ float ABunker::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, A
 	return DamageAmount;
 }
 
+void ABunker::HandleStatChanged(EStatKey StatKey, float NewValue)
+{
+	if (StatKey != EStatKey::Hp)
+	{
+		return;
+	}
+
+	OnHealthChanged.Broadcast();
+}
+
 void ABunker::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
@@ -210,4 +225,3 @@ void ABunker::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	
 	ImportantObjectsCache->SetBunker(nullptr);
 }
-

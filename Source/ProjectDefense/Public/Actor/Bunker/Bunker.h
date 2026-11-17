@@ -10,7 +10,9 @@
 
 DECLARE_MULTICAST_DELEGATE(FOnDamaged)
 DECLARE_MULTICAST_DELEGATE(FOnFixed)
+DECLARE_MULTICAST_DELEGATE(FOnHealthChanged)
 
+enum class EStatKey : uint8;
 class USceneComponent;
 class UBoxComponent;
 class UStatComponent;
@@ -53,6 +55,7 @@ public:
 public:
 	FOnDamaged OnDamaged;
 	FOnFixed OnFixed;
+	FOnHealthChanged OnHealthChanged;
 
 protected:
 	virtual void BeginPlay() override;
@@ -60,8 +63,11 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray< FLifetimeProperty >& OutLifetimeProps) const;
 
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+
+	void HandleStatChanged(EStatKey StatKey, float NewValue);
 	
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 protected:
 
 	UPROPERTY(EditAnywhere)
