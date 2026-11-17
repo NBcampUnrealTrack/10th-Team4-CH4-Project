@@ -49,8 +49,8 @@ void AProjectileBase::Tick(float DeltaTime)
 	
 	if (GetWorld()->GetTimeSeconds() - WakeTime >= LifeTime)
 	{
-		JLog("Projectile %s has exceeded its lifetime. Returning to pool."
-			, *GetName());
+		// JLog("Projectile %s has exceeded its lifetime. Returning to pool."
+		// 	, *GetName());
 		ProjectilePoolSubsystem->Return(this);
 	}
 }

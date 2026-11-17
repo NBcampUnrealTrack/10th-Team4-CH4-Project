@@ -45,7 +45,7 @@ public:
 	virtual void PostGet(AActor* PopedActor);
 	virtual void PostReturn(AActor* ReturnedActor);
 	virtual TObjectPtr<UDataTable> LoadPoolConfigTable();
-	
+	virtual bool IsTargetLevel(UWorld& InWorld) const;
 	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "=== Pool ===")
