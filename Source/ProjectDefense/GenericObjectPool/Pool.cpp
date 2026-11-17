@@ -14,6 +14,11 @@ void UPoolSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	
+	if (!IsTargetLevel(InWorld))
+	{
+		return;
+	}
+	
 	TArray<FPoolConfigData*> PoolConfigRows;
 	LoadedPoolConfigTable->GetAllRows<FPoolConfigData>(TEXT("PoolSubsystem"), PoolConfigRows);
 	
@@ -51,15 +56,15 @@ AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass, FVector& InitPosi
 	if (PoolArray.Num() > 0)
 	{
 		FoundActor = PoolArray.Pop();
-		JLog("Pool with key %s has %d actors available, position: %s"
-			, *InClass->GetName()
-			, PoolArray.Num()
-			, *FoundActor->GetActorLocation().ToString());
+		// JLog("Pool with key %s has %d actors available, position: %s"
+		// 	, *InClass->GetName()
+		// 	, PoolArray.Num()
+		// 	, *FoundActor->GetActorLocation().ToString());
 	}
 	else
 	{
-		JLog("Pool with key %s is empty, creating new actor", *InClass->GetName());
-		
+		// JLog("Pool with key %s is empty, creating new actor", *InClass->GetName());
+		//
 		TArray<FPoolConfigData*> PoolConfigRows;
 		LoadedPoolConfigTable->GetAllRows(TEXT("PoolSubsystem"), PoolConfigRows);
 		
@@ -109,9 +114,9 @@ void UPoolSubsystem::Return(AActor* Old)
 
 	Pools[Old->GetClass()].Push(Old);	
 
-	JLog("Returned actor %s to pool of class %s. Pool size is now %d"
-		, *Old->GetName(), *Old->GetClass()->GetName(), Pools[Old->GetClass()].Num());
-	
+	// JLog("Returned actor %s to pool of class %s. Pool size is now %d"
+	// 	, *Old->GetName(), *Old->GetClass()->GetName(), Pools[Old->GetClass()].Num());
+	//
 	HideActor(Old);
 	PostReturn(Old);
 }
@@ -193,4 +198,9 @@ TObjectPtr<UDataTable> UPoolSubsystem::LoadPoolConfigTable()
 	
 	
 	return nullptr;
+}
+
+bool UPoolSubsystem::IsTargetLevel(UWorld& InWorld) const
+{
+	return true;
 }

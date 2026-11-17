@@ -14,4 +14,5 @@ class PROJECTDEFENSE_API UProjectilePoolSubsystem : public UPoolSubsystem
 public:
 	virtual TObjectPtr<UDataTable> LoadPoolConfigTable() override;
 	virtual void PostGet(AActor* PopedActor) override;
+	virtual bool IsTargetLevel(UWorld& InWorld) const override;
 };

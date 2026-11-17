@@ -30,3 +30,19 @@ void UProjectilePoolSubsystem::PostGet(AActor* PopedActor)
 	
 	Projectile->SetWakeTime(GetWorld()->GetTimeSeconds());
 }
+
+bool UProjectilePoolSubsystem::IsTargetLevel(UWorld& InWorld) const
+{
+	Super::IsTargetLevel(InWorld);
+	
+	const UProjectilePoolConfig* PoolConfig = GetDefault<UProjectilePoolConfig>();
+	if (InWorld.GetName() != PoolConfig->TargetLevel.GetAssetFName())
+	{
+		JLog("Skipping pool initialization for world %s, target level is %s"
+			, *InWorld.GetName()
+			, *PoolConfig->TargetLevel.GetAssetName());
+		return false;
+	}
+	
+	return true;
+}

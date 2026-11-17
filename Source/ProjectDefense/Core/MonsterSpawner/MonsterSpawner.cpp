@@ -33,9 +33,32 @@ void AMonsterSpawner::BeginPlay()
 		return;
 	}
 
-	for (const auto& Entry : PrewarmCounts)
+	if (MonsterPoolTable)
 	{
-		ExpandMonsterPool(Entry.Key, Entry.Value);
+		// 데이터 테이블 가져오기
+		TArray<FMonsterPoolConfigData*> Rows;
+		MonsterPoolTable->GetAllRows<FMonsterPoolConfigData>(TEXT("AMonsterSpawner::BeginPlay"), Rows);
+
+		// 각 행을 돌면서 초기 개수만큼 풀에 몬스터 할당
+		for (const FMonsterPoolConfigData* Row : Rows)
+		{
+			if (!Row || !Row->MonsterClass)
+			{
+				continue;
+			}
+
+			UClass* MonsterClass = Row->MonsterClass.Get();
+			if (PoolGrowthByClass.Contains(MonsterClass))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("몬스터 풀 설정 중복: %s"), *GetNameSafe(MonsterClass));
+				continue;
+			}
+
+			PoolGrowthByClass.Add(MonsterClass, FMath::Max(1, Row->GrowthCount));
+
+			// 초기 개수만큼 할당
+			ExpandMonsterPool(Row->MonsterClass, Row->InitialCount);
+		}
 	}
 }
 
@@ -326,7 +349,8 @@ bool AMonsterSpawner::TrySpawnMonster(TSubclassOf<APDMonsterCharacter> MonsterCl
 	// 꺼내올 수 없으면 몬스터 풀 크기 확장
 	if (!Monster)
 	{
-		ExpandMonsterPool(MonsterClass, PoolGrowthCount);
+		const int32* GrowthCount = PoolGrowthByClass.Find(MonsterClass.Get());
+		ExpandMonsterPool(MonsterClass, GrowthCount ? *GrowthCount : 10);
 		Monster = AcquireMonster(MonsterClass);
 
 		// 그래도 꺼내오지 못한다면 문제가 있는 것이므로 실패 반환

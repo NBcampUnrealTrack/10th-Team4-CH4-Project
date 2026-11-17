@@ -17,4 +17,7 @@ class PROJECTDEFENSE_API UProjectilePoolConfig : public  UDeveloperSettings
 public:
 	UPROPERTY(Config, EditAnywhere, Category="Projectile Pool Config")	
 	TSoftObjectPtr<UDataTable> PoolConfigTable;
+	
+	UPROPERTY(Config, EditAnywhere, Category="Projectile Pool Config")
+	FSoftObjectPath TargetLevel;	
 };
