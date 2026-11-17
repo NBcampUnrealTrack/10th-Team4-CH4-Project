@@ -784,13 +784,6 @@ bool APDPlayerController::PurchaseStatItem(const FShopItemData& ItemData)
 		return false;
 	}
 
-	if (ItemData.BunkerStatType == EBunkerStatType::Mortar ||
-		ItemData.BunkerStatType == EBunkerStatType::MortarAmmo)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[PurchaseStatItem] 실패: 박격포 기능 미구현"));
-		return false;
-	}
-
 	// 벙커 상태 확인
 	if (Bunker->GetBunkerState() == EBunkerState::Destroyed)
 	{
