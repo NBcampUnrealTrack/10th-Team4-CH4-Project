@@ -147,8 +147,28 @@ void APDMonsterCharacter::TryToDestroy()
 	IsPendingDestroy = true;
 }
 
+const FDataTableRowHandle& APDMonsterCharacter::GetMonsterDataTableRowHandle() const
+{
+	return MonsterDataTableRowHandle;
+}
+
+void APDMonsterCharacter::SetAttackTarget(AActor* NewTarget)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	
+	AttackTarget = NewTarget;
+}
+
+AActor* APDMonsterCharacter::GetAttackTarget() const
+{
+	return AttackTarget;
+}
+
 float APDMonsterCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
-	class AController* EventInstigator, AActor* DamageCauser)
+                                      class AController* EventInstigator, AActor* DamageCauser)
 {
 	if (!HasAuthority())
 	{

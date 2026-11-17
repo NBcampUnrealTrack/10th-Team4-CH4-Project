@@ -38,7 +38,11 @@ public:
 	int RollDropCoin() const;
 
 	void TryToDestroy();
-
+	const FDataTableRowHandle& GetMonsterDataTableRowHandle() const;
+	
+	void SetAttackTarget(AActor* NewTarget);
+	AActor* GetAttackTarget() const;
+	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===|Components")
 	TObjectPtr<UStatComponent> StatComponent;
@@ -61,6 +65,9 @@ protected:
 
 	FTimerHandle DestroyTimerHandle;
 	bool IsPendingDestroy = false;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Replicated, Category = "===Monster===")
+	TObjectPtr<AActor> AttackTarget;
 
 	// ----- Object Pool ---------
 public:

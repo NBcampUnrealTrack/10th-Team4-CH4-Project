@@ -19,14 +19,23 @@ public class ProjectDefense : ModuleRules
             "ApplicationCore",
             "NavigationSystem"
         });
-
+        PrivateDependencyModuleNames.AddRange(
+            new string[]
+            {
+            }
+        );
         PublicDependencyModuleNames.AddRange(new string[] {
             "AdvancedSessions",
             "OnlineSubsystem",
             "OnlineSubsystemUtils"
         });
 
-        PrivateDependencyModuleNames.AddRange(new string[] { "AIModule" });
+        PrivateDependencyModuleNames.AddRange(
+            new string[]
+            {
+                "AIModule"
+                , "DeveloperSettings"
+            });
 
         PublicIncludePaths.Add(ModuleDirectory);
 
