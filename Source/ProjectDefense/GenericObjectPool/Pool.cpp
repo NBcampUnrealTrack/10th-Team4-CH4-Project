@@ -1,6 +1,5 @@
 #include "Pool.h"
 #include "JUtility.h"
-#include "PoolConfig.h"
 #include "PoolConfigData.h"
 
 
@@ -41,7 +40,7 @@ void UPoolSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
-AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass)
+AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass, FVector& InitPosition, FRotator& InitRotation)
 {
 	JASSERT_NULLPTR(Pools.Contains(InClass.Get())
 		, "Pool with class %s does not exist"
@@ -51,8 +50,11 @@ AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass)
 	AActor* FoundActor = nullptr;
 	if (PoolArray.Num() > 0)
 	{
-		JLog("Pool with key %s has %d actors available", *InClass->GetName(), PoolArray.Num());
 		FoundActor = PoolArray.Pop();
+		JLog("Pool with key %s has %d actors available, position: %s"
+			, *InClass->GetName()
+			, PoolArray.Num()
+			, *FoundActor->GetActorLocation().ToString());
 	}
 	else
 	{
@@ -90,6 +92,7 @@ AActor* UPoolSubsystem::Get(const TSubclassOf<AActor> InClass)
 		FoundActor = CreateNewOne(Info);
 	}
 
+	FoundActor->SetActorLocationAndRotation(InitPosition, InitRotation);
 	ShowActor(FoundActor);
 	PostGet(FoundActor);	
 	
@@ -106,6 +109,9 @@ void UPoolSubsystem::Return(AActor* Old)
 
 	Pools[Old->GetClass()].Push(Old);	
 
+	JLog("Returned actor %s to pool of class %s. Pool size is now %d"
+		, *Old->GetName(), *Old->GetClass()->GetName(), Pools[Old->GetClass()].Num());
+	
 	HideActor(Old);
 	PostReturn(Old);
 }
@@ -144,16 +150,24 @@ AActor* UPoolSubsystem::CreateNewOne(const FPoolConfigData* Info)
 
 void UPoolSubsystem::HideActor(AActor* Actor)
 {
+	//JLog("Do Hide actor %s", *Actor->GetName());
 	Actor->SetActorEnableCollision(false);
 	Actor->SetActorTickEnabled(false);
 	Actor->SetActorHiddenInGame(true);
+	
+	
+	// JLog("Hide %s, Enabled=%d, Registered=%d",
+	// 	*Actor->GetName(),
+	// 	Actor->IsActorTickEnabled(),
+	// 	Actor->PrimaryActorTick.IsTickFunctionRegistered());
 }
 
 void UPoolSubsystem::ShowActor(AActor* Actor)
 {
-	Actor->SetActorEnableCollision(true);
+	// JLog("Do Show actor %s", *Actor->GetName());
 	Actor->SetActorTickEnabled(true);
 	Actor->SetActorHiddenInGame(false);
+	Actor->SetActorEnableCollision(true);
 }
 
 void UPoolSubsystem::PostGet(AActor* PopedActor)
@@ -171,9 +185,6 @@ TObjectPtr<UDataTable> UPoolSubsystem::LoadPoolConfigTable()
 {
 	// SAMPLE CODE!!
 	// const UPoolConfig* PoolConfig = GetDefault<UPoolConfig>();
-	// JASSERT_NULLPTR(IsValid(PoolConfig->PoolConfigTable.Get())
-	// 	, "PoolConfigTable is not valid");
-	//
 	// auto LoadedPoolConfigTable = PoolConfig->PoolConfigTable.LoadSynchronous();
 	// JASSERT_NULLPTR(IsValid(LoadedPoolConfigTable)
 	// 	, "Failed to load PoolConfigTable");

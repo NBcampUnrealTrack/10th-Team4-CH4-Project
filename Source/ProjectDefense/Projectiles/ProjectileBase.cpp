@@ -34,13 +34,23 @@ void AProjectileBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
+	// JLog("Tick %s, Enabled=%d, Registered=%d",
+	// 	*GetName(),
+	// 	IsActorTickEnabled(),
+	// 	PrimaryActorTick.IsTickFunctionRegistered());
+	// JLog("%s Tick!, Position: %s"
+	// 	, *GetName()
+	// 	, *GetActorLocation().ToString());	
+	
 	FVector NewLocation = GetActorLocation() + (GetActorForwardVector() * Speed * DeltaTime);
 	SetActorLocation(NewLocation);
 	
-	JLog("NewLocation = %s", *NewLocation.ToString());
+	//JLog("NewLocation = %s", *NewLocation.ToString());
 	
 	if (GetWorld()->GetTimeSeconds() - WakeTime >= LifeTime)
 	{
+		JLog("Projectile %s has exceeded its lifetime. Returning to pool."
+			, *GetName());
 		ProjectilePoolSubsystem->Return(this);
 	}
 }
@@ -48,6 +58,10 @@ void AProjectileBase::Tick(float DeltaTime)
 void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
+	
+	// JLog("Projectile %s overlapped position : %s"
+	// 	, *GetName()
+	// 	, *GetActorLocation().ToString());
 	if (!IsValid(OtherActor))
 	{
 		return;
@@ -60,6 +74,12 @@ void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor
 		{
 			// Apply damage or any other logic here
 			UGameplayStatics::ApplyDamage(OtherActor, Damage, GetInstigatorController(), this, nullptr);
+			
+			// JLog("Projectile %s hit %s with tag %s. Applying %f damage."
+			// 	, *GetName()
+			// 	, *OtherActor->GetName()
+			// 	, *Tag.ToString()
+			// 	, Damage);
 			ProjectilePoolSubsystem->Return(this);
 			break;
 		}

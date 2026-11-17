@@ -42,17 +42,17 @@ void UOnProjectileSpawnNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSeq
 	UProjectilePoolSubsystem* ProjectilePool = MeshComp->GetWorld()->GetSubsystem<UProjectilePoolSubsystem>();
 	JASSERT(IsValid(ProjectilePool), "Failed to get UProjectilePoolSubsystem");
 	
-	AActor* One = ProjectilePool->Get(ProjectileClass);
+	FVector Direction =Target->GetActorLocation() - OwnerPawn->GetActorLocation();
+    Direction.Normalize();
+    
+    FRotator ProjectileRotator = Direction.Rotation();
+    FVector ProjectilePosition = SpawnTransform.GetLocation();
+	
+	AActor* One = ProjectilePool->Get(ProjectileClass, ProjectilePosition, ProjectileRotator);
 	JASSERT(IsValid(One), "Failed to get projectile from pool");
 	
 	AProjectileBase* Projectile = Cast<AProjectileBase>(One);
 	JASSERT(IsValid(Projectile), "Failed to cast projectile to AProjectileBase");
-	
-	FVector Direction =Target->GetActorLocation() - OwnerPawn->GetActorLocation();
-	Direction.Normalize();
-	
-	FRotator ProjectileRotator = Direction.Rotation();
-	FVector ProjectilePosition = SpawnTransform.GetLocation();
 	
 	Projectile->SetAttackInfo(OwnerController, OwnerPawn);
 	Projectile->SetActorLocationAndRotation(ProjectilePosition, ProjectileRotator);

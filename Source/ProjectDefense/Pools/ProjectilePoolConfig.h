@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GenericObjectPool/PoolConfig.h"
 #include "ProjectilePoolConfig.generated.h"
 
 /**

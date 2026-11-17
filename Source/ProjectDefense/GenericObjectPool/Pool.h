@@ -20,20 +20,21 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	
-	AActor* Get(TSubclassOf<AActor> Class);
+	UFUNCTION(BlueprintCallable, Category = "=== Pool ===")
+	AActor* Get(TSubclassOf<AActor> Class, FVector& InitPosition, FRotator& InitRotation);
 	
 	template<typename T> 
 	requires ActorSubclass<T>
-	T* Get(const TSubclassOf<T>& Class )
+	T* Get(const TSubclassOf<T>& Class, FVector& InitPosition, FRotator& InitRotation)
 	{
-		AActor* FoundActor = Cast<T>(GetOne(Class));
+		AActor* FoundActor = Cast<T>(GetOne(Class, InitPosition, InitRotation));
 		JASSERT_NULLPTR(IsValid(FoundActor)
 			, "Failed to get actor of class %s from pool"
 			, *Class->GetName());
 		
 		return FoundActor;
 	}
-	
+	UFUNCTION(BlueprintCallable, Category = "=== Pool ===")
 	void Return(AActor* Actor);
 	
 	AActor* CreateNewOne(const FPoolConfigData* Info);
