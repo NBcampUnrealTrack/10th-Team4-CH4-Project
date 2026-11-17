@@ -23,6 +23,6 @@ EBTNodeResult::Type UBTTask_PrintDistance::ExecuteTask(UBehaviorTreeComponent& O
 	}
 	
 	float Distance = FVector::Dist(ActorA->GetActorLocation(), ActorB->GetActorLocation());
-	JLog("Distance between %s and %s is %f", *ActorA->GetName(), *ActorB->GetName(), Distance);
+	//JLog("Distance between %s and %s is %f", *ActorA->GetName(), *ActorB->GetName(), Distance);
 	return EBTNodeResult::Succeeded;
 }
