@@ -41,6 +41,8 @@ protected:
 
 	FDelegateHandle ItemWidgetClickHandle;
 
+	FDelegateHandle MortarInstallHandle;
+
 protected:
 	virtual void NativeConstruct() override;
 
@@ -52,6 +54,8 @@ protected:
 
 	UFUNCTION()
 	void RefreshShopItemList();
+
+	void MakeEmptySlot(UUniformGridPanel* UniformGridPanel);
 
 protected:
 	TArray<FShopItemData*> AllShopItemData;
