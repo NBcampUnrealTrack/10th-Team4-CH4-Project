@@ -23,9 +23,7 @@ void APDMenuPlayerController::BeginPlay()
 	UIWidgetInstance->AddToViewport();
 
 	FInputModeUIOnly Mode;
-	Mode.SetWidgetToFocus(UIWidgetInstance->GetCachedWidget());
 	SetInputMode(Mode);
-
 	bShowMouseCursor = true;
 
 	if (UPDGameInstance* GI = Cast<UPDGameInstance>(GetGameInstance()))
