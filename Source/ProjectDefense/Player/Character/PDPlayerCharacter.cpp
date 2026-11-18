@@ -331,10 +331,7 @@ void APDPlayerCharacter::UpdateCameraForEquippedWeapon()
     }
 
     // 장착 슬롯에 따라 카메라 위치 변경
-    const FVector NewCameraLocation =
-        PS->GetEquippedWeaponSlot() == EWeaponSlot::Primary
-        ? PrimaryCameraLocation
-        : SecondaryCameraLocation;
+    const FVector NewCameraLocation =PS->GetEquippedWeaponSlot() == EWeaponSlot::Primary? PrimaryCameraLocation : SecondaryCameraLocation;
 
     FPCamera->SetRelativeLocation(NewCameraLocation);
 }
@@ -597,13 +594,21 @@ void APDPlayerCharacter::Client_RestoreCameraOnRevive_Implementation()
         HeadMesh->SetOwnerNoSee(true);
     }
 
-    // 카메라를 원래 위치로 복구
-    if (FPCamera && GetCapsuleComponent())
+    if (!FPCamera || !GetCapsuleComponent())
     {
-        FPCamera->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepWorldTransform);
+        return;
+    }
 
-        // 현재 장착 슬롯에 맞는 카메라 위치 적용
-        UpdateCameraForEquippedWeapon();
+    FPCamera->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+
+    APDPlayerState* PS = GetPlayerState<APDPlayerState>();
+
+    if (PS)
+    {
+        const FVector NewCameraLocation = PS->GetEquippedWeaponSlot() == EWeaponSlot::Primary ? PrimaryCameraLocation : SecondaryCameraLocation;
+
+        FPCamera->SetRelativeLocation(NewCameraLocation);
+        FPCamera->SetRelativeRotation(FRotator::ZeroRotator);
     }
 }
 
