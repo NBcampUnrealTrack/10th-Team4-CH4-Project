@@ -95,20 +95,11 @@ void UPDMortarSkillWidget::RefreshMortarUI()
 
 	const FMortarState& State = Mortar->GetMortarState();
 
-	// 탄약 없으면 안 보임
-	if (State.AmmoCount <= 0)
-	{
-		SetVisibility(ESlateVisibility::Collapsed);
-		Text_Cooldown->SetVisibility(ESlateVisibility::Collapsed);
-		GetWorld()->GetTimerManager().ClearTimer(CooldownTimerHandle);
-		return;
-	}
-
 	SetVisibility(ESlateVisibility::Visible);
 
 	if (Text_MortalAmmoCount)
 	{
-		Text_MortalAmmoCount->SetText(FText::AsNumber(State.AmmoCount));
+		Text_MortalAmmoCount->SetText(FText::Format(FText::FromString(TEXT("Left: {0}")), FText::AsNumber(State.AmmoCount)));
 	}
 
 	UpdateCooldownUI();
