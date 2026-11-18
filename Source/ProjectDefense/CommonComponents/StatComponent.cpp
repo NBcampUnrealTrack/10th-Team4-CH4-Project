@@ -33,6 +33,8 @@ void UStatComponent::CreateNewIntStat(EStatKey StatKey, int32 NewValue, int32 Mi
 void UStatComponent::CreateNewFloatStat(EStatKey StatKey, float NewValue, float MinValue, float MaxValue)
 {
 	StatFloatValues.Add(FStatFloatValue(StatKey, NewValue, MinValue, MaxValue));
+
+	PreviousStatFloatValues.Add(StatKey, StatFloatValues.Last().GetValue());
 }
 
 /*
@@ -309,8 +311,24 @@ void UStatComponent::ClearAllStats()
 
 void UStatComponent::OnRep_StatFloatValues()
 {
+	TMap<EStatKey, float> CurrentStatFloatValues;
+
 	for (const FStatFloatValue& Stat : StatFloatValues)
 	{
-		OnFloatStatChanged.Broadcast(Stat.GetStatKey(), Stat.GetValue());
+		const EStatKey StatKey = Stat.GetStatKey();
+		const float CurrentValue = Stat.GetValue();
+
+		CurrentStatFloatValues.Add(StatKey, CurrentValue);
+
+		const float* PreviousValue = PreviousStatFloatValues.Find(StatKey);
+
+		// 이전에 복제받은 값이 있고, 실제 값이 변경된 경우에만 이벤트 발생
+		if (PreviousValue && !FMath::IsNearlyEqual(*PreviousValue, CurrentValue))
+		{
+			OnFloatStatChanged.Broadcast(StatKey, CurrentValue);
+		}
 	}
+
+	// 현재 값을 다음 비교를 위한 이전 값으로 저장
+	PreviousStatFloatValues = MoveTemp(CurrentStatFloatValues);
 }

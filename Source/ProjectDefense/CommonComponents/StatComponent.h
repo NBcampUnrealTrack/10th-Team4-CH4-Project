@@ -63,4 +63,6 @@ protected:
 	
 	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_StatFloatValues, BlueprintReadWrite, Category = "===StatValue===")
 	TArray<FStatFloatValue> StatFloatValues;
+
+	TMap<EStatKey, float> PreviousStatFloatValues;
 };
