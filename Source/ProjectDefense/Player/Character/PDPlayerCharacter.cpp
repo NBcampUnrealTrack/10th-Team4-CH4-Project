@@ -795,6 +795,14 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
             &APDPlayerCharacter::UseMortar
         );
     }
+
+    // 부활 입력 바인딩
+    EnhancedInputComponent->BindAction(
+        ReviveAction,
+        ETriggerEvent::Started,
+        this,
+        &APDPlayerCharacter::Revive
+    );
 }
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
@@ -934,6 +942,27 @@ void APDPlayerCharacter::Reload(const FInputActionValue& Value)
     Server_Reload();
 }
 
+void APDPlayerCharacter::Revive(const FInputActionValue& Value)
+{
+    // 사망한 플레이어는 입력 무시
+    APDPlayerState* MyPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!MyPlayerState || MyPlayerState->IsDead())
+    {
+        return;
+    }
+
+    // 부활 타깃 검사
+    APDPlayerCharacter* TargetCharacter = CurrentReviveTarget.Get();
+
+    if (!IsValid(TargetCharacter))
+    {
+        return;
+    }
+
+    Server_RevivePlayer(TargetCharacter);
+}
+
 void APDPlayerCharacter::FinishReload()
 {
     if (!HasAuthority() || !WeaponComponent)
@@ -1008,7 +1037,7 @@ void APDPlayerCharacter::CreateRevivePromptWidget()
 
     if (RevivePromptWidget)
     {
-        RevivePromptWidget->AddToViewport();
+        RevivePromptWidget->AddToViewport(10);
         RevivePromptWidget->SetVisibility(ESlateVisibility::Collapsed);
 
         // 주변 부활 대상 탐색
@@ -1374,4 +1403,35 @@ void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
         Multicast_PlayEquipSecondaryMontage();
         return;
     }
+}
+
+void APDPlayerCharacter::Server_RevivePlayer_Implementation(APDPlayerCharacter* TargetCharacter)
+{
+    if (!IsValid(this) || !IsValid(TargetCharacter) || TargetCharacter == this)
+    {
+        return;
+    }
+
+    APDPlayerState* MyPlayerState = GetPlayerState<APDPlayerState>();
+    APDPlayerState* TargetPlayerState = TargetCharacter->GetPlayerState<APDPlayerState>();
+
+    if (!MyPlayerState || MyPlayerState->IsDead())
+    {
+        return;
+    }
+
+    if (!TargetPlayerState || !TargetPlayerState->IsDead())
+    {
+        return;
+    }
+
+    const float DistanceSquared = FVector::DistSquared(GetActorLocation(), TargetCharacter->GetActorLocation());
+
+    if (DistanceSquared > FMath::Square(ReviveInteractionDistance))
+    {
+        return;
+    }
+
+    TargetPlayerState->SetCurrentHealth(TargetPlayerState->GetMaxHealth());
+    TargetPlayerState->SetIsDead(false);
 }

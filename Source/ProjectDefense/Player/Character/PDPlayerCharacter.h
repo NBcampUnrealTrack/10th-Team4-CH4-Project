@@ -112,6 +112,8 @@ protected:
 
 	void Reload(const FInputActionValue& Value);
 
+	void Revive(const FInputActionValue& Value);
+
 	void FinishReload();
 
 	bool FireOnce();
@@ -141,6 +143,9 @@ protected:
 
 	UFUNCTION(Server, Reliable)
 	void Server_EquipWeapon(EWeaponSlot Slot);
+
+	UFUNCTION(Server, Reliable)
+	void Server_RevivePlayer(APDPlayerCharacter* TargetCharacter);
 
 	UFUNCTION(BlueprintCallable, Category = "Player|Animation")
 	void HandleEquipPrimaryNotify();
@@ -248,6 +253,10 @@ protected:
 	// 박격포 발사
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> MortarAction;
+
+	// 사망한 플레이어 부활
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> ReviveAction;
 
 	// 무기 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
