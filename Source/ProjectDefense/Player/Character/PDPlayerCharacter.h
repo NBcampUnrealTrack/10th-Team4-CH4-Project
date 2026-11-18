@@ -158,6 +158,9 @@ protected:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+private:
+	void UpdateNearbyReviveTarget();
+
 public:
 	// 무기 장착
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Animation")
@@ -286,4 +289,12 @@ protected:
 	// 생성된 부활 안내 UI
 	UPROPERTY()
 	TObjectPtr<UPDRevivePromptWidget> RevivePromptWidget;
+
+private:
+	FTimerHandle ReviveSearchTimerHandle;
+	TWeakObjectPtr<APDPlayerCharacter> CurrentReviveTarget;
+
+	// 부활 상호작용 거리
+	UPROPERTY(EditDefaultsOnly, Category = "Player|Interaction")
+	float ReviveInteractionDistance = 250.0f;
 };

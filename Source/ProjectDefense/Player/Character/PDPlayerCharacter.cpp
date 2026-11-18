@@ -407,6 +407,67 @@ void APDPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APDPlayerCharacter, DeathMontageIndex);
 }
 
+void APDPlayerCharacter::UpdateNearbyReviveTarget()
+{
+    if (!IsLocallyControlled() || !RevivePromptWidget)
+    {
+        return;
+    }
+
+    // 사망한 상태에선 부활 UI 표시 안 함
+    APDPlayerState* MyPlayerState = GetPlayerState<APDPlayerState>();
+
+    if (!MyPlayerState || MyPlayerState->IsDead())
+    {
+        CurrentReviveTarget.Reset();
+        RevivePromptWidget->SetVisibility(ESlateVisibility::Collapsed);
+        return;
+    }
+
+    UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+    if (!Cache)
+    {
+        CurrentReviveTarget.Reset();
+        RevivePromptWidget->SetVisibility(ESlateVisibility::Collapsed);
+        return;
+    }
+
+    APDPlayerCharacter* NearestTarget = nullptr;
+
+    float NearestDistanceSquared = FMath::Square(ReviveInteractionDistance);
+
+    // 캐시에 등록된 플레이어 중 가장 가까운 부활 대상 탐색
+    for (const TObjectPtr<APDPlayerCharacter>& OtherCharacter : Cache->GetSpawnedPlayerCharacters())
+    {
+        if (!IsValid(OtherCharacter) || OtherCharacter == this)
+        {
+            continue;
+        }
+
+        APDPlayerState* OtherPlayerState = OtherCharacter->GetPlayerState<APDPlayerState>();
+
+        // 사망한 플레이어만 부활시킴
+        if (!OtherPlayerState || !OtherPlayerState->IsDead())
+        {
+            continue;
+        }
+
+        // 거리 검사
+        const float DistanceSquared = FVector::DistSquared(GetActorLocation(), OtherCharacter->GetActorLocation());
+
+        if (DistanceSquared <= NearestDistanceSquared)
+        {
+            NearestDistanceSquared = DistanceSquared;
+            NearestTarget = OtherCharacter;
+        }
+    }
+    
+    CurrentReviveTarget = NearestTarget;
+
+    RevivePromptWidget->SetVisibility(NearestTarget ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
 void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
 {
     APDPlayerState* PS = GetPlayerState<APDPlayerState>();
@@ -949,6 +1010,15 @@ void APDPlayerCharacter::CreateRevivePromptWidget()
     {
         RevivePromptWidget->AddToViewport();
         RevivePromptWidget->SetVisibility(ESlateVisibility::Collapsed);
+
+        // 주변 부활 대상 탐색
+        GetWorldTimerManager().SetTimer(
+            ReviveSearchTimerHandle,
+            this,
+            &APDPlayerCharacter::UpdateNearbyReviveTarget,
+            0.2f,
+            true
+        );
     }
 }
 
