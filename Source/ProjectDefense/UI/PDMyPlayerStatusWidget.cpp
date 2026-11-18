@@ -30,10 +30,8 @@ void UPDMyPlayerStatusWidget::NativeDestruct()
     if (PDPlayerState)
     {
         // Delegate 해제
-        PDPlayerState->OnHealthChanged.RemoveDynamic(
-            this,
-            &ThisClass::HandleHealthChanged
-        );
+        PDPlayerState->OnHealthChanged.RemoveDynamic(this, &ThisClass::HandleHealthChanged);
+        PDPlayerState->OnPlayerNameChanged.RemoveAll(this);
 
         PDPlayerState = nullptr;
     }
@@ -70,6 +68,10 @@ void UPDMyPlayerStatusWidget::InitializePlayerState()
         PlayerPortrait->SetPlayerState(PDPlayerState);
     }
 
+    // 플레이어 이름 변경 감지
+    PDPlayerState->OnPlayerNameChanged.AddUObject(this, &ThisClass::UpdatePlayerName);
+
+    // 현재 플레이어 이름 갱신
     UpdatePlayerName();
 
     PDPlayerState->OnHealthChanged.AddDynamic(this, &ThisClass::HandleHealthChanged);
