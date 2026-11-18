@@ -19,6 +19,7 @@
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 #include "Subsystems/ImportantObjectsCache.h"
+#include "UI/PDRevivePromptWidget.h"
 
 APDPlayerCharacter::APDPlayerCharacter()
 {
@@ -556,6 +557,9 @@ void APDPlayerCharacter::PossessedBy(AController* NewController)
 {
     Super::PossessedBy(NewController);
 
+    // 플레이어 부활 위젯 생성
+    CreateRevivePromptWidget();
+
     if (!HasAuthority() || !WeaponComponent)
     {
         return;
@@ -580,6 +584,13 @@ void APDPlayerCharacter::PossessedBy(AController* NewController)
 
     // 인벤토리 초기화
     PDPlayerState->InitializeDefaultInventory();
+}
+
+void APDPlayerCharacter::OnRep_Controller()
+{
+    Super::OnRep_Controller();
+
+    CreateRevivePromptWidget();
 }
 
 void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -910,6 +921,34 @@ void APDPlayerCharacter::HandleAutoFire()
     if (FireOnce())
     {
         Multicast_PlayPrimaryFireMontage();
+    }
+}
+
+void APDPlayerCharacter::CreateRevivePromptWidget()
+{
+    if (!IsLocallyControlled())
+    {
+        return;
+    }
+
+    if (RevivePromptWidget || !RevivePromptWidgetClass)
+    {
+        return;
+    }
+
+    APlayerController* PC = Cast<APlayerController>(GetController());
+
+    if (!PC)
+    {
+        return;
+    }
+
+    RevivePromptWidget = CreateWidget<UPDRevivePromptWidget>(PC, RevivePromptWidgetClass);
+
+    if (RevivePromptWidget)
+    {
+        RevivePromptWidget->AddToViewport();
+        RevivePromptWidget->SetVisibility(ESlateVisibility::Collapsed);
     }
 }
 

@@ -13,6 +13,7 @@ class USkeletalMeshComponent;
 class UInputAction;
 class UPDWeaponComponent;
 class UAnimMontage;
+class UPDRevivePromptWidget;
 
 UCLASS()
 class PROJECTDEFENSE_API APDPlayerCharacter : public ACharacter, public IAliveStateInterface
@@ -81,6 +82,7 @@ public:
 
 protected:
 	virtual void PossessedBy(AController* NewController) override;
+	virtual void OnRep_Controller() override;
 
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
@@ -119,6 +121,8 @@ protected:
 	bool FireSingleTrace(const FVector& Start, const FVector& Direction);
 
 	void HandleAutoFire();
+
+	void CreateRevivePromptWidget();
 
 	UFUNCTION(Server, Reliable)
 	void Server_Reload();
@@ -274,4 +278,12 @@ protected:
 	// 사망 애니메이션 인덱스
 	UPROPERTY(Replicated)
 	int32 DeathMontageIndex = INDEX_NONE;
+
+	// 부활 안내 UI 클래스
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
+	TSubclassOf<UPDRevivePromptWidget> RevivePromptWidgetClass;
+
+	// 생성된 부활 안내 UI
+	UPROPERTY()
+	TObjectPtr<UPDRevivePromptWidget> RevivePromptWidget;
 };
