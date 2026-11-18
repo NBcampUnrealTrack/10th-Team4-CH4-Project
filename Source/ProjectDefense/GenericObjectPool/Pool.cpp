@@ -26,11 +26,11 @@ void UPoolSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		JASSERT(IsValid(Row->ActorClass.Get())
 			, "ActorClass is not valid for pool %s"
-			, *Row->ActorClass->GetDisplayNameText().ToString());
+			, *Row->ActorClass->GetName());
 		
 		JASSERT(!Pools.Contains(Row->ActorClass.Get())
 			, "Duplicate pool entry for class %s"
-			, *Row->ActorClass->GetDisplayNameText().ToString());
+			, *Row->ActorClass->GetName());
 		
 		Pools.Add(Row->ActorClass.Get());
 		
@@ -125,7 +125,7 @@ AActor* UPoolSubsystem::CreateNewOne(const FPoolConfigData* Info)
 {
 	JASSERT_NULLPTR(IsValid(Info->ActorClass)
 		, "ActorClass is not valid for pool %s"
-		, *Info->ActorClass->GetDisplayNameText().ToString());
+		, *Info->ActorClass->GetName());
 	
 	AActor* Actor = GetWorld()->SpawnActor<AActor>(
 		Info->ActorClass
@@ -134,7 +134,7 @@ AActor* UPoolSubsystem::CreateNewOne(const FPoolConfigData* Info)
 	
 	JASSERT_NULLPTR(IsValid(Actor)
 		, "Failed to spawn actor of class %s for pool %s"
-		, *Info->ActorClass->GetName(), *Info->ActorClass->GetDisplayNameText().ToString());
+		, *Info->ActorClass->GetName(), *Info->ActorClass->GetName());
 
 	bool AlreadyExists = false;
 	GeneratedMap.Emplace(Actor, &AlreadyExists);
@@ -148,7 +148,7 @@ AActor* UPoolSubsystem::CreateNewOne(const FPoolConfigData* Info)
 	JASSERT_NULLPTR(!AlreadyExists
 		, "Failed to spawn actor of class %s for pool %s"
 		, *Info->ActorClass->GetName()
-		, *Info->ActorClass->GetDisplayNameText().ToString());
+		, *Info->ActorClass->GetName());
 
 	return Actor;
 }

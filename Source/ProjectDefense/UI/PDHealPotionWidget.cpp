@@ -89,11 +89,9 @@ void UPDHealPotionWidget::RefreshHealPotionUI()
     }
 
     const int32 PotionCount = PDInventory->GetConsumeItemCount(HealPotionId);
-    const float CurrentHealth = PDPlayerState->GetCurrentHealth();
-    const float MaxHealth = PDPlayerState->GetMaxHealth();
     const bool bIsDead = PDPlayerState->IsDead();
 
-    const bool bCanUse = !bIsDead && CurrentHealth < MaxHealth && PotionCount > 0;
+    const bool bCanUse = !bIsDead;
 
     // 회복약 보유 수량 표시
     if (Text_HealPotionCount)
