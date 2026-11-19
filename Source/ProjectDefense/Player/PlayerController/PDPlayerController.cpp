@@ -20,6 +20,7 @@
 #include "Subsystems/ImportantObjectsCache.h"
 #include "Actor/Bunker/Bunker.h"
 #include "Actor/Bunker/Mortar.h"
+#include "Camera/PlayerCameraManager.h"
 
 APDPlayerController::APDPlayerController()
 {
@@ -50,6 +51,21 @@ void APDPlayerController::ServerRPCUseMortar_Implementation()
 	{
 		Mortar->TryUseMortar();
 	}
+}
+
+void APDPlayerController::ClientRPCPlayDamaged_Implementation()
+{
+	if (!IsLocalController())
+	{
+		return;
+	}
+
+	if (PlayerCameraManager && DamageCameraShakeClass)
+	{
+		PlayerCameraManager->StartCameraShake(DamageCameraShakeClass, DamageCameraShakeScale);
+	}
+
+	PlayDamageScreenEffect();
 }
 
 void APDPlayerController::BeginPlay()

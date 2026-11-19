@@ -110,8 +110,18 @@ float APDPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Dam
 		return 0.f;
 	}
 
+	if (ActualDamage <= 0.f)
+	{
+		return 0.f;
+	}
+
 	const float CurrentHealth = PS->GetCurrentHealth();
 	PS->SetCurrentHealth(CurrentHealth - ActualDamage);
+
+	if (APDPlayerController* PC = Cast<APDPlayerController>(GetController()))
+	{
+		PC->ClientRPCPlayDamaged();
+	}
 
 	if (PS->GetCurrentHealth() <= 0.f)
 	{
