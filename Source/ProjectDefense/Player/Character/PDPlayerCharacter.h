@@ -212,7 +212,7 @@ protected:
 
 	// 무기별 카메라 위치
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Camera")
-	FVector PrimaryCameraLocation = FVector(15.f, 20.f, 30.f);
+	FVector PrimaryCameraLocation = FVector(25.f, 10.f, 65.f);
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Camera")
 	FVector SecondaryCameraLocation = FVector(25.f, 10.f, 60.f);

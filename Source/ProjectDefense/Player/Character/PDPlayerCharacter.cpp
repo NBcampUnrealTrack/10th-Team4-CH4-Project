@@ -576,9 +576,11 @@ void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
 		return;
 	}
 
+	EWeaponType WeaponType = PS->GetPrimaryWeapon();
+
 	int32 MontageIndex = INDEX_NONE;
 
-	switch (PS->GetPrimaryWeapon())
+	switch (WeaponType)
 	{
 	case EWeaponType::AssaultRifle:
 	case EWeaponType::SniperRifle:
@@ -593,21 +595,20 @@ void APDPlayerCharacter::Multicast_PlayPrimaryFireMontage_Implementation()
 		return;
 	}
 
-	if (!PrimaryFireMontages.IsValidIndex(MontageIndex))
+	if (GetVelocity().SizeSquared() <= 0.0f)
 	{
-		return;
+		MontageIndex += 2;
 	}
 
-	UAnimMontage* SelectedMontage = PrimaryFireMontages[MontageIndex];
-
-	if (!SelectedMontage)
+	// 정지 상태라면 IronSight 몽타주 인덱스 사용
+	if (GetVelocity().SizeSquared() <= 0.0f)
 	{
-		return;
+		MontageIndex += 2;
 	}
 
-	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+	if (PrimaryFireMontages.IsValidIndex(MontageIndex))
 	{
-		AnimInstance->Montage_Play(SelectedMontage);
+		PlayAnimMontage(PrimaryFireMontages[MontageIndex]);
 	}
 }
 
