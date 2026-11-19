@@ -26,6 +26,9 @@ APDPlayerCharacter::APDPlayerCharacter()
 	// 멀티 플레이어 복제 활성화
 	bReplicates = true;
 
+	// Tick 활성화
+	PrimaryActorTick.bCanEverTick = true;
+
 	// 캐릭터 회전
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationPitch = false;
@@ -770,6 +773,50 @@ void APDPlayerCharacter::OnRep_Controller()
 	Super::OnRep_Controller();
 
 	CreateRevivePromptWidget();
+}
+
+void APDPlayerCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (!IsValid(FPCamera))
+	{
+		return;
+	}
+
+	// 현재 로컬 플레이어의 PlayerController
+	APlayerController* LocalPC = UGameplayStatics::GetPlayerController(this, 0);
+
+	if (!IsValid(LocalPC))
+	{
+		return;
+	}
+
+	// 본인 캐릭터는 기존 카메라 동작 유지
+	if (IsLocallyControlled())
+	{
+		FPCamera->bUsePawnControlRotation = true;
+		return;
+	}
+
+	// 현재 관전 대상인 원격 캐릭터
+	if (LocalPC->GetViewTarget() == this)
+	{
+		FPCamera->bUsePawnControlRotation = false;
+		FRotator AimRotation = GetBaseAimRotation();
+		AimRotation.Pitch = FRotator::NormalizeAxis(AimRotation.Pitch);
+		AimRotation.Pitch = FMath::Clamp(AimRotation.Pitch, -40.0f, 90.0f);
+
+		FPCamera->SetWorldRotation(AimRotation);
+	}
+	else
+	{
+		if (!FPCamera->bUsePawnControlRotation)
+		{
+			FPCamera->bUsePawnControlRotation = true;
+			FPCamera->SetRelativeRotation(FRotator::ZeroRotator);
+		}
+	}
 }
 
 void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -1571,7 +1618,7 @@ void APDPlayerCharacter::Server_UseHealPotion_Implementation()
 	// 체력 회복
 	PS->SetCurrentHealth(CurrentHealth + HealValue);
 }
-
+	
 void APDPlayerCharacter::Server_EquipWeapon_Implementation(EWeaponSlot Slot)
 {
 	APDPlayerState* PDPlayerState = GetPlayerState<APDPlayerState>();
