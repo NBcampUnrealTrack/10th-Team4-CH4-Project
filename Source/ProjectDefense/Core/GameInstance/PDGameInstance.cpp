@@ -10,6 +10,7 @@
 #include "OnlineSubsystemUtils.h"
 #include "OnlineSessionSettings.h"
 #include "Online/OnlineSessionNames.h"
+#include "Interfaces/OnlineIdentityInterface.h"
 
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -79,6 +80,22 @@ void UPDGameInstance::Shutdown()
 
 void UPDGameInstance::HostGame()
 {
+	IOnlineSubsystem* Subsystem = IOnlineSubsystem::Get();
+
+	if (!Subsystem || Subsystem->GetSubsystemName() != FName(TEXT("STEAM")))
+	{
+		ShowConnectionFailure(FText::FromString(TEXT("Steam에 연결되어 있지 않습니다.")));
+		return;
+	}
+
+	const IOnlineIdentityPtr Identity = Subsystem->GetIdentityInterface();
+
+	if (!Identity.IsValid() || Identity->GetLoginStatus(0) != ELoginStatus::LoggedIn)
+	{
+		ShowConnectionFailure(FText::FromString(TEXT("Steam 로그인 상태를 확인해 주세요.")));
+		return;
+	}
+
 	if (!CanStartSessionOperation())
 	{
 		ShowConnectionFailure(FText::FromString(TEXT("온라인 기능을 사용할 수 없거나\n이미 세션 작업이 진행 중입니다.")));

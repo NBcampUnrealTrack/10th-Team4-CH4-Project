@@ -37,6 +37,14 @@ public class ProjectDefense : ModuleRules
                 , "DeveloperSettings"
             });
 
+        if (Target.Platform == UnrealTargetPlatform.Win64 && Target.Type == TargetType.Game)
+        {
+            RuntimeDependencies.Add(
+                "$(TargetOutputDir)/steam_appid.txt",
+                "$(ProjectDir)/Config/Steam/steam_appid.txt",
+                StagedFileType.NonUFS);
+        }
+
         PublicIncludePaths.Add(ModuleDirectory);
 
         // Uncomment if you are using Slate UI

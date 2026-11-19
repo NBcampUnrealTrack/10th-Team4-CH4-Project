@@ -8,6 +8,7 @@ DECLARE_MULTICAST_DELEGATE(FOnPlayerStateReady);
 
 class UInputMappingContext;
 class UShopPresenter;
+class UCameraShakeBase;
 class UUserWidget;
 class UInputAction;
 class UDataTable;
@@ -28,6 +29,9 @@ public:
 
 	UFUNCTION(Server, Reliable, BlueprintCallable)
 	void ServerRPCUseMortar();
+
+	UFUNCTION(Client, Unreliable)
+	void ClientRPCPlayDamaged();
 
 protected:
 	virtual void BeginPlay() override;
@@ -80,7 +84,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|UI")
 	TSubclassOf<UUserWidget> PlayerHUDClass;
 
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UUserWidget> PlayerHUD;
 
 	// 상점
@@ -106,4 +110,14 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> ResultScreenWidget;
+
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Player|Damaged")
+	TSubclassOf<UCameraShakeBase> DamageCameraShakeClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Player|Damaged", meta = (ClampMin = "0.0"))
+	float DamageCameraShakeScale = 1.0f;
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Player|Damaged")
+	void PlayDamageScreenEffect();
 };
