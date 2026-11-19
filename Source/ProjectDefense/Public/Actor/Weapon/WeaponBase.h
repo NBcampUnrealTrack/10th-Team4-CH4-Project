@@ -9,6 +9,7 @@
 class UNiagaraSystem;
 class USceneComponent;
 class USoundBase;
+class USoundAttenuation;
 
 UCLASS()
 class PROJECTDEFENSE_API AWeaponBase : public AActor
@@ -32,6 +33,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Weapon|Effect")
 	TObjectPtr<USoundBase> FireSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Effect")
+	TObjectPtr<USoundAttenuation> AttenuationSettings;
 
 	UPROPERTY(EditAnywhere, Category = "Weapon|Effect")
 	float FireSoundMultiplier = 0.5f;

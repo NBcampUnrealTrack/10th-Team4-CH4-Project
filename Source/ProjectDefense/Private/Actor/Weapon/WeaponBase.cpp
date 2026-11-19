@@ -7,7 +7,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Kismet/GameplayStatics.h"
-#include "Sound/SoundBase.h"
+#include "Sound/SoundAttenuation.h"
 #include "Net/UnrealNetwork.h"
 
 AWeaponBase::AWeaponBase()
@@ -49,14 +49,14 @@ void AWeaponBase::PlayFireSound()
 {
     if (!FireSound || !MuzzleFlashPoint) return;
 
-    UGameplayStatics::SpawnSoundAttached(
+    UGameplayStatics::PlaySoundAtLocation(
+        this,
         FireSound,
-        MuzzleFlashPoint,
-        NAME_None,
-        FVector::ZeroVector,
-        EAttachLocation::KeepRelativeOffset,
-        false,
-        FireSoundMultiplier
+        GetActorLocation(),
+        FireSoundMultiplier,
+        1.0f,
+        0.0f,
+        AttenuationSettings
     );
     
 }
