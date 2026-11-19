@@ -313,7 +313,18 @@ void APDPlayerCharacter::HandleWeaponChanged()
 
 void APDPlayerCharacter::UpdateCameraForEquippedWeapon()
 {
-    if (!IsLocallyControlled() || !IsValid(FPCamera))
+    if (!IsValid(FPCamera))
+    {
+        return;
+    }
+
+    // 로컬 플레이어의 PlayerController
+    APlayerController* LocalPC = UGameplayStatics::GetPlayerController(this, 0);
+
+    const bool bIsLocalPlayer = IsLocallyControlled();
+    const bool bIsSpectated = IsValid(LocalPC) && LocalPC->GetViewTarget() == this;
+
+    if (!bIsLocalPlayer && !bIsSpectated)
     {
         return;
     }
@@ -334,6 +345,65 @@ void APDPlayerCharacter::UpdateCameraForEquippedWeapon()
     const FVector NewCameraLocation =PS->GetEquippedWeaponSlot() == EWeaponSlot::Primary? PrimaryCameraLocation : SecondaryCameraLocation;
 
     FPCamera->SetRelativeLocation(NewCameraLocation);
+}
+
+void APDPlayerCharacter::HandleSpectatedPlayerDeath()
+{
+    if (!IsLocallyControlled() || !IsPlayerDead())
+    {
+        return;
+    }
+
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    if (!IsValid(PC))
+    {
+        return;
+    }
+
+    UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+    if (!Cache)
+    {
+        return;
+    }
+
+    const TArray<TObjectPtr<APDPlayerCharacter>>& PlayerCharacters = Cache->GetSpawnedPlayerCharacters();
+
+    if (PlayerCharacters.IsEmpty())
+    {
+        PC->SetViewTargetWithBlend(this, 0.25f);
+        return;
+    }
+
+    // 현재 관전 중이던 플레이어의 목록상 위치
+    AActor* CurrentViewTarget = PC->GetViewTarget();
+
+    const int32 CurrentIndex = PlayerCharacters.IndexOfByPredicate(
+        [CurrentViewTarget](const TObjectPtr<APDPlayerCharacter>& Character)
+        {
+            return Character.Get() == CurrentViewTarget;
+        }
+    );
+
+    // 다음 순서부터 생존 플레이어 탐색
+    for (int32 Offset = 1; Offset <= PlayerCharacters.Num(); ++Offset)
+    {
+        const int32 CandidateIndex = CurrentIndex == INDEX_NONE ? Offset - 1 : (CurrentIndex + Offset) % PlayerCharacters.Num();
+
+        APDPlayerCharacter* Candidate = PlayerCharacters[CandidateIndex].Get();
+
+        if (!IsValid(Candidate) || Candidate == this || !Candidate->IsAlive())
+        {
+            continue;
+        }
+
+        PC->SetViewTargetWithBlend(Candidate, 0.25f);
+        return;
+    }
+
+    // 생존 플레이어가 없다면 자신의 카메라로 복귀
+    PC->SetViewTargetWithBlend(this, 0.25f);
 }
 
 void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
@@ -391,6 +461,19 @@ void APDPlayerCharacter::OnPlayerDeathStateChanged(bool bIsDead)
 
         // 충돌 비활성화
         GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+        // 관전 중인 플레이어가 사망했는지 확인
+        APlayerController* LocalPC = UGameplayStatics::GetPlayerController(this, 0);    
+
+        if (IsValid(LocalPC) && LocalPC->GetViewTarget() == this)
+        {
+            APDPlayerCharacter* LocalPlayerCharacter = Cast<APDPlayerCharacter>(LocalPC->GetPawn());
+
+            if (IsValid(LocalPlayerCharacter) && LocalPlayerCharacter != this)
+            {
+                LocalPlayerCharacter->HandleSpectatedPlayerDeath();
+            }
+        }
     }
 }
 
@@ -610,6 +693,13 @@ void APDPlayerCharacter::Client_RestoreCameraOnRevive_Implementation()
         FPCamera->SetRelativeLocation(NewCameraLocation);
         FPCamera->SetRelativeRotation(FRotator::ZeroRotator);
     }
+
+    APlayerController* PC = Cast<APlayerController>(GetController());
+
+    if (IsValid(PC))
+    {
+        PC->SetViewTargetWithBlend(this, 0.25f);
+    }
 }
 
 bool APDPlayerCharacter::IsAlive()
@@ -808,6 +898,14 @@ void APDPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
         this,
         &APDPlayerCharacter::Revive
     );
+
+    // 관전 대상 전환 입력 바인딩
+    EnhancedInputComponent->BindAction(
+        SpectateAction,
+        ETriggerEvent::Started,
+        this,
+        &APDPlayerCharacter::Spectate
+    );
 }
 
 void APDPlayerCharacter::Move(const FInputActionValue& Value)
@@ -966,6 +1064,77 @@ void APDPlayerCharacter::Revive(const FInputActionValue& Value)
     }
 
     Server_RevivePlayer(TargetCharacter);
+}
+
+void APDPlayerCharacter::Spectate(const FInputActionValue& Value)
+{
+    // 사망한 플레이어만 관전 가능
+    if (!IsLocallyControlled() || !IsPlayerDead())
+    {
+        return;
+    }
+
+    APDPlayerController* PC = Cast<APDPlayerController>(GetController());
+
+    if (!IsValid(PC))
+    {
+        return;
+    }
+
+    UImportantObjectsCache* Cache = GetWorld()->GetSubsystem<UImportantObjectsCache>();
+
+    if (!Cache)
+    {
+        return;
+    }
+
+    // 관전 가능한 생존 플레이어 목록
+    TArray<APDPlayerCharacter*> AlivePlayers;
+
+    for (const TObjectPtr<APDPlayerCharacter>& OtherCharacter : Cache->GetSpawnedPlayerCharacters())
+    {
+        if (!IsValid(OtherCharacter) || OtherCharacter == this)
+        {
+            continue;
+        }
+
+        if (OtherCharacter->IsAlive())
+        {
+            AlivePlayers.Add(OtherCharacter);
+        }
+    }
+
+    // 관전 가능한 플레이어가 없으면 자신의 카메라 유지
+    if (AlivePlayers.IsEmpty())
+    {
+        PC->SetViewTargetWithBlend(this, 0.25f);
+        return;
+    }
+
+    AActor* CurrentViewTarget = PC->GetViewTarget();
+
+    // 첫 번째 생존 플레이어 관전
+    if (CurrentViewTarget == this)
+    {
+        PC->SetViewTargetWithBlend(AlivePlayers[0], 0.25f);
+        AlivePlayers[0]->UpdateCameraForEquippedWeapon();
+
+        return;
+    }
+
+    // 다음 플레이어 관전
+    const int32 CurrentIndex = AlivePlayers.IndexOfByKey(CurrentViewTarget);
+
+    if (CurrentIndex == INDEX_NONE || CurrentIndex == AlivePlayers.Num() - 1)
+    {
+        PC->SetViewTargetWithBlend(this, 0.25f);
+    }
+    else
+    {
+        APDPlayerCharacter* NextPlayer = AlivePlayers[CurrentIndex + 1];
+        PC->SetViewTargetWithBlend(NextPlayer, 0.25f);
+        NextPlayer->UpdateCameraForEquippedWeapon();
+    }
 }
 
 void APDPlayerCharacter::FinishReload()

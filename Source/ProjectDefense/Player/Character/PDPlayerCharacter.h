@@ -114,6 +114,8 @@ protected:
 
 	void Revive(const FInputActionValue& Value);
 
+	void Spectate(const FInputActionValue& Value);
+
 	void FinishReload();
 
 	bool FireOnce();
@@ -157,6 +159,9 @@ protected:
 	void HandleWeaponChanged();
 
 	void UpdateCameraForEquippedWeapon();
+
+	// 관전 대상 사망 시 다음 생존 플레이어로 전환
+	void HandleSpectatedPlayerDeath();
 
 	UFUNCTION()
 	void OnPlayerDeathStateChanged(bool bIsDead);
@@ -257,6 +262,10 @@ protected:
 	// 사망한 플레이어 부활
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
 	TObjectPtr<UInputAction> ReviveAction;
+
+	// 관전 대상 전환
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Player|Input")
+	TObjectPtr<UInputAction> SpectateAction;
 
 	// 무기 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player|Weapon")
